@@ -40,7 +40,7 @@
     data:'My data & privacy',dataText:'Your card belongs to you. Download everything we keep about it, or delete it at any time.',download:'Download my data',downloading:'Preparing…',downloaded:'Your data has been downloaded.',
     remove:'Delete my card',removeTitle:'Delete your card for good?',removeText:function(n){return 'Your card'+(n?', your <strong>'+n+' '+(n===1?'stamp':'stamps')+'</strong>':'')+' and your rewards will be permanently erased. This cannot be undone.'},removeConfirm:'Yes, delete everything',removing:'Deleting…',cancel:'Cancel',
     deletedTitle:'Your card has been deleted',deletedText:'All your data linked to this card has been erased from our systems.',
-    powered:'Powered by',policy:'Privacy',
+    wallet:'Add to Google Wallet',walletView:'View in Google Wallet',walletLoading:'Opening Google Wallet…',walletError:'Google Wallet is temporarily unavailable. Please try again.',walletTitle:'Keep your card ready for every visit',walletBenefits:'Your stamps, rewards and QR code stay together and update automatically.',walletNew:'Your card is ready. Save it now so you can find it instantly.',walletReminder:'Save your card before your next visit so it is always easy to find.',powered:'Powered by',policy:'Privacy',
     incomplete:'This card link is incomplete.',unavailable:'This loyalty card is not available.',offline:'Your card could not be loaded. Check your connection, then try again.',
     invalid_email:'Please check your email address.',first_name_required:'Please enter your name.',failed:'Your card could not be created. Please try again.',card_not_found:'This card no longer exists on this phone.'
   }:{
@@ -74,7 +74,7 @@
     data:'Mes données et confidentialité',dataText:'Votre carte vous appartient. Téléchargez tout ce que nous conservons, ou supprimez-la à tout moment.',download:'Télécharger mes données',downloading:'Préparation…',downloaded:'Vos données ont été téléchargées.',
     remove:'Supprimer ma carte',removeTitle:'Supprimer définitivement votre carte ?',removeText:function(n){return 'Votre carte'+(n?', vos <strong>'+n+' tampon'+(n>1?'s':'')+'</strong>':'')+' et vos récompenses seront effacés pour toujours. Cette action est irréversible.'},removeConfirm:'Oui, tout supprimer',removing:'Suppression…',cancel:'Annuler',
     deletedTitle:'Votre carte a été supprimée',deletedText:'Toutes les données liées à cette carte ont été effacées de nos systèmes.',
-    powered:'Propulsé par',policy:'Confidentialité',
+    wallet:'Ajouter à Google Wallet',walletView:'Voir dans Google Wallet',walletLoading:'Ouverture de Google Wallet…',walletError:'Google Wallet est temporairement indisponible. Réessayez.',walletTitle:'Gardez votre carte prête à chaque visite',walletBenefits:'Vos tampons, récompenses et QR code restent réunis et se mettent à jour automatiquement.',walletNew:'Votre carte est prête. Enregistrez-la maintenant pour la retrouver instantanément.',walletReminder:'Enregistrez votre carte avant votre prochaine visite pour la retrouver facilement.',powered:'Propulsé par',policy:'Confidentialité',
     incomplete:'Lien de carte incomplet.',unavailable:'Cette carte de fidélité n’est pas disponible.',offline:'Votre carte n’a pas pu être chargée. Vérifiez votre connexion, puis réessayez.',
     invalid_email:'Vérifiez votre adresse e-mail.',first_name_required:'Indiquez votre nom.',failed:'Votre carte n’a pas pu être créée. Réessayez.',card_not_found:'Cette carte n’existe plus sur ce téléphone.'
   };
@@ -228,6 +228,26 @@
     share.onclick=async function(){try{await navigator.share({title:t.referTitle,text:text,url:link})}catch(x){if(x&&x.name!=='AbortError')doCopy()}};
   }
 
+  function walletStorageKey(){return 'sb_google_wallet_'+token+'_'+getMember()}
+  function walletWasOpened(){try{return localStorage.getItem(walletStorageKey())==='1'}catch(x){return false}}
+  function walletBox(p,isNew,visit){
+    if(p.wallet_enabled===false)return '';
+    var opened=walletWasOpened(),remind=!opened&&!isNew&&visit&&visit.result&&visit.result!=='view';
+    return '<section class="cp-wallet'+(isNew?' is-new':'')+(opened?' is-opened':'')+'"><div class="cp-wallet-copy"><strong>'+t.walletTitle+'</strong><p>'+(isNew?t.walletNew:remind?t.walletReminder:t.walletBenefits)+'</p></div><button type="button" data-wallet><img src="https://pay.google.com/gp/v/save/button?size=large&hl='+(english?'en-US':'fr')+'" alt=""><span class="cp-wallet-action">'+(opened?t.walletView:t.wallet)+'</span></button><p class="cp-message" role="alert" data-wallet-message></p></section>';
+  }
+  function bindWallet(){
+    var b=root.querySelector('[data-wallet]'),msg=root.querySelector('[data-wallet-message]');if(!b)return;
+    b.onclick=async function(){
+      b.disabled=true;b.querySelector('span').textContent=t.walletLoading;msg.textContent='';
+      try{
+        var r=await fetch(cfg.url+'/functions/v1/loyalty-wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,member:getMember()})});
+        var out=await r.json();if(!r.ok||!out.saveUrl)throw new Error('wallet');
+        try{localStorage.setItem(walletStorageKey(),'1')}catch(y){}
+        location.href=out.saveUrl;
+      }catch(x){msg.textContent=t.walletError;b.disabled=false;b.querySelector('.cp-wallet-action').textContent=walletWasOpened()?t.walletView:t.wallet}
+    };
+  }
+
   function showMember(p,m,isNew){
     var points=Number(m.points_balance)||0,required=Number(m.points_required||p.points_required)||10,visit=m.visit||{},near=NEAR.indexOf(visit.result)>-1,bonus=isNew?Number(m.welcome_bonus)||0:0;
     var fresh=visit.reward_unlocked?0:isNew?points:visit.result==='approved'?Math.max(1,Number(visit.points)||1):0;
@@ -239,6 +259,7 @@
       +(bonus>0?'<div class="cp-gift">'+icon('gift')+'<p>'+t.bonusGift(bonus)+'</p></div>':'')
       +(m.boost_until?'<div class="cp-boost">'+icon('zap')+'<p>'+t.boost(new Intl.DateTimeFormat(english?'en-GB':'fr-FR',{day:'numeric',month:'long'}).format(new Date(m.boost_until)))+'</p></div>':'')
       +(rewards>0?'<div class="cp-reward">'+icon('gift')+'<div><strong>'+(rewards>1?t.rewardsReady+' ×'+rewards:t.available)+'</strong>'+((m.available_list||[]).length?'<ul class="cp-reward-list">'+m.available_list.map(function(x){return'<li>'+e(x)+'</li>'}).join('')+'</ul>':'<p>'+e(m.reward_description||p.reward_description||'')+'</p>')+'<small>'+t.availableText+'</small></div></div>':'')
+      +walletBox(p,isNew,visit)
       +recent(m.recent_visits)
       +(m.referral_pending?'<p class="cp-note cp-ref-note">'+icon('users')+t.referPending+'</p>':'')
       +'<nav class="cp-menu"><button class="cp-menu-item" type="button" data-open="inbox"><span class="cp-menu-ic">'+icon('megaphone')+'</span><span class="cp-menu-txt"><b>'+t.msgTitle+'</b><small>'+e(t.msgSub(p.business_name||''))+'</small></span><em class="cp-badge" data-inbox-count hidden></em>'+icon('chev')+'</button>'
@@ -252,7 +273,7 @@
     root.innerHTML=shell(p,points,html,{fresh:fresh});
     var won=(visit.rewards||[]).map(function(x){return x.description}).filter(Boolean);
     if(visit.result==='approved'||visit.reward_unlocked)party(Object.assign(won.length?{reward:won.join(' + ')}:{points:Math.max(1,Number(visit.points)||1),have:points,required:required},{note:m.referral_rewarded&&m.referrer_name?t.referDone(m.referrer_name):''}));
-    bindRefer(p,m);bindPages();
+    bindRefer(p,m);bindWallet();bindPages();
     bindConfirm(p,isNew);bindData(p,points);bindInbox(p);bindPush(p,{moment:isNew||visit.result==='approved'||!!visit.reward_unlocked,points:points,required:required,reward:m.reward_description||p.reward_description||''});
     if(!near)history.replaceState(null,'',location.pathname+'?token='+encodeURIComponent(token)+'&view=1');
   }
