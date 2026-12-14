@@ -535,9 +535,9 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .ov-grid{position:absolute;inset:0 0 26px 36px;display:flex;flex-direction:column;justify-content:space-between}
 .ov-grid span{position:relative;border-top:1px dashed var(--border)}
 .ov-grid em{position:absolute;left:-36px;top:-8px;width:28px;color:var(--text-3);font-size:11px;font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
-.ov-bars{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:100%}
+.ov-bars{position:relative;display:grid;grid-template-columns:repeat(var(--n,12),minmax(0,1fr));gap:6px;height:100%}
 .ov-bar{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%;padding:0 0 26px;border:0;background:transparent;cursor:default}
-.ov-bar i{display:block;width:min(100%,34px);border-radius:5px 5px 2px 2px;background:#C7D2FE;transition:background .15s,height .4s cubic-bezier(.2,.8,.2,1)}
+.ov-bar i{display:block;width:min(100%,34px);border-radius:5px 5px 2px 2px;background:#C7D2FE;transform-origin:50% 100%;transition:background .15s,height .4s cubic-bezier(.2,.8,.2,1),box-shadow .15s}
 .ov-bar.is-now i{background:#6366F1}
 .ov-bar:hover i,.ov-bar:focus-visible i{background:#4F46E5}
 .ov-bar>em{position:absolute;bottom:4px;left:0;right:0;color:var(--text-3);font-size:11px;font-style:normal;text-align:center;white-space:nowrap}
@@ -547,8 +547,19 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .ov-tip small{color:#D1D5DB;font-size:11px}
 .ov-tip b{font-weight:600}
 .ov-bar:hover .ov-tip,.ov-bar:focus-visible .ov-tip{top:8px;bottom:auto;opacity:1;transform:translate(-50%,0)}
-.ov-bar:first-child .ov-tip,.ov-bar:nth-child(2) .ov-tip{left:0;transform:none}
-.ov-bar:nth-child(11) .ov-tip,.ov-bar:last-child .ov-tip{left:auto;right:0;transform:none}
+.ov-bar.tip-l .ov-tip{left:0;transform:none}
+.ov-bar.tip-r .ov-tip{left:auto;right:0;transform:none}
+.ov-tip>span{color:#A5B4FC;font-size:11px}
+.ov-bar.is-drill{cursor:pointer}
+.ov-bar.is-drill:hover i{box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.ov-bar.is-future i{opacity:.5}
+.ov-bar.is-now i{background:linear-gradient(180deg,#818CF8,#6366F1)}
+.ov-chart.is-anim .ov-bar i{animation:ovGrow .8s cubic-bezier(.22,1.2,.36,1) both;animation-delay:var(--d,0ms)}
+.ov-chart.is-anim .ov-bar>em{animation:ovFade .5s ease both;animation-delay:var(--d,0ms)}
+.ov-chart.is-anim .ov-grid em{animation:ovFade .4s ease both}
+.ov-chart-panel .ws-growth{animation:ovFade .5s .3s ease both}
+@keyframes ovGrow{from{transform:scaleY(0);opacity:.3}}
+@keyframes ovFade{from{opacity:0;transform:translateY(4px)}}
 .ov-segments-wrap{margin-top:var(--s6)}
 .ov-section-title{margin-bottom:var(--s3)}
 .ov-section-title h2{font-size:15px;font-weight:600}
