@@ -50,7 +50,7 @@ test('client dashboard exposes all 5 modules in order with feature gating and fi
   const js = await file('loyalty/assets/client.js');
   const idx = ['data-route="card"', 'data-feature="analytics"', 'data-feature="seo_geo"', 'data-feature="social_media"', 'data-feature="content_calendar"', 'data-feature="credits"'].map(token => html.indexOf(token));
   assert.ok(idx[0] > 0 && idx.every((value, i) => i === 0 || idx[i - 1] < value), 'sidebar order');
-  for (const token of ['featureEnabled', 'data-an-tab', 'data-an-period', 'data-an-bar', 'ws-detail-panel', 'client_analytics_entries', 'client_credit_requests', 'client_reply_credit_request', 'kwList', 'respond_to_content_calendar', 'workspace-notifications', 'checkFirstLoginPassword', 'createSignedUrl']) {
+  for (const token of ['featureEnabled', 'data-an-tab', 'data-an-period', 'traffic_sources', 'client_analytics_entries', 'client_credit_requests', 'client_reply_credit_request', 'kwList', 'respond_to_content_calendar', 'workspace-notifications', 'checkFirstLoginPassword', 'createSignedUrl']) {
     assert.ok(js.includes(token), `missing ${token} in client.js`);
   }
   assert.doesNotMatch(js, /sof\.barakat@gmail\.com/i, 'email must not be hardcoded in client.js');

@@ -41,13 +41,8 @@
     for(var ai=0;ai<4;ai++)if(all[ai].error)throw all[ai].error;
     state.profile=all[0].data||{business_name:session.user.user_metadata.business_name||'Votre commerce'};state.program=all[1].data||null;state.members=all[2].data||[];state.visits=all[3].data||[];state.repeats=(all[4]&&!all[4].error&&all[4].data)||[];state.automation=(all[5]&&!all[5].error&&all[5].data)||{};state.riskEvents=(all[6]&&!all[6].error&&all[6].data)||[];state.features=state.staffMembership?{loyalty:true}:((all[7]&&!all[7].error&&all[7].data)||{loyalty:true});state.calendar=(all[8]&&!all[8].error&&all[8].data)||[];state.notifications=(all[9]&&!all[9].error&&all[9].data)||[];state.seo=(all[10]&&!all[10].error&&all[10].data)||[];state.social=(all[11]&&!all[11].error&&all[11].data)||[];state.walletPasses=(all[12]&&!all[12].error&&all[12].data)||[];state.analytics=(all[13]&&!all[13].error&&all[13].data)||[];state.creditBalance=(all[14]&&!all[14].error&&all[14].data)||null;state.creditRequests=(all[15]&&!all[15].error&&all[15].data)||[];state.googleReviews=(all[16]&&!all[16].error&&all[16].data)||[];state.ads=(all[17]&&!all[17].error&&all[17].data)||[];state.staff=(all[18]&&!all[18].error&&all[18].data)||[];state.chatMessages=(all[19]&&!all[19].error&&all[19].data)||[];
     var anyFeature=false;
-    document.querySelectorAll('.app-nav [data-route]').forEach(function(a){
-      var ok=featureEnabled(a.dataset.route);
-      a.hidden=!ok;
-      if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
-    });
-    var serviceNav=document.querySelector('[data-client-services]');if(serviceNav)serviceNav.hidden=!anyFeature;
-    var waiting=state.calendar.filter(function(x){return x.status==='ready_for_review'}).length,unreadNotifs=state.notifications.filter(function(x){return!x.read_at}).length;document.querySelectorAll('[data-content-count]').forEach(function(x){var c=Math.max(waiting,unreadNotifs);x.textContent=c;x.hidden=!c});var reviewCredits=state.creditRequests.filter(function(x){return x.status==='in_review'}).length;document.querySelectorAll('[data-credits-count]').forEach(function(x){x.textContent=reviewCredits;x.hidden=!reviewCredits});var unreadChat=state.chatMessages.filter(function(x){return x.sender_role==='admin'&&!x.read_by_client}).length;document.querySelectorAll('[data-chat-count]').forEach(function(x){x.textContent=unreadChat;x.hidden=!unreadChat});checkFirstLoginPassword();
+    syncNavVisibility();
+    var waiting=state.calendar.filter(function(x){return x.status==='ready_for_review'}).length,unreadNotifs=state.notifications.filter(function(x){return!x.read_at}).length;document.querySelectorAll('[data-content-count]').forEach(function(x){var c=Math.max(waiting,unreadNotifs);x.textContent=c;x.hidden=!c});syncCreditsBadge();var unreadChat=state.chatMessages.filter(function(x){return x.sender_role==='admin'&&!x.read_by_client}).length;document.querySelectorAll('[data-chat-count]').forEach(function(x){x.textContent=unreadChat;x.hidden=!unreadChat});checkFirstLoginPassword();
     if(state.program){var v=await db.from('loyalty_program_versions').select('*').eq('program_id',state.program.id).order('version_number',{ascending:false}).limit(1).maybeSingle();state.version=v.data||null}var design=await db.from('loyalty_card_design_requests').select('*').eq('establishment_id',id).maybeSingle();state.designRequest=design.error?null:design.data;
     if(state.members.length){var ids=state.members.map(function(x){return x.id});var rw=await db.from('loyalty_rewards').select('*').in('membership_id',ids).eq('is_test',false).order('unlocked_at',{ascending:false}).limit(500);state.rewards=rw.data||[]}
     document.querySelectorAll('[data-business]').forEach(function(e){e.textContent=state.profile.business_name});var email=session.user.email||'';document.querySelectorAll('[data-user-email]').forEach(function(e){e.textContent=email||'—'});document.querySelectorAll('[data-user-initials]').forEach(function(e){e.textContent=initials(email.split('@')[0].replace(/[._-]+/g,' '))});document.querySelectorAll('[data-initials]').forEach(function(e){e.textContent=initials(state.profile.business_name)});var locationLabel=document.querySelector('[data-location]'),statusLabel=document.querySelector('[data-program-status]'),bell=document.querySelector('[data-notifications]'),pending=state.visits.filter(function(x){return x.status==='pending'}).length+unreadNotifs;if(locationLabel)locationLabel.textContent=[state.profile.city,state.profile.postal_code].filter(Boolean).join(' · ')||'Fidélité digitale';if(statusLabel)statusLabel.textContent=state.program?({active:'Programme actif',configuring:'Configuration en cours',suspended:'Programme suspendu'}[state.program.status]||'À configurer'):'À configurer';if(bell){var count=bell.querySelector('i');count.textContent=pending>9?'9+':pending;count.hidden=!pending;bell.classList.toggle('has-alert',!!pending);document.querySelectorAll('[data-position-alert]').forEach(function(e){e.hidden=state.profile.latitude!=null&&state.profile.longitude!=null});document.querySelectorAll('[data-pending-count]').forEach(function(e){e.textContent=pending>99?'99+':pending;e.hidden=!pending});bell.title=pending?pending+' action'+(pending>1?'s':'')+' en attente':'Aucune action en attente'}
@@ -124,6 +119,57 @@
   function tierRow(t){t=t||{};return'<div class="cx-tier"><label>À <input type="number" min="1" max="19" inputmode="numeric" data-tier-at value="'+esc(t.at||'')+'" aria-label="Nombre de visites"> visites</label><input data-tier-desc maxlength="120" placeholder="Ex. 1 café offert" value="'+esc(t.description||'')+'" aria-label="Petite récompense"><button type="button" class="cx-tier-del" data-tier-del aria-label="Retirer cette récompense">×</button></div>'}
   function tiersOf(f){return[].slice.call(f.querySelectorAll('.cx-tier')).map(function(r){return{at:Number(r.querySelector('[data-tier-at]').value),description:r.querySelector('[data-tier-desc]').value.trim()}}).filter(function(x){return x.at&&x.description})}
   var cardStep=0,qrStep=0;
+  function syncNavVisibility(){
+    var anyFeature=false;
+    document.querySelectorAll('.app-nav [data-route]').forEach(function(a){
+      var ok=featureEnabled(a.dataset.route);
+      a.hidden=!ok;
+      if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
+    });
+    var serviceNav=document.querySelector('[data-client-services]');if(serviceNav)serviceNav.hidden=!anyFeature;
+  }
+  function syncCreditsBadge(){
+    var reviewCredits=(state.creditRequests||[]).filter(function(x){return x.status==='in_review'}).length;
+    document.querySelectorAll('[data-credits-count]').forEach(function(x){x.textContent=reviewCredits;x.hidden=!reviewCredits});
+  }
+  var ASK_HELP={
+    logo:{title:'Pas de logo ou besoin d’aide ?',desc:'L’équipe Stamup peut créer, nettoyer ou ajouter votre logo sur la carte pour vous.',reqTitle:'Logo du commerce · Création / ajout sur la carte',category:'content_change',reqDesc:'Demande envoyée depuis Logo du commerce : merci de créer, nettoyer ou intégrer notre logo sur la carte de fidélité.'},
+    card_offer:{title:'Besoin d’aide pour choisir votre offre ?',desc:'L’équipe Stamup peut configurer les tampons et la récompense idéale pour votre commerce.',reqTitle:'Carte fidélité · Aide sur l’offre et les textes',category:'content_change',reqDesc:'Demande envoyée depuis Carte de fidélité : merci de nous aider à configurer l’offre, la récompense et les textes.'},
+    qr_poster:{title:'Besoin d’affiches ou de stickers sur mesure ?',desc:'Confiez la préparation de vos visuels QR code ou fichiers d’impression à l’équipe Stamup.',reqTitle:'QR code & affiches · Préparation sur mesure',category:'content_change',reqDesc:'Demande envoyée depuis QR code & affiches : merci de préparer nos affiches ou stickers QR code sur mesure.'},
+    push_campaign:{title:'Pas le temps de rédiger vos offres ?',desc:'L’équipe Stamup peut rédiger et préparer votre prochaine campagne de notification.',reqTitle:'Notifications push · Rédaction de campagne',category:'content_change',reqDesc:'Demande envoyée depuis Notifications push : merci de rédiger et préparer une notification pour nos clients.'},
+    protection_setup:{title:'Besoin d’aide pour la sécurité ou la position ?',desc:'L’équipe Stamup peut vérifier vos réglages anti-fraude et la géolocalisation avec vous.',reqTitle:'Protection anti-fraude · Aide à la configuration',category:'other',reqDesc:'Demande envoyée depuis Protection anti-fraude : merci de nous aider à régler la sécurité et la position du commerce.'},
+    settings_setup:{title:'Besoin d’aide pour votre fiche ou position ?',desc:'Demandez à l’équipe Stamup de compléter vos informations ou de vérifier votre position.',reqTitle:'Paramètres · Mise à jour fiche commerce',category:'other',reqDesc:'Demande envoyée depuis Paramètres : merci de nous aider à configurer les informations ou la position du commerce.'}
+  };
+  function askDoneHtml(){
+    return'<span class="cx-ask-done">Demande envoyée ✓</span><a class="small-btn" href="#credits">Voir dans Crédits (1 crédit)</a>';
+  }
+  function askStamupBox(key){
+    var cfg=ASK_HELP[key];if(!cfg)return'';
+    var existing=(state.creditRequests||[]).find(function(r){return r.title===cfg.reqTitle&&['pending','in_progress','in_review'].indexOf(r.status)>=0});
+    return'<div class="cx-ask-box" data-ask-box="'+esc(key)+'"><div class="cx-ask-copy"><div class="cx-ask-top"><strong>'+esc(cfg.title)+'</strong><span class="cx-ask-pill">1 crédit · Offert à la demande</span></div><p>'+esc(cfg.desc)+'</p></div><div class="cx-ask-actions" data-ask-actions>'+(existing?askDoneHtml():'<button type="button" class="lp-secondary" data-ask-team="'+esc(key)+'">Demander à l’équipe Stamup</button>')+'</div></div>';
+  }
+  function bindAskStamup(root){
+    if(!root)return;
+    root.querySelectorAll('[data-ask-team]').forEach(function(btn){
+      btn.onclick=async function(){
+        var key=btn.dataset.askTeam,cfg=ASK_HELP[key];if(!cfg)return;
+        var boxEl=btn.closest('[data-ask-box]'),actionsEl=boxEl&&boxEl.querySelector('[data-ask-actions]');
+        btn.disabled=true;btn.textContent='Envoi…';
+        var shop=state.profile&&state.profile.business_name?' ('+state.profile.business_name+')':'';
+        var payload={client_id:state.session.user.id,created_by:state.session.user.id,title:cfg.reqTitle,category:cfg.category,priority:'normal',page_url:null,description:cfg.reqDesc+shop,status:'pending',credits_cost:1,credits_charged:false};
+        var r=await db.from('client_credit_requests').insert(payload).select().single();
+        if(r.error){
+          btn.disabled=false;btn.textContent='Demander à l’équipe Stamup';
+          toast('Impossible d’envoyer la demande : '+r.error.message);
+          return;
+        }
+        state.creditRequests=[r.data||Object.assign({id:'tmp-'+Date.now(),created_at:new Date().toISOString()},payload)].concat(state.creditRequests||[]);
+        syncNavVisibility();syncCreditsBadge();
+        if(actionsEl)actionsEl.innerHTML=askDoneHtml();
+        toast('Demande envoyée · visible dans Crédits (1 crédit) ✓');
+      };
+    });
+  }
   function guideBox(title,text,anim,compact){
     return'<div class="cx-guide'+(compact?' is-compact':'')+'">'+(compact?'<div class="cx-guide-anim" aria-hidden="true">'+anim+'</div><div class="cx-guide-copy"><span class="cx-guide-tag">Guide</span><h3>'+title+'</h3><p>'+text+'</p></div>':'<div class="cx-guide-copy"><span class="cx-guide-tag">Guide</span><h3>'+title+'</h3><p>'+text+'</p></div><div class="cx-guide-anim" aria-hidden="true">'+anim+'</div>')+'</div>';
   }
@@ -157,11 +203,12 @@
         '<div class="form-grid"><label class="lp-field"><span>Type de récompense</span><select name="reward_type">'+[['free_product','Produit offert'],['percentage_discount','Réduction en pourcentage'],['fixed_discount','Réduction en euros'],['custom','Sur mesure']].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===type?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
         '<label class="lp-field" data-value-field><span data-value-label>Montant</span><input name="reward_value" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(value)+'"></label>'+
         '<label class="lp-field wide"><span>Texte de la récompense</span><input name="reward_description" required minlength="2" maxlength="300" placeholder="Ex. 1 menu du midi offert, 1 brushing offert, −15 % sur la carte…" value="'+esc(v.reward_description||offerText(points,type,value))+'"></label></div>'+
-        '<details class="cx-tiers-details"'+(hasTiers?' open':'')+'><summary>Petites récompenses en chemin <em>optionnel</em></summary><div class="cx-tiers"><p class="cx-sub">Ex. un café offert à 5 visites, puis la grande récompense à la fin de la carte. 3 au maximum.</p><div data-tiers>'+(v.extra_rewards||[]).map(tierRow).join('')+'</div><button type="button" class="small-btn" data-tier-add>+ Ajouter une petite récompense</button></div></details>'+paneFoot(1)+'</section>'+
+        '<details class="cx-tiers-details"'+(hasTiers?' open':'')+'><summary>Petites récompenses en chemin <em>optionnel</em></summary><div class="cx-tiers"><p class="cx-sub">Ex. un café offert à 5 visites, puis la grande récompense à la fin de la carte. 3 au maximum.</p><div data-tiers>'+(v.extra_rewards||[]).map(tierRow).join('')+'</div><button type="button" class="small-btn" data-tier-add>+ Ajouter une petite récompense</button></div></details>'+askStamupBox('card_offer')+paneFoot(1)+'</section>'+
       '<section class="cx-board-pane'+(cardStep===2?' is-active':'')+'" data-board-pane="2"'+(cardStep===2?'':' hidden')+'>'+
         guideBox('Où apparaît votre logo ?','Votre logo s’affiche en haut de la carte digitale de vos clients et sur vos affiches QR code.',gLogo)+
         step(3,'Logo du commerce','Ajoutez votre logo sur le modèle officiel Stamup.')+
         '<div class="cx-logo"><div class="cx-logo-box" data-logo-box>'+(logo?'<img src="'+esc(logo)+'" alt="Votre logo">':icon('image'))+'</div><div><b>Logo</b><p>PNG, JPG ou WebP · 3 Mo maximum · fond transparent conseillé</p><div class="cx-logo-actions"><label class="lp-secondary cx-upload">'+(logo?'Changer le logo':'Ajouter votre logo')+'<input type="file" accept="image/png,image/jpeg,image/webp" data-logo-file hidden></label><button type="button" class="small-btn" data-logo-remove'+(logo?'':' hidden')+'>Retirer</button></div></div></div>'+
+        askStamupBox('logo')+
         '<input type="hidden" name="primary_color" value="#F1CA4B">'+paneFoot(2)+'</section>'+
       '<section class="cx-board-pane'+(cardStep===3?' is-active':'')+'" data-board-pane="3"'+(cardStep===3?'':' hidden')+'>'+
         guideBox('Titre et conditions de la carte','Le nom identifie votre carte en haut de l’écran. Les conditions en bas évitent toute confusion en caisse.',gText)+
@@ -235,6 +282,7 @@
     };
     f.tplDesign=function(){return{template:'stamup'}};
     f.onsubmit=function(ev){ev.preventDefault();sendOffer(f,live,action)};
+    bindAskStamup(f);
   }
   async function sendOffer(f,live,action){
     var b=f.querySelector('[type=submit]'),o=Object.fromEntries(new FormData(f)),valued=/discount$/.test(o.reward_type),msg=f.querySelector('[data-form-message]');
@@ -284,9 +332,10 @@
         '<fieldset style="margin:0"><legend>Format</legend><div class="poster-sizes">'+P.SIZES.map(function(x){return choice('size',[x[0],x[1],x[2]+' · '+P.dims(x)])}).join('')+'</div><p class="poster-size-hint">Touchez un format pour voir sa taille exacte et un exemple d’utilisation.</p></fieldset>'+qrFoot(1)+'</section>'+
       '<section class="cx-board-pane'+(qrStep===2?' is-active':'')+'" data-qr-pane="2"'+(qrStep===2?'':' hidden')+'>'+
         guideBox('Personnalisez et téléchargez','Ajoutez un titre court qui donne envie de scanner, puis téléchargez votre PDF pour imprimer.',gQr)+
-        '<label class="lp-field"><span>Titre de l’affiche</span><input name="title" maxlength="60" value="'+esc(poster.title)+'"></label><div class="poster-titles" aria-label="Titres prêts à l’emploi">'+P.TITLES.map(function(x){return'<button type="button" class="push-idea" data-title-preset="'+esc(x[1])+'">'+esc(x[0])+'</button>'}).join('')+'</div><div class="poster-actions"><button class="lp-primary green" type="submit">Télécharger le PDF</button><button class="lp-secondary" type="button" data-print>PDF pour imprimeur (CMYK)</button><p class="poster-print-note">Pour une imprimerie ou des stickers : couleurs CMJN, 3 mm de fonds perdus, traits de coupe. Le rond 8 cm inclut la ligne de découpe « CutContour ».</p><button class="small-btn" type="button" data-all>Télécharger tous les formats (1 PDF)</button><div class="poster-kit"><strong>Kit de démarrage</strong><p>Tout pour lancer votre carte, en un PDF pour l’imprimeur : affiche A4 vitrine, A5 comptoir, chevalets de table, 2 ronds pour la porte, 100 cartes et 100 petits stickers pour les sacs.</p><button class="lp-secondary" type="button" data-kit>Télécharger le kit (CMYK)</button></div><button class="small-btn" type="button" data-copy>Copier le lien de la carte</button></div><p class="lp-message" role="alert" data-form-message></p>'+qrFoot(2)+'</section>'+
+        '<label class="lp-field"><span>Titre de l’affiche</span><input name="title" maxlength="60" value="'+esc(poster.title)+'"></label><div class="poster-titles" aria-label="Titres prêts à l’emploi">'+P.TITLES.map(function(x){return'<button type="button" class="push-idea" data-title-preset="'+esc(x[1])+'">'+esc(x[0])+'</button>'}).join('')+'</div><div class="poster-actions"><button class="lp-primary green" type="submit">Télécharger le PDF</button><button class="lp-secondary" type="button" data-print>PDF pour imprimeur (CMYK)</button><p class="poster-print-note">Pour une imprimerie ou des stickers : couleurs CMJN, 3 mm de fonds perdus, traits de coupe. Le rond 8 cm inclut la ligne de découpe « CutContour ».</p><button class="small-btn" type="button" data-all>Télécharger tous les formats (1 PDF)</button><div class="poster-kit"><strong>Kit de démarrage</strong><p>Tout pour lancer votre carte, en un PDF pour l’imprimeur : affiche A4 vitrine, A5 comptoir, chevalets de table, 2 ronds pour la porte, 100 cartes et 100 petits stickers pour les sacs.</p><button class="lp-secondary" type="button" data-kit>Télécharger le kit (CMYK)</button></div><button class="small-btn" type="button" data-copy>Copier le lien de la carte</button></div>'+askStamupBox('qr_poster')+'<p class="lp-message" role="alert" data-form-message></p>'+qrFoot(2)+'</section>'+
       '</form><div class="poster-view"><canvas data-poster-view role="img" aria-label="Aperçu de l’affiche"></canvas></div></div>';
     var f=content.querySelector('[data-poster]'),view=content.querySelector('[data-poster-view]'),message=f.querySelector('[data-form-message]'),ready=null;
+    bindAskStamup(f);
     f.querySelectorAll('[data-qr-tab],[data-qr-go]').forEach(function(b){b.onclick=function(){
       qrStep=Math.max(0,Math.min(QR_STEPS.length-1,Number(b.dataset.qrTab!=null?b.dataset.qrTab:b.dataset.qrGo)));
       f.querySelectorAll('[data-qr-tab]').forEach(function(x){var on=Number(x.dataset.qrTab)===qrStep;x.classList.toggle('is-active',on);x.setAttribute('aria-selected',String(on))});
@@ -329,11 +378,12 @@
   }
   function riskName(type){return{duplicate_scan_blocked:'Scan en double bloqué',rapid_scan_blocked:'Scan trop rapide',scan_limit_reached:'Limite quotidienne atteinte',scan_too_far:'Visite hors du commerce',card_limit_reached:'Créations de cartes inhabituelles'}[type]||type}
   // Push notifications page lives in push.js.
-  function pushView(){window.LoyaltyPush.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,date:date,setDirty:function(v){dirty=v}})}
+  function pushView(){window.LoyaltyPush.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,date:date,setDirty:function(v){dirty=v},askHtml:askStamupBox('push_campaign'),bindAsk:bindAskStamup})}
   function protection(){
     var p=state.program||{},events=state.riskEvents,counts={};events.forEach(function(x){counts[x.event_type]=(counts[x.event_type]||0)+1});
     var rows=events.length?'<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Date</th><th>Alerte</th><th>Client</th><th>Détail</th></tr></thead><tbody>'+events.map(function(x){var m=state.members.find(function(y){return y.id===x.entity_reference})||{},meta=x.metadata||{},detail=x.event_type==='scan_too_far'&&meta.distance_m?Math.round(meta.distance_m)+' m du commerce':x.event_type==='rapid_scan_blocked'&&meta.seconds_after_visit!=null?meta.seconds_after_visit+' s après le premier scan':x.event_type==='scan_limit_reached'?'Maximum '+(meta.limit||p.max_scans_per_day||3)+' scans':'Tentative automatiquement bloquée';return'<tr><td data-label="Date">'+date(x.created_at)+'</td><td data-label="Alerte"><span class="risk-pill '+esc(x.event_type)+'">'+esc(riskName(x.event_type))+'</span></td><td data-label="Client">'+esc([m.first_name,m.last_name].filter(Boolean).join(' ')||m.email||'Appareil inconnu')+'</td><td data-label="Détail">'+esc(detail)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucune activité suspecte détectée.</div>';
-    content.innerHTML=head('','Protection anti-fraude','Les tentatives anormales sont bloquées et regroupées ici.')+guideBox('Votre programme est protégé automatiquement','Les scans en double ou trop rapides sont bloqués. Activez la position pour empêcher les scans hors du commerce.','<span class="cx-anim-pulse">'+icon('shield')+'</span>',true)+'<section class="fraud-summary"><article><span>24 h</span><strong>'+fmt(events.filter(function(x){return Date.now()-new Date(x.created_at)<86400000}).length)+'</strong><small>Alertes récentes</small></article><article><span>Doublons</span><strong>'+fmt(counts.duplicate_scan_blocked||0)+'</strong><small>Scans refusés</small></article><article><span>Distance</span><strong>'+fmt(counts.scan_too_far||0)+'</strong><small>Hors zone</small></article></section><section class="panel"><div class="panel-head"><div><h2>Règles de protection</h2><p>Les doublons restent toujours bloqués. Ajustez les seuils d’alerte et la vérification sur place.</p></div><span class="security-status"><i></i>Active</span></div>'+(state.program?'<form data-protection-form><div class="form-grid"><label class="lp-field"><span>Scans maximum par jour</span><input name="max_scans" type="number" min="1" max="20" value="'+esc(p.max_scans_per_day||3)+'"></label><label class="lp-field"><span>Alerte de scan rapide</span><select name="rapid_window">'+[[30,'Moins de 30 secondes'],[60,'Moins de 1 minute'],[90,'Moins de 1 min 30'],[180,'Moins de 3 minutes'],[300,'Moins de 5 minutes']].map(function(o){return'<option value="'+o[0]+'"'+(Number(p.rapid_scan_window_seconds||90)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="lp-field"><span>Rayon autorisé (mètres)</span><input name="radius" type="number" min="25" max="1000" value="'+esc(p.geofence_radius||100)+'"></label><label class="switch-field"><input name="location_required" type="checkbox"'+(p.location_required?' checked':'')+(state.profile.latitude==null?' disabled':'')+'><span></span><b>Vérifier la position du client</b><small>'+(state.profile.latitude==null?'Enregistrez d’abord la position du commerce dans Paramètres.':'Bloque les visites effectuées hors du rayon autorisé.')+'</small></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer la protection</button></div><p class="lp-message" data-form-message></p></form>':'<div class="notice">Activez d’abord votre carte de fidélité.</div>')+'</section><section class="panel"><div class="panel-head"><div><h2>Journal des alertes</h2><p>Les événements les plus récents, sans conserver la position exacte du client.</p></div></div>'+rows+'</section>';
+    content.innerHTML=head('','Protection anti-fraude','Les tentatives anormales sont bloquées et regroupées ici.')+guideBox('Votre programme est protégé automatiquement','Les scans en double ou trop rapides sont bloqués. Activez la position pour empêcher les scans hors du commerce.','<span class="cx-anim-pulse">'+icon('shield')+'</span>',true)+'<section class="fraud-summary"><article><span>24 h</span><strong>'+fmt(events.filter(function(x){return Date.now()-new Date(x.created_at)<86400000}).length)+'</strong><small>Alertes récentes</small></article><article><span>Doublons</span><strong>'+fmt(counts.duplicate_scan_blocked||0)+'</strong><small>Scans refusés</small></article><article><span>Distance</span><strong>'+fmt(counts.scan_too_far||0)+'</strong><small>Hors zone</small></article></section><section class="panel"><div class="panel-head"><div><h2>Règles de protection</h2><p>Les doublons restent toujours bloqués. Ajustez les seuils d’alerte et la vérification sur place.</p></div><span class="security-status"><i></i>Active</span></div>'+(state.program?'<form data-protection-form><div class="form-grid"><label class="lp-field"><span>Scans maximum par jour</span><input name="max_scans" type="number" min="1" max="20" value="'+esc(p.max_scans_per_day||3)+'"></label><label class="lp-field"><span>Alerte de scan rapide</span><select name="rapid_window">'+[[30,'Moins de 30 secondes'],[60,'Moins de 1 minute'],[90,'Moins de 1 min 30'],[180,'Moins de 3 minutes'],[300,'Moins de 5 minutes']].map(function(o){return'<option value="'+o[0]+'"'+(Number(p.rapid_scan_window_seconds||90)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="lp-field"><span>Rayon autorisé (mètres)</span><input name="radius" type="number" min="25" max="1000" value="'+esc(p.geofence_radius||100)+'"></label><label class="switch-field"><input name="location_required" type="checkbox"'+(p.location_required?' checked':'')+(state.profile.latitude==null?' disabled':'')+'><span></span><b>Vérifier la position du client</b><small>'+(state.profile.latitude==null?'Enregistrez d’abord la position du commerce dans Paramètres.':'Bloque les visites effectuées hors du rayon autorisé.')+'</small></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer la protection</button></div><p class="lp-message" data-form-message></p></form>':'<div class="notice">Activez d’abord votre carte de fidélité.</div>')+askStamupBox('protection_setup')+'</section><section class="panel"><div class="panel-head"><div><h2>Journal des alertes</h2><p>Les événements les plus récents, sans conserver la position exacte du client.</p></div></div>'+rows+'</section>';
+    bindAskStamup(content);
     var f=content.querySelector('[data-protection-form]');if(!f)return;f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('button'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_max_scans_per_day:Number(d.get('max_scans')),p_rapid_scan_window_seconds:Number(d.get('rapid_window')),p_location_required:d.has('location_required'),p_geofence_radius:Number(d.get('radius'))}));if(r.error){m.textContent='Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer la protection');return}await load();toast('Protection anti-fraude mise à jour')};
   }
   function reviews(){
@@ -458,7 +508,7 @@
       msg.textContent=res&&res.ok?'Alerte envoyée sur votre téléphone ✓':'Activez les notifications dans les réglages du téléphone (et configurez Firebase FCM).';
     };
   }
-  function settings(){content.innerHTML=head('','Paramètres','Informations utilisées pour personnaliser votre espace et votre carte.')+positionPanel()+'<section class="panel"><div class="panel-head"><div><h2>Informations du commerce</h2></div></div><form data-profile-form><div class="form-grid"><label class="lp-field"><span>Nom du commerce</span><input name="business_name" value="'+esc(state.profile.business_name||'')+'" required></label><label class="lp-field"><span>Téléphone</span><input name="phone" value="'+esc(state.profile.phone||'')+'"></label><label class="lp-field"><span>Ville</span><input name="city" value="'+esc(state.profile.city||'')+'"></label><label class="lp-field"><span>Code postal</span><input name="postal_code" value="'+esc(state.profile.postal_code||'')+'"></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form></section>'+appInfoPanel();bindPosition();bindAppInfo();content.querySelector('[data-profile-form]').onsubmit=async function(e){e.preventDefault();var f=e.currentTarget,d=new FormData(f),r=await db.from('butcher_profiles').update({business_name:d.get('business_name'),phone:d.get('phone')||null,city:d.get('city')||null,postal_code:d.get('postal_code')||null}).eq('id',state.session.user.id);var m=f.querySelector('[data-form-message]');m.textContent=r.error?'Erreur : '+r.error.message:'Informations enregistrées ✓';m.style.color=r.error?'':'#287c48';if(!r.error)load()}}
+  function settings(){content.innerHTML=head('','Paramètres','Informations utilisées pour personnaliser votre espace et votre carte.')+positionPanel()+'<section class="panel"><div class="panel-head"><div><h2>Informations du commerce</h2></div></div><form data-profile-form><div class="form-grid"><label class="lp-field"><span>Nom du commerce</span><input name="business_name" value="'+esc(state.profile.business_name||'')+'" required></label><label class="lp-field"><span>Téléphone</span><input name="phone" value="'+esc(state.profile.phone||'')+'"></label><label class="lp-field"><span>Ville</span><input name="city" value="'+esc(state.profile.city||'')+'"></label><label class="lp-field"><span>Code postal</span><input name="postal_code" value="'+esc(state.profile.postal_code||'')+'"></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form>'+askStamupBox('settings_setup')+'</section>'+appInfoPanel();bindPosition();bindAppInfo();bindAskStamup(content);content.querySelector('[data-profile-form]').onsubmit=async function(e){e.preventDefault();var f=e.currentTarget,d=new FormData(f),r=await db.from('butcher_profiles').update({business_name:d.get('business_name'),phone:d.get('phone')||null,city:d.get('city')||null,postal_code:d.get('postal_code')||null}).eq('id',state.session.user.id);var m=f.querySelector('[data-form-message]');m.textContent=r.error?'Erreur : '+r.error.message:'Informations enregistrées ✓';m.style.color=r.error?'':'#287c48';if(!r.error)load()}}
   // Visits waiting for the shop, and rewards handed over at the till.
   content.addEventListener('click',function(ev){var row=ev.target.closest('tr[data-href]');if(row&&!ev.target.closest('button,a'))location.hash=row.dataset.href});
   content.addEventListener('keydown',function(ev){var row=ev.target.closest&&ev.target.closest('tr[data-href]');if(row&&ev.target===row&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();location.hash=row.dataset.href}});
@@ -479,6 +529,7 @@
     var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
     var key={analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName];
+    if(routeName==='credits'&&((state.creditRequests&&state.creditRequests.length>0)||!!state.creditBalance))return true;
     return !key||state.features[key]===true;
   }
   function defaultRoute(){
@@ -629,7 +680,8 @@
       '</article>';
     }).join(''):'<div class="empty-state">Aucune demande pour le moment. Utilisez le formulaire à gauche pour demander une modification sur votre site web.</div>';
 
-    content.innerHTML=head('','Credits & Demandes','Demandez une modification sur votre site web, un ajout de contenu ou un détail technique et suivez l’avancement en direct.')+
+    content.innerHTML=head('','Credits & Demandes','Demandez à l’équipe Stamup de s’occuper de votre logo, votre carte, vos affiches ou votre site web.')+
+      guideBox('Des crédits pour vous aider à chaque étape','Utilisez « Demander à l’équipe Stamup » depuis Logo, Carte, Affiches, Notifications ou ci-dessous. Chaque demande apparaît ici à 1 crédit (offert à la demande, sans débit immédiat).','<span class="cx-anim-pulse">'+icon('star')+'</span>',true)+
       '<section class="stats-grid">'+
         stat('Crédits disponibles',remaining,esc(bal.plan_label||'Pack Crédits'))+
         stat('Crédits utilisés',used,'Sur '+fmt(total)+' crédit'+(total>1?'s':''))+
@@ -1131,9 +1183,9 @@
     if(!window.IntersectionObserver){start();return}
     panel.classList.add('is-pre');var io=new IntersectionObserver(function(list){if(list.some(function(x){return x.isIntersecting})){io.disconnect();start()}},{threshold:.35});io.observe(chart);
   }
-  var chartTab='signups',chartGran='month',chartCursor=new Date();
-  try{var savedGran=localStorage.getItem('sb-loyalty-chart-grain');if(/^(day|week|month|year)$/.test(savedGran||''))chartGran=savedGran}catch(x){}
-  var CHART_TABS=[['signups','Inscriptions'],['stamps','Tampons'],['redemptions','Récompenses']],CHART_GRANS=[['day','Jour'],['week','Semaine'],['month','Mois'],['year','Année']];
+  var chartTab='signups',chartGran='year',chartCursor=new Date();
+  try{var savedGran=localStorage.getItem('sb-loyalty-chart-grain');if(/^(week|month|year)$/.test(savedGran||''))chartGran=savedGran;else if(savedGran==='day')chartGran='month'}catch(x){}
+  var CHART_TABS=[['signups','Inscriptions'],['stamps','Tampons'],['redemptions','Récompenses']],CHART_GRANS=[['week','Semaine'],['month','Mois'],['year','Année']];
   var MONTHS_SHORT=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'],MONTHS_FULL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   function capFirst(s){return s.charAt(0).toUpperCase()+s.slice(1)}
   function chartUnit(kind,n){var s=n>1?'s':'';return kind==='signups'?'inscription'+s:kind==='stamps'?'tampon'+s+' validé'+s:'récompense'+s+' utilisée'+s}
@@ -1144,28 +1196,25 @@
   }
   function chartWeekStart(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
   // Moves the cursor one whole window back (-1) or forward (+1).
-  function chartShift(gran,c,dir){return gran==='day'?new Date(c.getFullYear(),c.getMonth()+dir,1):gran==='week'?new Date(c.getFullYear(),c.getMonth(),c.getDate()+dir*84):gran==='month'?new Date(c.getFullYear()+dir,0,1):new Date(c.getFullYear()+dir*6,0,1)}
-  // Bars for one window: days of a month, 12 weeks, months of a year or 6 years.
+  function chartShift(gran,c,dir){return gran==='week'?new Date(c.getFullYear(),c.getMonth(),c.getDate()+dir*7):gran==='month'?new Date(c.getFullYear(),c.getMonth()+dir,1):new Date(c.getFullYear()+dir,0,1)}
+  // Bars for one window: 7 days of a week, days of a month, or 12 months of one year.
   function chartBuckets(gran,c){
     var now=new Date(),out=[],label,phrase,dm=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'}),dayFull=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    var daysShort=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
     function add(s,e,short,full){out.push({start:s,end:e,short:short,full:full,isNow:now>=s&&now<e,isFuture:s>now})}
-    if(gran==='day'){
+    if(gran==='week'){
+      var first=chartWeekStart(c);
+      for(var w=0;w<7;w++){var s=new Date(first.getFullYear(),first.getMonth(),first.getDate()+w),e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+1);add(s,e,daysShort[w]+' '+s.getDate(),capFirst(dayFull.format(s)))}
+      var lastDay=new Date(out[6].start);
+      label=dm.format(out[0].start)+' – '+dm.format(lastDay);phrase='sur la semaine';
+    }else if(gran==='month'){
       var y=c.getFullYear(),m=c.getMonth(),dim=new Date(y,m+1,0).getDate();
       for(var d=1;d<=dim;d++)add(new Date(y,m,d),new Date(y,m,d+1),(d===1||d===dim||d%5===0)&&dim-d>1||d===dim?String(d):'',capFirst(dayFull.format(new Date(y,m,d))));
       label=capFirst(MONTHS_FULL[m])+' '+y;phrase='en '+MONTHS_FULL[m]+' '+y;
-    }else if(gran==='week'){
-      var first=chartWeekStart(c);first.setDate(first.getDate()-77);
-      for(var w=0;w<12;w++){var s=new Date(first.getFullYear(),first.getMonth(),first.getDate()+w*7),e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+7),last=new Date(e.getFullYear(),e.getMonth(),e.getDate()-1);add(s,e,dm.format(s),'Semaine du '+dm.format(s)+' au '+dm.format(last)+' '+last.getFullYear())}
-      var lastDay=new Date(out[11].end.getFullYear(),out[11].end.getMonth(),out[11].end.getDate()-1);
-      label=dm.format(out[0].start)+' – '+dm.format(lastDay)+' '+lastDay.getFullYear();phrase='sur 12 semaines';
-    }else if(gran==='month'){
+    }else{
       var yr=c.getFullYear();
       for(var mo=0;mo<12;mo++)add(new Date(yr,mo,1),new Date(yr,mo+1,1),MONTHS_SHORT[mo],capFirst(MONTHS_FULL[mo])+' '+yr);
       label=String(yr);phrase='en '+yr;
-    }else{
-      var end=c.getFullYear();
-      for(var a=end-5;a<=end;a++)add(new Date(a,0,1),new Date(a+1,0,1),String(a),'Année '+a);
-      label=(end-5)+' – '+end;phrase='de '+(end-5)+' à '+end;
     }
     return{bars:out,label:label,phrase:phrase,start:out[0].start,end:out[out.length-1].end};
   }
@@ -1176,7 +1225,7 @@
     var total=bars.reduce(function(a,b){return a+b.value},0),prev=chartBuckets(chartGran,chartShift(chartGran,chartCursor,-1)),prevTotal=chartCount(dates,prev.start.getTime(),prev.end.getTime());
     var growth=prevTotal?Math.round((total-prevTotal)/prevTotal*100):null;
     var max=Math.max.apply(null,bars.map(function(b){return b.value}).concat([0])),step=max<=4?1:max<=10?2:max<=20?5:max<=50?10:Math.ceil(max/50)*10,top=Math.max(1,Math.ceil(max/(step*4)))*step*4;
-    var grid=[4,3,2,1,0].map(function(i){return'<span><em>'+fmt(top/4*i)+'</em></span>'}).join(''),drill=chartGran!=='day';
+    var grid=[4,3,2,1,0].map(function(i){return'<span><em>'+fmt(top/4*i)+'</em></span>'}).join(''),drill=chartGran==='year';
     var html=bars.map(function(b,i){var label=fmt(b.value)+' '+chartUnit(chartTab,b.value);return'<button type="button" data-chart-bar="'+i+'" class="ov-bar'+(b.value?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(n>14?' is-dense':'')+(drill&&!b.isFuture?' is-drill':'')+(i<2?' tip-l':i>=n-2?' tip-r':'')+'" data-v="'+fmt(b.value)+'" aria-label="'+esc(b.full)+' : '+label+(drill&&!b.isFuture?' — voir le détail':'')+'"><i style="height:'+(b.value?Math.max(2,b.value/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b>'+(drill&&!b.isFuture?'<span>Cliquez pour le détail</span>':'')+'</span><em>'+esc(b.short)+'</em></button>'}).join('');
     var nextOff=win.end>now;
     return{html:'<div class="panel-head ov-chart-head"><div class="ov-tabs" role="tablist" aria-label="Activité">'+CHART_TABS.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===chartTab)+'" data-chart-tab="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
@@ -1187,13 +1236,13 @@
   }
   function bindChart(){
     var box=content.querySelector('[data-chart]');if(!box)return;box.innerHTML=chartHtml().html;
-    enhanceChart(box,'overview',{day:'Aujourd’hui',week:'Cette semaine',month:'Ce mois-ci',year:'Cette année'}[chartGran]);
+    enhanceChart(box,'overview',{week:'Aujourd’hui',month:'Aujourd’hui',year:'Ce mois-ci'}[chartGran]);
     function refocus(sel){var f=box.querySelector(sel);if(f)f.focus()}
     box.querySelectorAll('[data-chart-tab]').forEach(function(b){b.onclick=function(){chartTab=b.dataset.chartTab;bindChart();refocus('[data-chart-tab="'+chartTab+'"]')}});
     box.querySelectorAll('[data-chart-gran]').forEach(function(b){b.onclick=function(){chartGran=b.dataset.chartGran;chartCursor=new Date();try{localStorage.setItem('sb-loyalty-chart-grain',chartGran)}catch(x){}bindChart();refocus('[data-chart-gran="'+chartGran+'"]')}});
     box.querySelectorAll('[data-chart-step]').forEach(function(b){b.onclick=function(){chartCursor=chartShift(chartGran,chartCursor,Number(b.dataset.chartStep));bindChart();refocus('[data-chart-step="'+b.dataset.chartStep+'"]:not(:disabled)')}});
-    // Drill down: a year opens its months, a month or a week opens its days.
-    box.querySelectorAll('.ov-bar.is-drill').forEach(function(b){b.onclick=function(){var w=chartBuckets(chartGran,chartCursor).bars[Number(b.dataset.chartBar)];if(!w)return;chartCursor=new Date(w.start);chartGran=chartGran==='year'?'month':'day';bindChart()}});
+    // Drill down: a year opens the days of the clicked month.
+    box.querySelectorAll('.ov-bar.is-drill').forEach(function(b){b.onclick=function(){var w=chartBuckets(chartGran,chartCursor).bars[Number(b.dataset.chartBar)];if(!w)return;chartCursor=new Date(w.start);chartGran='month';try{localStorage.setItem('sb-loyalty-chart-grain',chartGran)}catch(x){}bindChart()}});
   }
   // Customers ranked by approved visits: top 10 %, middle 60 %, bottom 30 %.
   function segments(approved){
@@ -1215,7 +1264,8 @@
       '<section class="ov-segments-wrap"><div class="ov-section-title"><h2>Statistiques clients</h2><p>Vos clients classés selon leurs tampons validés.</p></div><div class="ov-segments">'+segInfo.map(function(x,i){return'<a class="panel ov-segment is-'+x[4]+'" href="'+x[3]+'"><span class="ov-seg-icon">'+icon(x[0])+'</span><div><small>'+x[1]+'</small><strong>'+fmt(seg[i][0])+' client'+(seg[i][0]>1?'s':'')+'</strong><span>'+x[2]+(seg[i][0]?' · '+new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1}).format(seg[i][1])+' tampon'+(seg[i][1]>=2?'s':'')+' en moyenne':'')+'</span></div></a>'}).join('')+'</div></section>'+
       '<section class="overview-lower"><section class="panel"><div class="panel-head"><div><h2>Activité récente</h2><p>Les derniers passages de vos clients.</p></div><a href="#visits" class="small-btn">Tout voir</a></div>'+visitsTable(state.visits.slice(0,6),'#visits')+'</section>'+
       '<div class="overview-side">'+(done<steps.length?'<section class="panel"><div class="panel-head" style="margin-bottom:0"><div><h2>Configuration</h2><p>'+done+' étape'+(done>1?'s':'')+' sur '+steps.length+' terminée'+(done>1?'s':'')+'</p></div></div><div class="sbx-progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Configuration du programme"><i style="width:'+pct+'%"></i></div><ul class="sbx-steps">'+steps.map(function(x){return'<li class="'+(x[0]?'done':'')+'"><i>'+(x[0]?icon('check'):'')+'</i>'+(x[0]||!x[2]?'<span>'+x[1]+'</span>':'<a href="'+x[2]+'">'+x[1]+'</a>')+(x[3]&&!x[0]?'<em class="sbx-required">Obligatoire</em>':'')+'</li>'}).join('')+'</ul></section>':'')+
-      '<section class="panel ov-card-summary"><div class="panel-head"><div><h2>Votre carte</h2></div>'+badge(p.status||'configuring')+'</div><div class="ov-mini-card">'+window.LoyaltyCard.html({business_name:state.profile.business_name,name:p.name||'Ma carte de fidélité',reward_description:v.reward_description||'Votre récompense',terms:'',points_required:v.points_required||10,primary_color:p.primary_color,logo:state.profile.logo_url,placeholder:true,design:p.card_design,extra_rewards:v.extra_rewards},Math.min(3,(v.points_required||10)-1),true)+'</div><a class="health-row" href="#card"><span>Tampons</span><b>'+(v.points_required?v.points_required+' visites':'—')+'</b></a><a class="health-row" href="#card"><span>Récompense</span><b>'+esc(v.reward_description||'—')+'</b></a><a class="lp-secondary ov-edit" href="#card">Modifier tampons, récompense ou logo</a></section></div></section>';
+      '<section class="panel ov-card-summary"><div class="panel-head"><div><h2>Votre carte</h2></div>'+badge(p.status||'configuring')+'</div><div class="ov-mini-card">'+window.LoyaltyCard.html({business_name:state.profile.business_name,name:p.name||'Ma carte de fidélité',reward_description:v.reward_description||'Votre récompense',terms:'',points_required:v.points_required||10,primary_color:p.primary_color,logo:state.profile.logo_url,placeholder:true,design:p.card_design,extra_rewards:v.extra_rewards},Math.min(3,(v.points_required||10)-1),true)+'</div><a class="health-row" href="#card"><span>Tampons</span><b>'+(v.points_required?v.points_required+' visites':'—')+'</b></a><a class="health-row" href="#card"><span>Récompense</span><b>'+esc(v.reward_description||'—')+'</b></a><a class="lp-secondary ov-edit" href="#card">Modifier tampons, récompense ou logo</a></section>'+
+      (!state.staffMembership?'<section class="panel"><div class="panel-head"><div><h2>Crédits &amp; Aide Stamup</h2><p>Besoin d’un coup de main pour votre logo, carte ou affiches ? Notre équipe s’en charge.</p></div><span class="cx-ask-pill">'+(state.creditBalance?fmt(Math.max(0,(Number(state.creditBalance.credits_total)||0)-(Number(state.creditBalance.credits_used)||0)))+' disponible(s)':'1 crédit offert')+'</span></div><a class="lp-secondary ov-edit" href="'+(featureEnabled('credits')?'#credits':'#card')+'">'+(featureEnabled('credits')?'Voir mes crédits & demandes':'Demander de l’aide depuis Ma carte')+'</a></section>':'')+'</div></section>';
     bindChart();
     content.querySelector('[data-refresh]').onclick=function(){var b=this;b.disabled=true;load().then(function(){toast('Données actualisées')}).catch(function(x){toast('Actualisation impossible : '+x.message);b.disabled=false})};
   }

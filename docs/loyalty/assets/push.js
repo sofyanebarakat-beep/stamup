@@ -75,6 +75,7 @@
             '<p class="push-note">' + I.info + '<span>Le délai de réception peut varier selon le réseau et les réglages du téléphone. Les clients sans notifications voient le message en ouvrant leur carte.</span></p>' +
             '<div class="push-actions"><p class="lp-message" data-msg role="alert"></p><button class="lp-primary push-send" type="submit" ' + (active ? '' : 'disabled') + '>' + I.send + '<span data-send-label>Envoyer maintenant</span></button></div>' +
           '</section>' +
+          (ctx.askHtml || '') +
         '</form>' +
         '<aside class="push-side">' +
           '<p class="push-phone-label">Aperçu sur le téléphone du client</p>' +
@@ -311,6 +312,7 @@
     };
     preview();
     load();
+    if (ctx.bindAsk) ctx.bindAsk(box);
   }
 
   window.LoyaltyPush = { render: render };

@@ -919,4 +919,17 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
   .data-table.mobile-cards td.td-actions:empty{display:none}
   .data-table.mobile-cards td.td-actions .sbx-actions{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
   .data-table.mobile-cards td.td-actions .small-btn{width:100%;min-height:36px;justify-content:center}
+  .cx-ask-box{flex-direction:column;align-items:stretch}
+  .cx-ask-actions{width:100%}
+  .cx-ask-actions>*{flex:1;justify-content:center;text-align:center}
 }
+
+/* Ask Stamup team (Credits helper) */
+.cx-ask-box{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--s4);padding:12px 14px;border:1px solid #EAE6DC;border-left:3px solid var(--brand);border-radius:12px;background:#FAF9F5}
+.cx-ask-copy{display:grid;gap:4px;min-width:0}
+.cx-ask-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cx-ask-top strong{font-size:13px;font-weight:600;color:var(--text)}
+.cx-ask-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#FFF8DF;border:1px solid #F1CA4B;color:#7C5E09;font-size:11px;font-weight:700;white-space:nowrap}
+.cx-ask-copy p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.45}
+.cx-ask-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
+.cx-ask-done{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#15803D}
