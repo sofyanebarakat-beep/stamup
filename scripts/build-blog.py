@@ -22,7 +22,7 @@ AUTHOR = {"name": "Équipe Stamup", "role": "Fidélisation client pour les comme
           "bio": "Stamup est la carte de fidélité digitale gratuite des commerces de proximité. Nous accompagnons chaque jour boulangeries, restaurants, salons et boutiques pour faire revenir leurs clients.",
           "avatar": "/images/stamup-brand/icons/butterfly-yellow.svg"}
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-CSS_VERSION = "1"
+CSS_VERSION = "2"
 
 
 def esc(text):
@@ -190,12 +190,22 @@ def article(p, posts):
 <main class="sbb-main" id="main-content"><div class="sbb-wrap">
 <nav aria-label="Fil d’Ariane"><ol class="sbb-crumbs"><li><a href="/">Accueil</a></li><li><a href="/blog/">Blog</a></li><li aria-current="page">{esc(p["category"])}</li></ol></nav>
 <article>
+<div class="sbb-post-top">
 <header class="sbb-post-head">
 <div class="sbb-card__top"><a class="sbb-tag" href="/blog/#articles">{esc(p["category"])}</a><div class="sbb-meta"><time datetime="{p["date"]}">{french_date(p["date"])}</time><span>{p["minutes"]} min de lecture</span></div></div>
 <h1>{esc(p["title"])}</h1>
 <p class="sbb-dek">{esc(p["dek"])}</p>
 <div class="sbb-byline"><div class="sbb-author"><img src="{AUTHOR["avatar"]}" alt="" width="40" height="40"><span>par <b>{AUTHOR["name"]}</b></span></div></div>
 </header>
+<aside class="sbb-signup" aria-labelledby="signup-title">
+<div class="sbb-signup__logo" data-stamup-animated-logo data-lang="fr"></div>
+<h2 id="signup-title">Créez votre compte gratuit</h2>
+<p>Votre carte de fidélité digitale prête en quelques minutes : vos clients scannent, vous récompensez.</p>
+<ul><li>Gratuit, sans engagement</li><li>Sans application pour vos clients</li><li>QR code et affiches inclus</li></ul>
+<a class="sbb-btn" href="/loyalty/?lang=fr&source=blog-hero#register">Créer mon compte <span aria-hidden="true">→</span></a>
+<a class="sbb-signup__login" href="/loyalty/?lang=fr">Déjà inscrit ? Se connecter</a>
+</aside>
+</div>
 <figure class="sbb-cover"><img src="{p["image"]}" alt="{esc(p["image_alt"])}" width="640" height="400"></figure>
 <div class="sbb-layout">
 <div class="sbb-rich">
@@ -230,7 +240,8 @@ def article(p, posts):
 })();
 </script>
 '''
-    return page + tail(toc_js)
+    logo_js = '<script defer src="/js/gsap.min.js"></script><script defer src="/loyalty/assets/stamup-animated-logo.js?v=2"></script>\n'
+    return page + tail(logo_js + toc_js)
 
 
 def home_section(posts):
