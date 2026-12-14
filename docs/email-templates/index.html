@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Modèles d’e-mails Stamup</title>
+<link rel="icon" href="/images/stamup-favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--y:#F1CA4B;--k:#171717;--w:#F8F7F2;--line:#EAE7DE;--mut:#6B675C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--w);color:var(--k);font:16px/1.55 Inter,system-ui,sans-serif}
+header{background:var(--k);color:#fff;padding:28px 24px 0}
+.top{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+h1{font:800 clamp(28px,4vw,44px)/1.05 "Plus Jakarta Sans",sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+.top p{margin:0;color:#BDB8AA;max-width:560px}
+.logos{display:flex;gap:12px;flex-wrap:wrap}
+.logos figure{margin:0;text-align:center;font-size:12px;color:#BDB8AA}
+.logos img{display:block;width:188px;height:44px;border-radius:10px;outline:1px solid #2c2c2c}
+.bar{height:4px;background:var(--y);margin-top:28px;margin-inline:-24px}
+main{max-width:1240px;margin:auto;padding:24px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px}
+nav{display:grid;gap:8px;align-content:start}
+nav button{all:unset;cursor:pointer;display:grid;gap:2px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;min-height:44px}
+nav button b{font:700 15px "Plus Jakarta Sans",sans-serif}
+nav button span{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav button[aria-current]{background:var(--k);color:#fff;border-color:var(--k)}
+nav button[aria-current] span{color:var(--y)}
+nav button:focus-visible{outline:3px solid var(--y)}
+.view{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.inbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.inbox strong{display:block;font-weight:600}.inbox small{color:var(--mut);font-size:13px}
+.dev{display:flex;gap:4px;background:var(--w);padding:4px;border-radius:40px}
+.dev button{all:unset;cursor:pointer;padding:8px 16px;border-radius:40px;font-weight:600;font-size:14px}
+.dev button[aria-pressed=true]{background:var(--y)}
+.dev button:focus-visible,.open:focus-visible{outline:3px solid var(--k)}
+.open{color:var(--k);font-weight:600;font-size:14px}
+.stage{background:var(--w);padding:20px;display:flex;justify-content:center}
+iframe{border:0;width:100%;max-width:680px;height:1500px;background:var(--w);transition:max-width .25s}
+.mobile iframe{max-width:390px}
+footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;color:var(--mut);font-size:13px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}nav{grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);overflow-x:auto;padding-bottom:6px}}
+@media(prefers-reduced-motion:reduce){iframe{transition:none}}
+</style></head><body>
+<header><div class="top"><div><h1>Modèles d’e-mails Stamup</h1><p>Les 9 modèles de l’Email Marketing avec l’en-tête et le pied de page Stamup. Le logo papillon s’anime dans l’e-mail (GIF) ; Outlook affiche la version fixe.</p></div>
+<div class="logos"><figure><img src="/images/stamup-brand/email/stamup-logo-animated-dark.gif" alt="Logo Stamup animé, fond noir">En-tête noir</figure><figure><img src="/images/stamup-brand/email/stamup-logo-animated-light.gif" alt="Logo Stamup animé, fond clair">En-tête clair</figure></div></div><div class="bar"></div></header>
+<main><nav aria-label="Modèles"><button type="button" data-k="blank" aria-current="true"><b>Page blanche</b><span>Sans objet</span></button><button type="button" data-k="newsletter"><b>Newsletter du mois</b><span>Marie, les nouveautés Stamup du mois</span></button><button type="button" data-k="promo"><b>Offre spéciale</b><span>🎁 Marie, votre carte de fidélité offerte</span></button><button type="button" data-k="welcome"><b>Bienvenue</b><span>Bienvenue sur Stamup, Marie 🦋</span></button><button type="button" data-k="event"><b>Invitation à un atelier</b><span>Vous êtes invité(e) : atelier fidélité 🎉</span></button><button type="button" data-k="tip"><b>Conseil fidélité</b><span>💡 Le conseil fidélité de la semaine</span></button><button type="button" data-k="review"><b>Demande d’avis Google</b><span>Marie, votre avis compte pour nous</span></button><button type="button" data-k="winback"><b>Relance (client inactif)</b><span>Marie, vos clients vous attendent</span></button><button type="button" data-k="signup"><b>Invitation commerçant</b><span>Marie, une carte de fidélité digitale gratuite pour Boulangerie du Port</span></button></nav>
+<section class="view"><div class="inbox"><div><strong id="subj"></strong><small id="pre"></small></div><div style="display:flex;gap:14px;align-items:center"><a class="open" id="open" target="_blank" rel="noopener">Ouvrir seul ↗</a><div class="dev"><button type="button" data-d="desktop" aria-pressed="true">Ordinateur</button><button type="button" data-d="mobile" aria-pressed="false">Mobile</button></div></div></div>
+<div class="stage" id="stage"><iframe id="frame" title="Aperçu de l’e-mail"></iframe></div></section></main>
+<footer>Exemple de destinataire : Marie, Boulangerie du Port. Les textes sont des exemples à adapter dans Admin → Marketing → Templates.</footer>
+<script>{
+const T=[{"k":"blank","s":"","p":"","n":"Page blanche"},{"k":"newsletter","s":"Marie, les nouveautés Stamup du mois","p":"Ce qui change dans votre carte de fidélité","n":"Newsletter du mois"},{"k":"promo","s":"🎁 Marie, votre carte de fidélité offerte","p":"Sans abonnement, sans carte bancaire","n":"Offre spéciale"},{"k":"welcome","s":"Bienvenue sur Stamup, Marie 🦋","p":"Votre carte de fidélité digitale en 3 étapes","n":"Bienvenue"},{"k":"event","s":"Vous êtes invité(e) : atelier fidélité 🎉","p":"45 minutes pour faire revenir vos clients","n":"Invitation à un atelier"},{"k":"tip","s":"💡 Le conseil fidélité de la semaine","p":"2 minutes pour gagner des visites","n":"Conseil fidélité"},{"k":"review","s":"Marie, votre avis compte pour nous","p":"30 secondes pour aider d’autres commerçants","n":"Demande d’avis Google"},{"k":"winback","s":"Marie, vos clients vous attendent","p":"Votre carte Stamup est toujours là","n":"Relance (client inactif)"},{"k":"signup","s":"Marie, une carte de fidélité digitale gratuite pour Boulangerie du Port","p":"Sans application, préparée par notre équipe","n":"Invitation commerçant"}];
+const f=document.getElementById('frame'),st=document.getElementById('stage');
+function fit(){try{f.style.height=(f.contentDocument.documentElement.scrollHeight+20)+'px'}catch(e){}}
+function show(k){const t=T.find(x=>x.k===k)||T[0];
+ document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.k===t.k));
+ document.getElementById('subj').textContent=t.s||'Sans objet';document.getElementById('pre').textContent=t.p||'';
+ document.getElementById('open').href=t.k+'.html';f.src=t.k+'.html';if(location.hash.slice(1)!==t.k)history.replaceState(null,'','#'+t.k);}
+f.addEventListener('load',()=>{fit();setTimeout(fit,600)});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)});
+document.querySelectorAll('.dev button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));st.classList.toggle('mobile',b.dataset.d==='mobile');setTimeout(fit,300)}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+}</script></body></html>
