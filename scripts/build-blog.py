@@ -97,7 +97,7 @@ def head(title, description, url, image, kind, schema):
 def tail(extra_script=""):
     return f'''{footer()}
 {extra_script}<script defer src="/js/loyalty-analytics.js?v=2"></script>
-<script defer src="/js/site-header.js?v=8"></script>
+<script defer src="/js/site-header.js?v=9"></script>
 </body>
 </html>
 '''
@@ -136,18 +136,18 @@ def blog_index(posts):
 <nav aria-label="Fil d’Ariane"><ol class="sbb-crumbs"><li><a href="/">Accueil</a></li><li aria-current="page">Blog</li></ol></nav>
 <div class="sbb-hero__head"><div><p class="sbb-eyebrow">Blog Stamup</p><h1>Dernières actualités</h1>
 <p class="sbb-hero__intro">Des conseils concrets pour faire revenir vos clients : carte de fidélité, récompenses, avis Google et idées adaptées à chaque commerce.</p></div>
-<div class="sbb-hero__actions"><a class="sbb-btn" href="/inscription/?source=blog-header">Créer ma carte gratuite</a><a class="sbb-btn sbb-btn--light" href="#articles">Tous les articles</a></div></div>
+<div class="sbb-hero__actions"><a class="sbb-btn" href="/loyalty/?lang=fr&source=blog-header#register">Créer ma carte gratuite</a><a class="sbb-btn sbb-btn--light" href="#articles">Tous les articles</a></div></div>
 <div class="sbb-featured">
 {card(featured, "h2", lazy=False)}
 <aside class="sbb-trending" aria-labelledby="trending-title"><h2 id="trending-title">À lire en ce moment</h2><ol>{trending}</ol>
-<div class="sbb-trending__cta"><p>Votre carte de fidélité digitale, gratuite et sans application.</p><a class="sbb-btn sbb-btn--yellow" href="/inscription/?source=blog-trending">Créer ma carte</a></div></aside>
+<div class="sbb-trending__cta"><p>Votre carte de fidélité digitale, gratuite et sans application.</p><a class="sbb-btn sbb-btn--yellow" href="/loyalty/?lang=fr&source=blog-trending#register">Créer ma carte</a></div></aside>
 </div></div></section>
 <section class="sbb-latest" id="articles"><div class="sbb-wrap">
 <div class="sbb-section-head"><h2>Derniers articles</h2><a class="sbb-link" href="/">Découvrir Stamup <span aria-hidden="true">→</span></a></div>
 <div class="sbb-cats" role="group" aria-label="Filtrer par catégorie"><button type="button" data-filter="" aria-pressed="true">Tous</button>{"".join(f'<button type="button" data-filter="{esc(c)}" aria-pressed="false">{esc(c)}</button>' for c in categories)}</div>
 <div class="sbb-grid">{"".join(card(p) for p in posts)}</div>
 <section class="sbb-band" aria-labelledby="band-title"><div><h2 id="band-title">Faites revenir vos clients, dès cette semaine</h2><p>Une carte de fidélité digitale à votre logo, un QR code permanent et un tableau de bord pour suivre vos visites.</p></div>
-<div class="sbb-band__actions"><ul><li>Création gratuite, sans engagement</li><li>Aucune application à télécharger</li><li>Configurée par notre équipe</li></ul><a class="sbb-btn sbb-btn--yellow" href="/inscription/?source=blog-band">Créer ma carte gratuite</a></div></section>
+<div class="sbb-band__actions"><ul><li>Création gratuite, sans engagement</li><li>Aucune application à télécharger</li><li>Configurée par notre équipe</li></ul><a class="sbb-btn sbb-btn--yellow" href="/loyalty/?lang=fr&source=blog-band#register">Créer ma carte gratuite</a></div></section>
 </div></section>
 </main>
 '''
@@ -204,14 +204,14 @@ def article(p, posts):
 </div>
 <aside class="sbb-aside" aria-label="Sur cette page">
 <nav class="sbb-box sbb-toc" aria-labelledby="toc-title"><h2 id="toc-title">Sommaire</h2><ol>{toc}</ol></nav>
-<div class="sbb-box sbb-box--dark"><h2>Votre carte de fidélité gratuite</h2><p>QR code permanent, sans application. Notre équipe la configure pour vous.</p><a class="sbb-btn sbb-btn--yellow" href="/inscription/?source=blog-aside">Créer ma carte</a></div>
+<div class="sbb-box sbb-box--dark"><h2>Votre carte de fidélité gratuite</h2><p>QR code permanent, sans application. Notre équipe la configure pour vous.</p><a class="sbb-btn sbb-btn--yellow" href="/loyalty/?lang=fr&source=blog-aside#register">Créer ma carte</a></div>
 {f'<div class="sbb-box"><h2>Articles populaires</h2>{popular}</div>' if popular else ""}
 </aside>
 </div>
 </article>
 {f'<section class="sbb-related" aria-labelledby="related-title"><div class="sbb-section-head"><h2 id="related-title">Articles similaires</h2><a class="sbb-link" href="/blog/">Tous les articles <span aria-hidden="true">→</span></a></div><div class="sbb-grid">{"".join(card(o) for o in related)}</div></section>' if related else ""}
 <section class="sbb-band" aria-labelledby="band-title"><div><h2 id="band-title">Prêt à fidéliser vos clients ?</h2><p>Créez votre carte de fidélité digitale gratuite : vos clients scannent un QR code, vous récompensez leurs visites.</p></div>
-<div class="sbb-band__actions"><ul><li>Création gratuite, sans engagement</li><li>Aucune application à télécharger</li><li>Configurée par notre équipe</li></ul><a class="sbb-btn sbb-btn--yellow" href="/inscription/?source=blog-band">Créer ma carte gratuite</a></div></section>
+<div class="sbb-band__actions"><ul><li>Création gratuite, sans engagement</li><li>Aucune application à télécharger</li><li>Configurée par notre équipe</li></ul><a class="sbb-btn sbb-btn--yellow" href="/loyalty/?lang=fr&source=blog-band#register">Créer ma carte gratuite</a></div></section>
 </div></main>
 '''
     toc_js = '''<script>

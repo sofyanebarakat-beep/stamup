@@ -123,7 +123,7 @@ function syncLanguageLinks(html, language, kind) {
   return html
     .replace(/<div class="lc-footer__languages"[^>]*>[\s\S]*?<\/div>/, footerLanguages(language, kind))
     .replace(/\/js\/language-auto\.js(?:\?v=\d+)?/g, "/js/language-auto.js?v=3")
-    .replace(/\/js\/site-header\.js(?:\?v=\d+)?/g, "/js/site-header.js?v=8")
+    .replace(/\/js\/site-header\.js(?:\?v=\d+)?/g, "/js/site-header.js?v=9")
     .replace(/\/js\/loyalty-video\.js(?:\?v=\d+)?/g, "/js/loyalty-video.js?v=2")
     .replace(/\/js\/loyalty-analytics\.js(?:\?v=\d+)?/g, "/js/loyalty-analytics.js?v=2")
     .replace(/\/css\/site-header\.css(?:\?v=\d+)?/g, "/css/site-header.css?v=3")
@@ -140,8 +140,6 @@ function localize(html, language, kind, missing) {
     .replace(/(<html\b[^>]*\blang=")en(")/, `$1${language}$2`)
     .replaceAll('content="en_GB"', `content="${target.ogLocale}"`)
     .replace('<input type="hidden" name="language" value="en">', `<input type="hidden" name="language" value="${language}">`)
-    // English sign-up links open the app's registration screen; other languages keep their own sign-up page.
-    .replace(/\/loyalty\/\?lang=en(?:&([^"#]*))?#register/g, (match, query) => target.signup + (query ? "?" + query : ""))
     .replaceAll(locales.en.signup, target.signup)
     .replaceAll(locales.en.path, target.path)
     // The pricing page exists in French and English only: other languages link to the English one.

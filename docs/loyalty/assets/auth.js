@@ -96,7 +96,7 @@
   try {
     var qpLang = new URLSearchParams(location.search).get('lang');
     var savedLang = localStorage.getItem('sb-lang');
-    if (qpLang && /^en/i.test(qpLang)) curLang = 'en';
+    if (qpLang) curLang = /^en/i.test(qpLang) ? 'en' : 'fr';
     else if (savedLang && /^en/i.test(savedLang)) curLang = 'en';
   } catch (e) {}
 
@@ -136,6 +136,7 @@
     t.addEventListener('click', function () { setTab(t.dataset.authTab); });
   });
   if (location.hash === '#register') setTab('register');
+  window.addEventListener('hashchange', function () { if (location.hash === '#register') setTab('register'); });
 
   // Searchable country flag & dial code picker + auto-detection
   var COUNTRIES = [
