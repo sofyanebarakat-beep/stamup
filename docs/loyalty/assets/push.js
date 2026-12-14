@@ -244,23 +244,23 @@
       Object.keys(groups).forEach(function (k) { var n = $('[data-trk-n="' + k + '"]'); if (n) n.textContent = groups[k].length; });
       var list = groups[trk.filter] || all;
       if (!list.length) { slot.innerHTML = '<div class="empty-state"><p>Aucun client dans ce filtre.</p></div>'; return; }
-      slot.innerHTML = '<div class="table-wrap"><table class="data-table trk-table"><thead><tr><th>Client</th><th>Notification sur le téléphone</th><th>Carte</th><th>E-mail</th><th>Statut</th></tr></thead><tbody>' + list.map(function (r) {
+      slot.innerHTML = '<div class="table-wrap"><table class="data-table mobile-cards trk-table"><thead><tr><th>Client</th><th>Notification sur le téléphone</th><th>Carte</th><th>E-mail</th><th>Statut</th></tr></thead><tbody>' + list.map(function (r) {
         var phone = r.push_sent_at ? tick(r.push_sent_at, 'Envoyée') + tick(r.shown_at, 'Affichée') + tick(r.opened_at, 'Ouverte') : '<span class="trk-no">Notifications non activées</span>';
         var state = r.opened_at ? ['Ouvert', 'approved'] : r.read_at ? ['Lu', 'approved'] : r.shown_at ? ['Vu, pas ouvert', 'pending'] : ['Pas encore ouvert', ''];
-        return '<tr><td><strong>' + esc(r.name || 'Client') + '</strong><small>' + esc(r.email || r.phone || '') + '</small></td><td><div class="trk-ticks">' + phone + '</div></td><td>' + (r.read_at ? tick(r.read_at, 'Lu') : '<span class="trk-no">Pas encore lu</span>') + '</td><td><span class="trk-no">Bientôt</span></td><td><span class="badge ' + state[1] + '">' + state[0] + '</span></td></tr>';
+        return '<tr><td data-label="Client"><strong>' + esc(r.name || 'Client') + '</strong><small>' + esc(r.email || r.phone || '') + '</small></td><td data-label="Téléphone"><div class="trk-ticks">' + phone + '</div></td><td data-label="Carte">' + (r.read_at ? tick(r.read_at, 'Lu') : '<span class="trk-no">Pas encore lu</span>') + '</td><td data-label="E-mail"><span class="trk-no">Bientôt</span></td><td data-label="Statut"><span class="badge ' + state[1] + '">' + state[0] + '</span></td></tr>';
       }).join('') + '</tbody></table></div>';
     }
     function history() {
       if (tab === 'track') { trk.list = null; tracking(trk.id); }
       var list = data.campaigns || [], h = $('[data-history]'), hc = $('[data-hist-count]'); if (hc) hc.textContent = list.length || '';
       if (!list.length) { h.innerHTML = '<div class="empty-state"><span class="empty-icon">' + I.bell + '</span><strong>Aucun message envoyé</strong><p>Votre premier message apparaîtra ici avec ses statistiques.</p></div>'; return; }
-      h.innerHTML = '<div class="table-wrap"><table class="data-table"><thead><tr><th>Message</th><th>Public</th><th>Date</th><th>Statut</th><th class="num">Portée</th><th></th></tr></thead><tbody>' +
+      h.innerHTML = '<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Message</th><th>Public</th><th>Date</th><th>Statut</th><th class="num">Portée</th><th></th></tr></thead><tbody>' +
         list.map(function (c) {
           var st = STATUS[c.status] || [c.status, ''];
-          return '<tr><td style="max-width:360px"><strong>' + esc(c.title) + '</strong><small style="white-space:normal">' + esc(c.body) + '</small></td><td>' + esc(label(c.audience)) + '</td><td>' + when(c.sent_at || c.send_at) + '</td>' +
-            '<td><span class="badge ' + st[1] + '">' + st[0] + '</span></td>' +
-            '<td class="num">' + (c.status === 'sent' ? c.recipients + ' carte' + (c.recipients > 1 ? 's' : '') + '<small>' + c.delivered + ' notification' + (c.delivered > 1 ? 's' : '') + '</small>' : '—') + '</td>' +
-            '<td>' + (c.status === 'scheduled' ? '<button class="small-btn danger" type="button" data-cancel="' + esc(c.id) + '">Annuler</button>' : '') + '</td></tr>';
+          return '<tr><td data-label="Message" style="max-width:360px"><strong>' + esc(c.title) + '</strong><small style="white-space:normal">' + esc(c.body) + '</small></td><td data-label="Public">' + esc(label(c.audience)) + '</td><td data-label="Date">' + when(c.sent_at || c.send_at) + '</td>' +
+            '<td data-label="Statut"><span class="badge ' + st[1] + '">' + st[0] + '</span></td>' +
+            '<td class="num" data-label="Portée">' + (c.status === 'sent' ? c.recipients + ' carte' + (c.recipients > 1 ? 's' : '') + '<small>' + c.delivered + ' notification' + (c.delivered > 1 ? 's' : '') + '</small>' : '—') + '</td>' +
+            '<td class="td-actions">' + (c.status === 'scheduled' ? '<button class="small-btn danger" type="button" data-cancel="' + esc(c.id) + '">Annuler</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
       h.querySelectorAll('[data-cancel]').forEach(function (b) {
         b.onclick = async function () {
