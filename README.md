@@ -29,6 +29,9 @@ repo (`supabase/`).
   from it (copy in `scripts/loyalty-translations.mjs`; the build stops if a text has no translation).
 - After changing `docs/loyalty/` (dashboard or login): `npm run ota` rebuilds the mobile app's live update in
   `docs/app-update/`; commit it with the change so installed apps update.
+- E-mail logo: `python3 scripts/build-email-logo.py --font <PlusJakartaSans[wght].ttf>` rebuilds the animated
+  Stamup logo (GIF), its Outlook fallback (PNG) and the footer butterfly in `docs/images/stamup-brand/email/`. The
+  Email Marketing tool in the SB Marketing admin loads them from stamup.app.
 - Android build: pushing changes to `docs/loyalty/` or `mobile/` runs the "Build Stamup Business Android"
   workflow. Signing needs the 4 `ANDROID_*` secrets in this repo's settings (see `PLAY_STORE_GUIDE.md`).
 
