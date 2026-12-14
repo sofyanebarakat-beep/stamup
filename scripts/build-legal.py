@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Builds the legal pages of stamup.app and its "page not found" page:
+
+- docs/mentions-legales/index.html and docs/en/legal-notice/index.html: who publishes and hosts the site.
+- docs/confidentialite/index.html and docs/en/privacy/index.html: privacy policy (merchants, loyalty card
+  customers, cookies, processors, rights). Anchors used elsewhere: #carte-fidelite / #loyalty-card (card page),
+  #cookies (cookie banner, footers), #droits / #rights.
+- docs/404.html: GitHub Pages serves it for any unknown address (status 404). It still opens short card links
+  (/carte/<shop>) and sends the old SB Marketing legal addresses to these pages.
+
+Layout and footer come from the blog (scripts/build-blog.py). Edit the texts below, then run:
+python3 scripts/build-legal.py && python3 scripts/seo.py
+"""
+import importlib.util, json, os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS = os.path.join(ROOT, "docs")
+_spec = importlib.util.spec_from_file_location("build_blog", os.path.join(ROOT, "scripts", "build-blog.py"))
+blog = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(blog)
+esc, HOME, ORG = blog.esc, blog.HOME, blog.ORG
+
+UPDATED = {"fr": "15 décembre 2026", "en": "15 December 2026"}
+UPDATED_ISO = "2026-12-15"
+EMAIL = "contact@sbmarketing.fr"
+COMPANY = "SB MARKETING SOLUTIONS LTD"
+COMPANY_NO = "17600677"
+
+URLS = {"fr": {"notice": "/mentions-legales/", "privacy": "/confidentialite/", "home": "/"},
+        "en": {"notice": "/en/legal-notice/", "privacy": "/en/privacy/", "home": "/en/digital-loyalty-card/"}}
+
+
+def footer(lang):
+    """The stamup.app footer of that language, with links that work from any page."""
+    if lang == "fr":
+        return blog.footer()
+    page = open(os.path.join(DOCS, "en", "digital-loyalty-card", "pricing", "index.html"), encoding="utf-8").read()
+    start = page.index('<footer class="footer7_component">')
+    foot = page[start:page.index("</footer>", start) + len("</footer>")]
+    foot = re.sub(r'href="#([a-z-]+)"', r'href="/en/digital-loyalty-card/#\1"', foot)
+    foot = re.sub(r'<div class="lc-footer__languages".*?</div>', "", foot, flags=re.S)
+    return foot
+
+
+# ---------------------------------------------------------------- texts
+
+NOTICE = {
+    "fr": {
+        "title": "Mentions légales | Stamup",
+        "h1": "Mentions légales",
+        "dek": "Qui édite et héberge stamup.app, et comment nous joindre.",
+        "description": "Mentions légales de Stamup, la carte de fidélité digitale gratuite : éditeur, contact, hébergement et propriété intellectuelle.",
+        "crumb": "Mentions légales",
+        "sections": [
+            ("editeur", "Éditeur du site", f"""<p>Le site <b>stamup.app</b> et l’application Stamup sont édités par <b>{COMPANY}</b>, société immatriculée en Angleterre et au pays de Galles sous le numéro <b>{COMPANY_NO}</b>, qui exerce sous les marques Stamup et Sb Marketing.</p>
+<ul><li>Bureaux : Londres, Royaume-Uni · Côte d’Azur (Nice, Alpes-Maritimes), France</li><li>E-mail : <a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Directeur de la publication : le représentant légal de {COMPANY}</li></ul>"""),
+            ("hebergement", "Hébergement", """<p>Le site est hébergé par <b>GitHub, Inc.</b> (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis – <a href="https://github.com" rel="noopener">github.com</a>.</p>
+<p>Les données des comptes et des cartes de fidélité sont hébergées par <b>Supabase</b> dans l’Union européenne (Irlande) – <a href="https://supabase.com" rel="noopener">supabase.com</a>.</p>"""),
+            ("propriete", "Propriété intellectuelle", """<p>La marque Stamup, son logo, les textes, illustrations et le code du site sont protégés. Toute reproduction sans autorisation écrite est interdite.</p>
+<p>Les logos de commerces et de marques affichés sur le site sont des exemples de secteurs : ils appartiennent à leurs propriétaires et n’indiquent pas une relation commerciale.</p>"""),
+            ("donnees", "Données personnelles", """<p>La manière dont nous utilisons vos données, les cookies et vos droits sont décrits dans notre <a href="/confidentialite/">politique de confidentialité</a>.</p>"""),
+            ("contact", "Nous contacter", f"""<p>Pour toute question sur le site ou le service : <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
+        ],
+    },
+    "en": {
+        "title": "Legal Notice | Stamup",
+        "h1": "Legal notice",
+        "dek": "Who publishes and hosts stamup.app, and how to reach us.",
+        "description": "Legal notice of Stamup, the free digital loyalty card: publisher, contact, hosting and intellectual property.",
+        "crumb": "Legal notice",
+        "sections": [
+            ("publisher", "Publisher", f"""<p>The <b>stamup.app</b> website and the Stamup app are published by <b>{COMPANY}</b>, a company registered in England and Wales under number <b>{COMPANY_NO}</b>, trading as Stamup and Sb Marketing.</p>
+<ul><li>Offices: London, United Kingdom · Côte d’Azur (Nice), France</li><li>Email: <a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Publication director: the legal representative of {COMPANY}</li></ul>"""),
+            ("hosting", "Hosting", """<p>The website is hosted by <b>GitHub, Inc.</b> (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States – <a href="https://github.com" rel="noopener">github.com</a>.</p>
+<p>Account and loyalty card data is hosted by <b>Supabase</b> in the European Union (Ireland) – <a href="https://supabase.com" rel="noopener">supabase.com</a>.</p>"""),
+            ("intellectual-property", "Intellectual property", """<p>The Stamup brand, its logo, the texts, illustrations and code of the website are protected. Any reproduction without written permission is prohibited.</p>
+<p>Business and brand logos shown on the website are examples of sectors: they belong to their owners and do not imply a customer relationship.</p>"""),
+            ("personal-data", "Personal data", """<p>How we use your data, cookies and your rights are described in our <a href="/en/privacy/">privacy policy</a>.</p>"""),
+            ("contact", "Contact us", f"""<p>For any question about the website or the service: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
+        ],
+    },
+}
+
+PRIVACY = {
+    "fr": {
+        "title": "Politique de confidentialité | Stamup",
+        "h1": "Politique de confidentialité",
+        "dek": "Quelles données Stamup utilise, pourquoi, combien de temps, et comment exercer vos droits.",
+        "description": "Politique de confidentialité de Stamup : données des commerçants et des clients de la carte de fidélité, cookies, sous-traitants, conservation et droits RGPD.",
+        "crumb": "Confidentialité",
+        "sections": [
+            ("responsable", "Responsable du traitement", f"""<p>Stamup est un service de <b>{COMPANY}</b> (société immatriculée en Angleterre et au pays de Galles, n° {COMPANY_NO}), joignable à <a href="mailto:{EMAIL}">{EMAIL}</a>. Voir aussi les <a href="/mentions-legales/">mentions légales</a>.</p>
+<p>Nous ne vendons jamais vos données et ne les utilisons pas pour de la publicité.</p>"""),
+            ("commercants", "Commerçants : votre compte Stamup", """<p>Quand vous inscrivez votre commerce, nous utilisons :</p>
+<ul><li>le nom de votre commerce, votre adresse e-mail, votre numéro de téléphone et votre ville ;</li><li>votre mot de passe, enregistré chiffré : personne ne peut le lire ;</li><li>les réglages de votre carte (récompense, nombre de visites, logo, couleurs) et l’historique d’utilisation.</li></ul>
+<p>Ces données servent à créer et faire fonctionner votre compte, vous contacter au sujet du service et vous aider. <b>Base légale :</b> exécution du contrat.</p>"""),
+            ("carte-fidelite", "Clients : la carte de fidélité", """<p>Cette partie concerne les clients qui créent une carte en scannant le QR code d’un commerce. Stamup fournit et gère le service pour ce commerce.</p>
+<h3>Données de votre carte</h3>
+<ul><li>Nom complet et adresse e-mail ; numéro de téléphone (facultatif).</li><li>Si vous activez les notifications : l’adresse technique d’envoi fournie par votre navigateur, pour recevoir les offres du commerce. Vous pouvez les désactiver à tout moment depuis votre carte ou les réglages du téléphone.</li><li>Visites, points et récompenses, ainsi que les scans refusés.</li></ul>
+<p>Elles servent à créer votre carte, compter vos visites et vous donner vos récompenses. Le commerce et Stamup y ont accès. <b>Base légale :</b> exécution du service que vous demandez.</p>
+<h3>Vérification de votre présence</h3>
+<p>Certains commerces comptent uniquement les visites faites sur place. Votre navigateur vous demande alors l’autorisation d’utiliser votre position. Elle sert à calculer la distance entre votre téléphone et le commerce, puis elle n’est pas enregistrée. Si vous êtes trop loin, nous gardons seulement cette distance dans l’historique de votre carte. <b>Base légale :</b> consentement. Si vous refusez, votre carte reste accessible, mais la visite n’est pas comptée.</p>
+<h3>Limite de cartes par téléphone</h3>
+<p>Pour éviter les fausses cartes, nous limitons le nombre de nouvelles cartes créées chaque jour avec le même téléphone. À l’inscription, nous calculons une empreinte à partir de votre adresse IP, de votre navigateur, de sa langue et de la taille de votre écran. Elle est propre à un seul commerce et à une seule journée, n’est pas reliée à votre carte et est supprimée sous 48 heures. <b>Base légale :</b> intérêt légitime (prévention des abus).</p>
+<h3>Google Wallet</h3>
+<p>Si vous ajoutez votre carte à Google Wallet, le nom du commerce, votre nom et votre solde de visites sont transmis à Google pour afficher la carte dans votre portefeuille.</p>"""),
+            ("cookies", "Cookies et stockage dans le navigateur", """<p>Stamup n’utilise <b>aucun cookie publicitaire ni de mesure d’audience</b>. Nous utilisons seulement ce qui est nécessaire au service, sans consentement requis :</p>
+<ul><li><b>Carte enregistrée sur votre téléphone</b> : un identifiant (cookie d’un an) pour retrouver votre carte au prochain scan ;</li><li><b>Session de connexion</b> des commerçants, gardée dans le stockage local du navigateur ;</li><li><b>Préférence de langue</b>, gardée dans le stockage local du navigateur.</li></ul>
+<p>Les polices de caractères du site sont chargées depuis Google Fonts : votre adresse IP est alors transmise à Google. Si nous ajoutons un jour une mesure d’audience, elle ne sera activée qu’avec votre accord, via un bandeau, et cette page sera mise à jour.</p>
+<p>Vous pouvez effacer ces données à tout moment depuis les réglages de votre navigateur.</p>"""),
+            ("sous-traitants", "Prestataires", """<p>Nous faisons appel à ces prestataires, uniquement pour faire fonctionner le service :</p>
+<ul><li><b>Supabase</b> : base de données et comptes, hébergés dans l’Union européenne (Irlande) ;</li><li><b>Resend</b> : envoi des e-mails du service (États-Unis) ;</li><li><b>GitHub</b> : hébergement du site (États-Unis) ;</li><li><b>Google</b> : polices de caractères et Google Wallet si vous l’utilisez (États-Unis) ;</li><li>les services de notification de votre navigateur (Google, Apple, Mozilla) si vous activez les notifications.</li></ul>
+<p>Les transferts hors de l’Union européenne sont encadrés par des garanties prévues par le RGPD (clauses contractuelles types ou décision d’adéquation).</p>"""),
+            ("conservation", "Durée de conservation", """<ul><li>Compte commerçant : pendant la durée du compte, puis 5 ans (obligations légales et litiges) ;</li><li>Données d’une carte de fidélité : tant que la carte existe. Vous pouvez demander leur suppression à tout moment ;</li><li>Empreinte anti-abus : 48 heures maximum ;</li><li>Échanges avec nous par e-mail : 3 ans après le dernier contact.</li></ul>"""),
+            ("droits", "Vos droits", f"""<p>Conformément au RGPD, vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur portabilité, la limitation du traitement ou vous y opposer. Vous pouvez aussi retirer votre consentement à tout moment.</p>
+<p>Écrivez-nous à <a href="mailto:{EMAIL}">{EMAIL}</a> en précisant votre nom, l’adresse e-mail liée à votre compte ou à votre carte, le commerce concerné et votre demande. Nous répondons sous <b>30 jours</b>. Nous pouvons vous demander de justifier de votre identité. Les clients peuvent aussi s’adresser directement au commerce.</p>
+<p>Vous pouvez introduire une réclamation auprès de la <a href="https://www.cnil.fr" rel="noopener">CNIL</a> en France ou de l’<a href="https://ico.org.uk" rel="noopener">ICO</a> au Royaume-Uni.</p>"""),
+            ("contact", "Nous contacter", f"""<p>Pour toute question sur cette politique : <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
+        ],
+    },
+    "en": {
+        "title": "Privacy Policy | Stamup",
+        "h1": "Privacy policy",
+        "dek": "What data Stamup uses, why, for how long, and how to use your rights.",
+        "description": "Stamup privacy policy: data of merchants and loyalty card customers, cookies, processors, retention and GDPR rights.",
+        "crumb": "Privacy",
+        "sections": [
+            ("controller", "Data controller", f"""<p>Stamup is a service of <b>{COMPANY}</b> (a company registered in England and Wales, no. {COMPANY_NO}), reachable at <a href="mailto:{EMAIL}">{EMAIL}</a>. See also our <a href="/en/legal-notice/">legal notice</a>.</p>
+<p>We never sell your data and never use it for advertising.</p>"""),
+            ("merchants", "Merchants: your Stamup account", """<p>When you register your business, we use:</p>
+<ul><li>your business name, email address, phone number and city;</li><li>your password, stored encrypted: nobody can read it;</li><li>your card settings (reward, number of visits, logo, colours) and usage history.</li></ul>
+<p>This data is used to create and run your account, contact you about the service and help you. <b>Legal basis:</b> performance of the contract.</p>"""),
+            ("loyalty-card", "Customers: the loyalty card", """<p>This part is for customers who create a card by scanning a business’s QR code. Stamup provides and runs the service for that business.</p>
+<h3>Your card data</h3>
+<ul><li>Full name and email address; phone number (optional).</li><li>If you turn on notifications: the technical delivery address provided by your browser, to receive the business’s offers. You can turn them off at any time from your card or your phone settings.</li><li>Visits, points and rewards, and refused scans.</li></ul>
+<p>It is used to create your card, count your visits and give you your rewards. The business and Stamup can see it. <b>Legal basis:</b> performance of the service you ask for.</p>
+<h3>Checking that you are in the shop</h3>
+<p>Some businesses only count visits made in the shop. Your browser then asks for permission to use your location. It is used to work out the distance between your phone and the business, then it is not stored. If you are too far away, we only keep that distance in your card history. <b>Legal basis:</b> consent. If you refuse, your card stays available, but the visit is not counted.</p>
+<h3>Limit of cards per phone</h3>
+<p>To prevent fake cards, we limit how many new cards can be created each day from the same phone. At sign-up, we compute a fingerprint from your IP address, browser, browser language and screen size. It is specific to one business and one day, is not linked to your card and is deleted within 48 hours. <b>Legal basis:</b> legitimate interest (preventing abuse).</p>
+<h3>Google Wallet</h3>
+<p>If you add your card to Google Wallet, the business name, your name and your visit balance are sent to Google to show the card in your wallet.</p>"""),
+            ("cookies", "Cookies and browser storage", """<p>Stamup uses <b>no advertising or audience measurement cookies</b>. We only use what the service needs, which requires no consent:</p>
+<ul><li><b>Card saved on your phone</b>: an identifier (one-year cookie) to find your card at the next scan;</li><li><b>Merchant sign-in session</b>, kept in the browser’s local storage;</li><li><b>Language preference</b>, kept in the browser’s local storage.</li></ul>
+<p>The website’s fonts are loaded from Google Fonts, so your IP address is sent to Google. If we ever add audience measurement, it will only run with your consent, through a banner, and this page will be updated.</p>
+<p>You can delete this data at any time in your browser settings.</p>"""),
+            ("processors", "Service providers", """<p>We use these providers, only to run the service:</p>
+<ul><li><b>Supabase</b>: database and accounts, hosted in the European Union (Ireland);</li><li><b>Resend</b>: sending the service’s emails (United States);</li><li><b>GitHub</b>: website hosting (United States);</li><li><b>Google</b>: fonts, and Google Wallet if you use it (United States);</li><li>your browser’s notification services (Google, Apple, Mozilla) if you turn on notifications.</li></ul>
+<p>Transfers outside the European Union are covered by GDPR safeguards (standard contractual clauses or adequacy decisions).</p>"""),
+            ("retention", "How long we keep data", """<ul><li>Merchant account: for the life of the account, then 5 years (legal obligations and disputes);</li><li>Loyalty card data: as long as the card exists. You can ask for deletion at any time;</li><li>Anti-abuse fingerprint: 48 hours at most;</li><li>Emails with us: 3 years after the last contact.</li></ul>"""),
+            ("rights", "Your rights", f"""<p>Under the GDPR, you can ask to access, correct, delete or port your data, to restrict its processing or to object to it. You can also withdraw your consent at any time.</p>
+<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a> with your name, the email address linked to your account or card, the business concerned and your request. We reply within <b>30 days</b>. We may ask you to prove your identity. Customers can also contact the business directly.</p>
+<p>You can complain to the <a href="https://ico.org.uk" rel="noopener">ICO</a> in the United Kingdom or to the data protection authority of your country (in France, the <a href="https://www.cnil.fr" rel="noopener">CNIL</a>).</p>"""),
+            ("contact", "Contact us", f"""<p>For any question about this policy: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
+        ],
+    },
+}
+
+UI = {"fr": {"home": "Accueil", "updated": "Dernière mise à jour :", "toc": "Sommaire", "crumbs": "Fil d’Ariane",
+             "on_page": "Sur cette page", "locale": "fr_FR"},
+      "en": {"home": "Home", "updated": "Last updated:", "toc": "Contents", "crumbs": "Breadcrumb",
+             "on_page": "On this page", "locale": "en_GB"}}
+
+
+# ---------------------------------------------------------------- pages
+
+def head(lang, doc, kind):
+    url = URLS[lang][kind]
+    alternates = "".join(f'<link rel="alternate" hreflang="{l}" href="{HOME}{URLS[l][kind]}">' for l in ("fr", "en"))
+    alternates += f'<link rel="alternate" hreflang="x-default" href="{HOME}{URLS["fr"][kind]}">'
+    schema = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "@id": HOME + "/#website", "url": HOME + "/", "name": "Stamup", "inLanguage": lang, "publisher": {"@id": ORG}},
+        {"@type": "WebPage", "@id": HOME + url + "#webpage", "url": HOME + url, "name": doc["h1"], "description": doc["description"],
+         "inLanguage": lang, "dateModified": UPDATED_ISO, "isPartOf": {"@id": HOME + "/#website"}, "publisher": {"@id": ORG}},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": UI[lang]["home"], "item": HOME + URLS[lang]["home"]},
+            {"@type": "ListItem", "position": 2, "name": doc["crumb"], "item": HOME + url}]}]}
+    return f'''<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(doc["title"])}</title>
+<meta name="description" content="{esc(doc["description"])}">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{HOME}{url}">{alternates}
+<meta property="og:type" content="website"><meta property="og:site_name" content="Stamup"><meta property="og:locale" content="{UI[lang]["locale"]}">
+<meta property="og:title" content="{esc(doc["title"])}"><meta property="og:description" content="{esc(doc["description"])}"><meta property="og:url" content="{HOME}{url}">
+<meta property="og:image" content="{HOME}/images/stamup-touch-icon.png">
+<link rel="icon" type="image/png" href="/images/stamup-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/css/site-header.css?v=4">
+<link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4">
+<link rel="stylesheet" href="/css/stamup-blog.css?v={blog.CSS_VERSION}">
+<script type="application/ld+json">{json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}</script>
+</head>
+'''
+
+
+def legal_page(lang, doc, kind):
+    ui = UI[lang]
+    toc = "".join(f'<li><a href="#{i}">{esc(t)}</a></li>' for i, t, _ in doc["sections"])
+    body = "\n".join(f'<h2 id="{i}">{esc(t)}</h2>\n{html}' for i, t, html in doc["sections"])
+    return head(lang, doc, kind) + f'''<body class="sbb sbb-legal">
+<main class="sbb-main" id="main-content"><div class="sbb-wrap">
+<nav aria-label="{ui["crumbs"]}"><ol class="sbb-crumbs"><li><a href="{URLS[lang]["home"]}">{ui["home"]}</a></li><li aria-current="page">{esc(doc["crumb"])}</li></ol></nav>
+<article>
+<header class="sbb-post-head">
+<h1>{esc(doc["h1"])}</h1>
+<p class="sbb-dek">{esc(doc["dek"])}</p>
+<div class="sbb-meta"><span>{ui["updated"]} <time datetime="{UPDATED_ISO}">{UPDATED[lang]}</time></span></div>
+</header>
+<div class="sbb-layout">
+<div class="sbb-rich">
+{body}
+</div>
+<aside class="sbb-aside" aria-label="{ui["on_page"]}">
+<nav class="sbb-box sbb-toc" aria-labelledby="toc-title"><h2 id="toc-title">{ui["toc"]}</h2><ol>{toc}</ol></nav>
+</aside>
+</div>
+</article>
+</div></main>
+{footer(lang)}
+<script defer src="/js/site-header.js?v=9"></script>
+</body>
+</html>
+'''
+
+
+def not_found():
+    return f'''<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page introuvable | Stamup</title>
+<link rel="icon" type="image/png" href="/images/stamup-favicon.png">
+<script>
+  // Short card links /carte/<shop> open the shop's card; old SB Marketing legal addresses open the Stamup pages.
+  // Any other address shows this page (HTTP status 404).
+  (function () {{
+    var p = location.pathname, m = p.match(/^\\/carte\\/([a-z0-9-]{{1,60}})\\/?$/i);
+    var moved = {{
+      "/politique-de-confidentialite/": "/confidentialite/", "/acces-aux-donnees/": "/confidentialite/#droits",
+      "/consentement-aux-cookies/": "/confidentialite/#cookies", "/en/politique-de-confidentialite/": "/en/privacy/",
+      "/en/acces-aux-donnees/": "/en/privacy/#rights", "/en/consentement-aux-cookies/": "/en/privacy/#cookies"
+    }}[p.replace(/\\/?$/, "/")];
+    if (m) location.replace("/loyalty/card/?shop=" + m[1].toLowerCase() + location.search.replace(/^\\?/, "&"));
+    else if (/^\\/carte\\/?$/i.test(p)) location.replace("/");
+    else if (moved) location.replace(moved);
+  }}());
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/css/site-header.css?v=4">
+<link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4">
+<link rel="stylesheet" href="/css/stamup-blog.css?v={blog.CSS_VERSION}">
+</head>
+<body class="sbb sbb-404">
+<main class="sbb-main" id="main-content"><div class="sbb-wrap">
+<section class="sbb-notfound" aria-labelledby="nf-title">
+<p class="sbb-notfound__code" aria-hidden="true">404</p>
+<h1 id="nf-title">Cette page est introuvable</h1>
+<p class="sbb-dek">L’adresse a peut-être changé ou contient une faute de frappe. <span lang="en">This page could not be found.</span></p>
+<div class="sbb-notfound__actions"><a class="sbb-btn sbb-btn--yellow" href="/">Retour à l’accueil</a><a class="sbb-btn sbb-btn--light" href="/en/digital-loyalty-card/" lang="en">English home page</a></div>
+<ul class="sbb-notfound__links">
+<li><a href="/tarifs/"><b>Tarifs</b><span>Gratuit et sans engagement</span></a></li>
+<li><a href="/blog/"><b>Blog</b><span>Conseils pour fidéliser vos clients</span></a></li>
+<li><a href="/aide/"><b>Centre d’aide</b><span>Guides pas à pas</span></a></li>
+<li><a href="/loyalty/?lang=fr&source=404#register"><b>Créer ma carte</b><span>Inscription gratuite en 2 minutes</span></a></li>
+</ul>
+</section>
+</div></main>
+{footer("fr")}
+<script defer src="/js/site-header.js?v=9"></script>
+</body>
+</html>
+'''
+
+
+def main():
+    for lang in ("fr", "en"):
+        for kind, doc in (("notice", NOTICE[lang]), ("privacy", PRIVACY[lang])):
+            blog.write(os.path.join(DOCS, URLS[lang][kind].strip("/"), "index.html"), legal_page(lang, doc, kind))
+    blog.write(os.path.join(DOCS, "404.html"), not_found())
+
+
+if __name__ == "__main__":
+    main()

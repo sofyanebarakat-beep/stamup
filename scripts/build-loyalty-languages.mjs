@@ -77,7 +77,8 @@ function translateSchema(html, language, missing) {
       if (value && typeof value === "object") {
         const result = Object.fromEntries(Object.entries(value).map(([key, item]) => {
           if (key === "inLanguage") return [key, language];
-          if (["@context", "@type", "@id", "url", "item", "email", "priceCurrency", "availability", "price"].includes(key) || key === "areaServed") return [key, item];
+          if (["@context", "@type", "@id", "url", "item", "email", "priceCurrency", "availability", "price", "sameAs", "applicationCategory",
+               "operatingSystem", "contactType", "availableLanguage", "width", "height"].includes(key) || key === "areaServed") return [key, item];
           return [key, walk(item)];
         }));
         if (value.areaServed) {
@@ -88,7 +89,7 @@ function translateSchema(html, language, missing) {
         return result;
       }
       if (typeof value === "string") {
-        if (value === "SB Marketing" || value === "Stamup") return value;
+        if (untranslated.has(value)) return value;
         if (map.has(value)) return map.get(value);
         missing.add(value);
       }
@@ -125,8 +126,8 @@ function syncLanguageLinks(html, language, kind) {
     .replace(/\/js\/language-auto\.js(?:\?v=\d+)?/g, "/js/language-auto.js?v=3")
     .replace(/\/js\/site-header\.js(?:\?v=\d+)?/g, "/js/site-header.js?v=9")
     .replace(/\/js\/loyalty-video\.js(?:\?v=\d+)?/g, "/js/loyalty-video.js?v=2")
-    .replace(/\/js\/loyalty-analytics\.js(?:\?v=\d+)?/g, "/js/loyalty-analytics.js?v=2")
-    .replace(/\/css\/site-header\.css(?:\?v=\d+)?/g, "/css/site-header.css?v=3")
+    .replace(/\/js\/loyalty-analytics\.js(?:\?v=\d+)?/g, "/js/loyalty-analytics.js?v=3")
+    .replace(/\/css\/site-header\.css(?:\?v=\d+)?/g, "/css/site-header.css?v=4")
     .replace(/\/carte-fidelite-digitale\/css\/loyalty-shell\.css(?:\?v=\d+)?/g, "/carte-fidelite-digitale/css/loyalty-shell.css?v=4");
 }
 

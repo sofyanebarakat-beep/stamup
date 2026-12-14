@@ -17,12 +17,12 @@ from datetime import date
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 HOME = "https://stamup.app"
-ORG = "https://www.sbmarketing.fr/#organization"
+ORG = "https://stamup.app/#organization"
 AUTHOR = {"name": "Équipe Stamup", "role": "Fidélisation client pour les commerces de proximité",
           "bio": "Stamup est la carte de fidélité digitale gratuite des commerces de proximité. Nous accompagnons chaque jour boulangeries, restaurants, salons et boutiques pour faire revenir leurs clients.",
           "avatar": "/images/stamup-brand/icons/butterfly-yellow.svg"}
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-CSS_VERSION = "2"
+CSS_VERSION = "3"
 
 
 def esc(text):
@@ -86,7 +86,7 @@ def head(title, description, url, image, kind, schema):
 <link rel="icon" type="image/png" href="/images/stamup-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/css/site-header.css?v=3">
+<link rel="stylesheet" href="/css/site-header.css?v=4">
 <link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4">
 <link rel="stylesheet" href="/css/stamup-blog.css?v={CSS_VERSION}">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}</script>
@@ -96,7 +96,7 @@ def head(title, description, url, image, kind, schema):
 
 def tail(extra_script=""):
     return f'''{footer()}
-{extra_script}<script defer src="/js/loyalty-analytics.js?v=2"></script>
+{extra_script}<script defer src="/js/loyalty-analytics.js?v=3"></script>
 <script defer src="/js/site-header.js?v=9"></script>
 </body>
 </html>

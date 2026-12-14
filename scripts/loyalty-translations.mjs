@@ -259,7 +259,7 @@ const rows = [
   ["Digital presence package", "Pack de presencia digital", "Pacchetto presenza digitale", "Paket Digitale Präsenz"],
   ["Any questions?", "¿Alguna pregunta?", "Domande?", "Noch Fragen?"],
   ["Privacy", "Privacidad", "Privacy", "Datenschutz"],
-  ["Data access", "Acceso a los datos", "Accesso ai dati", "Datenzugang"],
+  ["Legal notice", "Aviso legal", "Note legali", "Impressum"],
   ["Choose language", "Elegir idioma", "Scegli la lingua", "Sprache wählen"],
   ["Sb Marketing is a trading name of", "Sb Marketing es el nombre comercial de", "Sb Marketing è il nome commerciale di", "Sb Marketing ist ein Handelsname der"],
   [", a company registered in England and Wales, company number 17600677. Offices: London, United Kingdom · Côte d’Azur, France.", ", sociedad registrada en Inglaterra y Gales con el número 17600677. Oficinas: Londres, Reino Unido · Costa Azul, Francia.", ", società registrata in Inghilterra e Galles con il numero 17600677. Sedi: Londra, Regno Unito · Costa Azzurra, Francia.", ", einer in England und Wales eingetragenen Gesellschaft, Registernummer 17600677. Büros: London, Vereinigtes Königreich · Côte d’Azur, Frankreich."],

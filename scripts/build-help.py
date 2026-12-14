@@ -18,7 +18,7 @@ from urllib.parse import quote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 HOME = "https://stamup.app"
-ORG = "https://www.sbmarketing.fr/#organization"
+ORG = "https://stamup.app/#organization"
 SUPPORT_EMAIL = "contact@sbmarketing.fr"
 CSS_VERSION = "1"
 
@@ -117,7 +117,7 @@ def page_head(title, description, url, schema):
 <link rel="icon" type="image/png" href="/images/stamup-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/css/site-header.css?v=3">
+<link rel="stylesheet" href="/css/site-header.css?v=4">
 <link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4">
 <link rel="stylesheet" href="/css/stamup-blog.css?v={blog.CSS_VERSION}">
 <link rel="stylesheet" href="/css/stamup-help.css?v={CSS_VERSION}">

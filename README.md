@@ -46,10 +46,24 @@ repo (`supabase/`).
 - After adding or editing a post: `npm run blog` (builds the pages and updates the sitemap).
 - Styles: `docs/css/stamup-blog.css`.
 
+## Legal pages and 404
+
+- `/mentions-legales/`, `/confidentialite/` (FR) and `/en/legal-notice/`, `/en/privacy/` (EN; the Spanish,
+  Italian and German footers link to these). Texts are in `scripts/build-legal.py`; rebuild with `npm run legal`.
+  Update the privacy policy whenever the app collects new data or uses a new provider (e.g. analytics).
+- `docs/404.html` is built by the same script: a Stamup "page not found" page. It still opens short card links
+  (`/carte/<shop>`) and sends the old SB Marketing legal addresses to the new pages.
+
 ## SEO
 
-- Indexed: the 5 landing pages and the 2 pricing pages (FR, EN). Sign-up, login, dashboard and admin pages are
+- Indexed: the 5 landing pages, the 2 pricing pages (FR, EN), the blog, the help center and the legal pages. Sign-up, login, dashboard and admin pages are
   `noindex`, and `robots.txt` keeps crawlers out of the app.
 - `docs/sitemap.xml` lists only indexable pages, with their language versions (hreflang).
+- Structured data (`scripts/seo.py`): every public page carries the Stamup `Organization` node (a brand of
+  SB MARKETING SOLUTIONS LTD); the landing pages also describe the app (`SoftwareApplication`, free offer).
+- Speed: the landing pages load `docs/css/stamup-base.css` and `docs/carte-fidelite-digitale/css/stamup-landing.css`,
+  the used part of the two Webflow stylesheets (the originals stay in the repo). After adding Webflow classes to a
+  landing page, check them in these files. Images carry `width`/`height`; scripts at the end of the pages are
+  `defer`.
 - The old addresses redirect here: `stamup.sbmarketing.fr` (repo `stamup-legacy`) and the former Stamup pages
   on `www.sbmarketing.fr`, which keep customers' saved cards signed in.

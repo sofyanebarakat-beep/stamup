@@ -1,25 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Page introuvable | Stamup</title>
-  <link rel="icon" href="/images/stamup-favicon.png">
-  <script>
-    // Short card links /carte/<shop> open the shop's card. Any other unknown page is an SB Marketing page
-    // (privacy policy, blog, contact…): it lives on www.sbmarketing.fr.
-    (function () {
-      var p = location.pathname, m = p.match(/^\/carte\/([a-z0-9-]{1,60})\/?$/i);
-      if (m) location.replace('/loyalty/card/?shop=' + m[1].toLowerCase() + location.search.replace(/^\?/, '&'));
-      else if (/^\/carte\/?$/i.test(p)) location.replace('/');
-      else location.replace('https://www.sbmarketing.fr' + p + location.search + location.hash);
-    }());
-  </script>
-  <style>
-    body{display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;background:#0b1729;color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-    a{color:#fabb32}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page introuvable | Stamup</title>
+<link rel="icon" type="image/png" href="/images/stamup-favicon.png">
+<script>
+  // Short card links /carte/<shop> open the shop's card; old SB Marketing legal addresses open the Stamup pages.
+  // Any other address shows this page (HTTP status 404).
+  (function () {
+    var p = location.pathname, m = p.match(/^\/carte\/([a-z0-9-]{1,60})\/?$/i);
+    var moved = {
+      "/politique-de-confidentialite/": "/confidentialite/", "/acces-aux-donnees/": "/confidentialite/#droits",
+      "/consentement-aux-cookies/": "/confidentialite/#cookies", "/en/politique-de-confidentialite/": "/en/privacy/",
+      "/en/acces-aux-donnees/": "/en/privacy/#rights", "/en/consentement-aux-cookies/": "/en/privacy/#cookies"
+    }[p.replace(/\/?$/, "/")];
+    if (m) location.replace("/loyalty/card/?shop=" + m[1].toLowerCase() + location.search.replace(/^\?/, "&"));
+    else if (/^\/carte\/?$/i.test(p)) location.replace("/");
+    else if (moved) location.replace(moved);
+  }());
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/css/site-header.css?v=4">
+<link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4">
+<link rel="stylesheet" href="/css/stamup-blog.css?v=3">
 </head>
-<body><main><img src="/images/stamup-logo-light.svg" alt="Stamup" width="158" height="40"><p>Redirection… <a href="/">Retour à l’accueil</a></p></main></body>
+<body class="sbb sbb-404">
+<main class="sbb-main" id="main-content"><div class="sbb-wrap">
+<section class="sbb-notfound" aria-labelledby="nf-title">
+<p class="sbb-notfound__code" aria-hidden="true">404</p>
+<h1 id="nf-title">Cette page est introuvable</h1>
+<p class="sbb-dek">L’adresse a peut-être changé ou contient une faute de frappe. <span lang="en">This page could not be found.</span></p>
+<div class="sbb-notfound__actions"><a class="sbb-btn sbb-btn--yellow" href="/">Retour à l’accueil</a><a class="sbb-btn sbb-btn--light" href="/en/digital-loyalty-card/" lang="en">English home page</a></div>
+<ul class="sbb-notfound__links">
+<li><a href="/tarifs/"><b>Tarifs</b><span>Gratuit et sans engagement</span></a></li>
+<li><a href="/blog/"><b>Blog</b><span>Conseils pour fidéliser vos clients</span></a></li>
+<li><a href="/aide/"><b>Centre d’aide</b><span>Guides pas à pas</span></a></li>
+<li><a href="/loyalty/?lang=fr&source=404#register"><b>Créer ma carte</b><span>Inscription gratuite en 2 minutes</span></a></li>
+</ul>
+</section>
+</div></main>
+<footer class="footer7_component"><div class="lc-footer"><div class="lc-footer__inner">
+<div class="lc-footer__top">
+<div class="lc-footer__brand"><a class="lc-footer__logo" href="/"><img src="/images/stamup-logo-light.svg" alt="Stamup" width="126" height="32" loading="lazy"></a>
+<p class="lc-footer__lead">La carte de fidélité digitale gratuite pour les commerces de proximité. Vos clients scannent un QR code, vous récompensez leurs visites.</p>
+<a class="sb-site-header__cta lc-footer__cta" href="/loyalty/?lang=fr&source=footer#register"><span>Créer ma carte gratuite</span><b aria-hidden="true">↗</b></a>
+<ul class="lc-footer__points"><li>Création gratuite</li><li>Sans application</li><li>Sans engagement</li></ul></div>
+<nav class="lc-footer__col" aria-label="La carte"><p class="lc-footer__title">La carte</p><ul><li><a href="/#avantages">Avantages</a></li><li><a href="/#comment-ca-marche">Comment ça marche</a></li><li><a href="/#details">Papier, application ou digital ?</a></li><li><a href="/#faq">Questions fréquentes</a></li><li><a href="/tarifs/">Tarifs</a></li><li><a href="/blog/">Blog</a></li><li><a href="/aide/">Centre d’aide</a></li></ul></nav>
+<nav class="lc-footer__col" aria-label="Pour votre commerce"><p class="lc-footer__title">Pour votre commerce</p><ul><li><a href="/loyalty/?lang=fr&source=restaurants#register">Restaurants</a></li><li><a href="/loyalty/?lang=fr&source=boulangeries#register">Boulangeries</a></li><li><a href="/loyalty/?lang=fr&source=boucheries#register">Boucheries</a></li><li><a href="/loyalty/?lang=fr&source=cafes#register">Cafés</a></li><li><a href="/loyalty/?lang=fr&source=salons-de-coiffure#register">Salons de coiffure</a></li><li><a href="/loyalty/?lang=fr&source=instituts-de-beaute#register">Instituts de beauté</a></li><li><a href="/#commerces">Tous les commerces</a></li></ul></nav>
+<nav class="lc-footer__col" aria-label="SB Marketing"><p class="lc-footer__title">SB Marketing</p><ul><li><a href="https://www.sbmarketing.fr/agence-marketing-digital-nice/">Services marketing à Nice</a></li><li><a href="https://www.sbmarketing.fr/projets/">Nos projets</a></li><li><a href="https://www.sbmarketing.fr/blog/">Blog</a></li><li><a href="https://www.sbmarketing.fr/pack-presence-digitale-nice/">Pack présence digitale</a></li><li><a href="https://www.sbmarketing.fr/contact/">Contact</a></li></ul></nav>
+</div>
+<div class="lc-footer__contact"><p>Une question ?</p><a href="mailto:contact@sbmarketing.fr">contact@sbmarketing.fr</a><div class="sb-footer-contact__social"><a href="https://www.facebook.com/profile.php?id=61556671255980" class="sb-footer-contact__icon" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a><a href="https://www.instagram.com/sb.marketing06/" class="sb-footer-contact__icon" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></a></div></div>
+<div class="lc-footer__bottom"><span>2026 © Stamup</span><div class="lc-footer__legal-links"><a href="/mentions-legales/">Mentions légales</a><a href="/confidentialite/">Confidentialité</a><a href="/confidentialite/#cookies">Cookies</a></div></div>
+<p class="sb-footer-legal">Sb Marketing est une marque de <strong>SB MARKETING SOLUTIONS LTD</strong>, société immatriculée en Angleterre et au pays de Galles sous le n° 17600677. Bureaux : Londres, Royaume-Uni · Côte d’Azur, France.</p>
+</div></div></footer>
+<script defer src="/js/site-header.js?v=9"></script>
+</body>
 </html>

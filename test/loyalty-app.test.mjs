@@ -105,3 +105,22 @@ test('blog: every article has valid structured data, a canonical URL and a place
     assert.ok(blog.includes(`href="/blog/${slug}/"`), `${slug} listed on /blog/`);
   }
 });
+
+test('public pages: Stamup organization, legal pages on stamup.app, and a Stamup 404 page', async () => {
+  const sitemap = await file('sitemap.xml');
+  for (const loc of ['/mentions-legales/', '/confidentialite/', '/en/legal-notice/', '/en/privacy/']) {
+    assert.ok(sitemap.includes(`<loc>https://stamup.app${loc}</loc>`), `${loc} in sitemap`);
+  }
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const html = await file(new URL(loc).pathname.slice(1) + 'index.html');
+    const nodes = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap(([, json]) => JSON.parse(json)['@graph']);
+    assert.ok(nodes.some(n => n['@type'] === 'Organization' && n['@id'] === 'https://stamup.app/#organization' && n.name === 'Stamup'), `${loc}: Stamup Organization`);
+    assert.doesNotMatch(html, /sbmarketing\.fr\/(en\/)?(politique-de-confidentialite|acces-aux-donnees|consentement-aux-cookies)/, `${loc}: legal links stay on stamup.app`);
+  }
+  const notFound = await file('404.html');
+  assert.match(notFound, /noindex/);
+  assert.doesNotMatch(notFound, /location\.replace\("https:\/\/www\.sbmarketing\.fr/, '404 no longer sends visitors to sbmarketing.fr');
+  assert.match(await file('loyalty/assets/card.js'), /\/confidentialite\/#carte-fidelite/);
+  assert.match(await file('confidentialite/index.html'), /id="carte-fidelite"[\s\S]*id="cookies"[\s\S]*id="droits"/);
+  assert.match(await file('en/privacy/index.html'), /id="loyalty-card"[\s\S]*id="cookies"[\s\S]*id="rights"/);
+});

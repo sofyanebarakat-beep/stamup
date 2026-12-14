@@ -20,11 +20,11 @@
   var text = english ? {
     label: "Cookie choice",
     body: "We would like to use Google Analytics to count visits and sign-up requests on our loyalty card pages. It is only used if you accept.",
-    more: "Learn more", policy: "/en/consentement-aux-cookies/", accept: "Accept", refuse: "Refuse", manage: "Manage my cookies"
+    more: "Learn more", policy: "/en/privacy/#cookies", accept: "Accept", refuse: "Refuse", manage: "Manage my cookies"
   } : {
     label: "Choix des cookies",
     body: "Nous aimerions utiliser Google Analytics pour compter les visites et les demandes d’inscription sur nos pages carte de fidélité. Il n’est utilisé que si vous acceptez.",
-    more: "En savoir plus", policy: "/consentement-aux-cookies/", accept: "Accepter", refuse: "Refuser", manage: "Gérer mes cookies"
+    more: "En savoir plus", policy: "/confidentialite/#cookies", accept: "Accepter", refuse: "Refuser", manage: "Gérer mes cookies"
   };
   var choice = readChoice();
   var loaded = false;

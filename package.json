@@ -6,9 +6,10 @@
     "dev": "python3 -m http.server 5173 --directory docs",
     "test": "node --test test/*.test.mjs",
     "seo": "python3 scripts/seo.py",
-    "languages": "node scripts/build-loyalty-languages.mjs && python3 scripts/build-blog.py && python3 scripts/build-help.py && python3 scripts/seo.py",
+    "languages": "node scripts/build-loyalty-languages.mjs && python3 scripts/build-blog.py && python3 scripts/build-help.py && python3 scripts/build-legal.py && python3 scripts/seo.py",
     "ota": "node mobile/stamup-merchant/scripts/build-ota.mjs",
-    "blog": "python3 scripts/build-blog.py && python3 scripts/build-help.py && python3 scripts/seo.py",
-    "help": "python3 scripts/build-help.py && python3 scripts/seo.py"
+    "blog": "python3 scripts/build-blog.py && python3 scripts/build-help.py && python3 scripts/build-legal.py && python3 scripts/seo.py",
+    "help": "python3 scripts/build-help.py && python3 scripts/seo.py",
+    "legal": "python3 scripts/build-legal.py && python3 scripts/seo.py"
   }
 }
