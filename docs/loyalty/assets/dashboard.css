@@ -553,13 +553,42 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .ov-bar.is-drill{cursor:pointer}
 .ov-bar.is-drill:hover i{box-shadow:0 0 0 3px rgba(99,102,241,.18)}
 .ov-bar.is-future i{opacity:.5}
-.ov-bar.is-now i{background:linear-gradient(180deg,#818CF8,#6366F1)}
-.ov-chart.is-anim .ov-bar i{animation:ovGrow .8s cubic-bezier(.22,1.2,.36,1) both;animation-delay:var(--d,0ms)}
-.ov-chart.is-anim .ov-bar>em{animation:ovFade .5s ease both;animation-delay:var(--d,0ms)}
-.ov-chart.is-anim .ov-grid em{animation:ovFade .4s ease both}
-.ov-chart-panel .ws-growth{animation:ovFade .5s .3s ease both}
+.ov-bar.is-now i{position:relative;background:linear-gradient(180deg,#818CF8,#6366F1)}
+.ov-bar.is-now i::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:ovPulse 2.4s ease-in-out infinite}
+.ov-bar i{transition:background .15s,height .4s cubic-bezier(.2,.8,.2,1),box-shadow .15s,opacity .2s}
+.ov-bars:has(.ov-bar:hover) .ov-bar:not(:hover) i,.ov-bars:has(.ov-bar:focus-visible) .ov-bar:not(:focus-visible) i{opacity:.4}
+.ov-grid .ov-guide{position:absolute;left:0;right:0;top:0;height:0;border-top:1.5px dashed #6366F1;opacity:0;pointer-events:none;transition:top .18s ease,opacity .15s}
+.ov-grid .ov-guide.is-on{opacity:.85}
+.ov-grid .ov-guide em{left:-42px;top:-10px;width:auto;min-width:34px;padding:2px 5px;border-radius:4px;background:#6366F1;color:#fff;font-size:10.5px;font-weight:600;line-height:15px;text-align:center;white-space:nowrap}
+.ov-chart.has-now{margin-top:30px}
+.ov-now-tag{position:absolute;left:50%;bottom:calc(26px + (100% - 26px) * var(--h,0) + 9px);z-index:2;padding:2px 7px;border-radius:999px;background:#6366F1;color:#fff;font-size:10px;font-weight:600;line-height:14px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(99,102,241,.35);transform:translateX(-50%);transition:opacity .15s}
+.ov-now-tag::after{content:'';position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:#6366F1}
+.ov-bar.tip-l .ov-now-tag{left:0;transform:none}.ov-bar.tip-l .ov-now-tag::after{left:10px}
+.ov-bar.tip-r .ov-now-tag{left:auto;right:0;transform:none}.ov-bar.tip-r .ov-now-tag::after{left:auto;right:6px}
+.ov-bar:hover .ov-now-tag,.ov-bar:focus-visible .ov-now-tag{opacity:0}
+.ov-trend{position:absolute;top:0;left:36px;z-index:2;width:calc(100% - 36px);height:calc(100% - 26px);overflow:visible;pointer-events:none}
+.ov-trend path{fill:none;stroke:#F59E0B;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.ov-trend circle{fill:#F59E0B;stroke:#fff;stroke-width:2;transform-box:fill-box;transform-origin:center}
+.ov-total:has(.ov-trend-key){display:flex;flex-wrap:wrap;align-items:center;column-gap:6px}
+.ov-trend-key{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--text-3);font-size:12px}
+.ov-trend-key::before{content:'';width:16px;border-top:2.25px solid #F59E0B;border-radius:2px}
+.ov-total .ws-growth{gap:3px}
+.ov-total .ws-growth.flat{background:var(--hover);color:var(--text-2)}
+.is-pre .ov-bar i{transform:scaleY(0)}
+.is-pre .ov-trend,.is-pre .ov-now-tag,.is-pre .ws-growth{opacity:0}
+.is-anim .ov-bar i{animation:ovGrow var(--dur,.8s) cubic-bezier(.22,1.2,.36,1) both;animation-delay:var(--d,0ms)}
+.is-anim .ov-bar>em{animation:ovFade .45s ease both;animation-delay:var(--d,0ms)}
+.is-anim .ov-grid>span:not(.ov-guide) em{animation:ovFade .4s ease both}
+.is-anim .ov-now-tag{animation:ovPop .45s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--d,0ms) + var(--dur,.8s))}
+.is-anim .ov-total .ws-growth{animation:ovPop .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--pop,.7s)}
+.is-anim .ov-trend path{stroke-dasharray:1;animation:ovDraw var(--draw,.9s) ease-out both;animation-delay:var(--trend,.6s)}
+.is-anim .ov-trend circle{animation:ovPop .4s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--trend,.6s) + var(--draw,.9s))}
 @keyframes ovGrow{from{transform:scaleY(0);opacity:.3}}
 @keyframes ovFade{from{opacity:0;transform:translateY(4px)}}
+@keyframes ovPop{from{opacity:0;transform:scale(.4)}}
+@keyframes ovDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ovPulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,0)}50%{box-shadow:0 0 0 5px rgba(99,102,241,.16),0 0 16px 2px rgba(99,102,241,.45)}}
+@media (prefers-reduced-motion:reduce){.ov-bar.is-now i::after{animation:none;box-shadow:0 0 0 4px rgba(99,102,241,.18)}}
 .ov-segments-wrap{margin-top:var(--s6)}
 .ov-section-title{margin-bottom:var(--s3)}
 .ov-section-title h2{font-size:15px;font-weight:600}
@@ -631,7 +660,7 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .phone-preview{position:sticky;top:calc(var(--topbar-h) + var(--s4))}
 @media (max-width:1100px){.cx-features{grid-template-columns:repeat(2,minmax(0,1fr))}.phone-preview{position:static}}
 @media (max-width:900px){.ov-segments{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){.cx-save .offer-submit{width:100%}.ov-chart{height:200px;padding-left:28px}.ov-grid{left:28px}.ov-grid em{left:-30px;width:24px}.ov-bars{gap:3px}.ov-bar>em{font-size:9px}.cx-features{grid-template-columns:minmax(0,1fr)}.cx-section{padding:var(--s4)}.cx-save{flex-direction:column;align-items:stretch;padding:var(--s4)}.cx-save .offer-submit{width:100%}.cx-logo{align-items:flex-start}}
+@media (max-width:640px){.cx-save .offer-submit{width:100%}.ov-chart{height:200px;padding-left:28px}.ov-grid{left:28px}.ov-grid em{left:-30px;width:24px}.ov-bars.is-crowded .ov-bar:nth-child(even):not(.is-now)>em{visibility:hidden}.ov-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.ov-tabs button{flex:none;padding:6px 11px}.ov-trend{left:28px;width:calc(100% - 28px)}.ov-grid .ov-guide em{left:-34px;min-width:28px;font-size:9.5px}.ov-bars{gap:3px}.ov-bar>em{font-size:9px}.cx-features{grid-template-columns:minmax(0,1fr)}.cx-section{padding:var(--s4)}.cx-save{flex-direction:column;align-items:stretch;padding:var(--s4)}.cx-save .offer-submit{width:100%}.cx-logo{align-items:flex-start}}
 .cx-save .offer-submit{width:auto;min-width:220px;margin:0}
 .phone-visits{display:grid;gap:6px;margin-top:12px}
 .phone-visits>b{color:#fff;font-size:12px;font-weight:700}

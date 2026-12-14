@@ -504,7 +504,7 @@
 
     var bars=buckets.map(function(b,idx){
       var v=b.value,unit=tab[2]+(v>1?'s':''),label=fmt(v)+' '+unit;
-      return'<button type="button" data-an-bar="'+idx+'" class="ov-bar'+(v?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(anSelected===idx?' is-selected':'')+(anPeriod==='month'?' is-dense':'')+(idx<2?' tip-l':idx>=buckets.length-2?' tip-r':'')+'" aria-label="'+esc(b.full)+' : '+label+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b></span><em>'+esc(b.short)+'</em></button>';
+      return'<button type="button" data-an-bar="'+idx+'" data-v="'+fmt(v)+'" class="ov-bar'+(v?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(anSelected===idx?' is-selected':'')+(anPeriod==='month'?' is-dense':'')+(idx<2?' tip-l':idx>=buckets.length-2?' tip-r':'')+'" aria-label="'+esc(b.full)+' : '+label+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b></span><em>'+esc(b.short)+'</em></button>';
     }).join('');
 
     var totalSources=curTot.source_google+curTot.source_social+curTot.source_direct;
@@ -537,7 +537,7 @@
             '<div class="ov-year"><button type="button" data-an-step="-1" aria-label="Période précédente">‹</button><b>'+esc(periodLabel)+'</b><button type="button" data-an-step="1" aria-label="Période suivante">›</button></div>'+
           '</div>'+
         '</div>'+
-        '<p class="ov-total"><strong>'+fmt(totalVal)+'</strong> '+tab[2]+(totalVal>1?'s':'')+' · '+esc(periodLabel)+' <span class="ws-growth '+(growth>=0?'up':'down')+'">'+(growth>=0?'+':'')+growth+' %</span></p>'+
+        '<p class="ov-total"><strong data-value="'+totalVal+'">'+fmt(totalVal)+'</strong> '+tab[2]+(totalVal>1?'s':'')+' · '+esc(periodLabel)+' '+growthBadge(growth)+'</p>'+
         '<div class="ov-chart" role="region" aria-label="Graphique Analytics site web"><div class="ov-grid" aria-hidden="true">'+grid+'</div><div class="ov-bars" style="--n:'+buckets.length+'">'+bars+'</div></div>'+
       '</section>'+
       detailHtml+
@@ -549,6 +549,7 @@
         '<article class="stat-card"><small>Part Google</small><strong>'+googleShare+' %</strong><span>'+fmt(curTot.source_google)+' visites Google</span></article>'+
       '</section>';
 
+    enhanceChart(content.querySelector('.ov-chart-panel'),'an',anPeriod==='year'?'Ce mois-ci':'Aujourd’hui');
     content.querySelectorAll('[data-an-tab]').forEach(function(b){b.onclick=function(){anTab=b.dataset.anTab;analytics()}});
     content.querySelectorAll('[data-an-period]').forEach(function(b){b.onclick=function(){anPeriod=b.dataset.anPeriod;anSelected=-1;analytics()}});
     content.querySelectorAll('[data-an-step]').forEach(function(b){b.onclick=function(){
@@ -714,7 +715,7 @@
 
     var bars=buckets.map(function(b,idx){
       var v=b.value,label=(adsTab==='spend'||adsTab==='cpl')?eur(v):fmt(v)+' '+tab[2]+(v>1?'s':'');
-      return'<button type="button" data-ads-bar="'+idx+'" class="ov-bar'+(v?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(adsSelected===idx?' is-selected':'')+(adsPeriod==='month'?' is-dense':'')+(idx<2?' tip-l':idx>=buckets.length-2?' tip-r':'')+'" aria-label="'+esc(b.full)+' : '+label+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b></span><em>'+esc(b.short)+'</em></button>';
+      return'<button type="button" data-ads-bar="'+idx+'" data-v="'+esc((adsTab==='spend'||adsTab==='cpl')?eur(v):fmt(v))+'" class="ov-bar'+(v?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(adsSelected===idx?' is-selected':'')+(adsPeriod==='month'?' is-dense':'')+(idx<2?' tip-l':idx>=buckets.length-2?' tip-r':'')+'" aria-label="'+esc(b.full)+' : '+label+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b></span><em>'+esc(b.short)+'</em></button>';
     }).join('');
 
     // Group active campaigns over the selected period
@@ -744,7 +745,7 @@
       (ds.notes.length?'<ul class="ws-list">'+ds.notes.slice(0,6).map(function(x){return'<li><span>'+esc(x.text)+'</span><small class="ws-muted">'+esc(x.date)+'</small></li>'}).join('')+'</ul>':'')+
       '</section>';
 
-    var totalText=(adsTab==='spend'||adsTab==='cpl')?eur(totalVal):fmt(totalVal)+' '+tab[2]+(totalVal>1?'s':'');
+    var money=adsTab==='spend'||adsTab==='cpl',totalText='<strong data-value="'+totalVal+'"'+(money?' data-fmt="eur">'+eur(totalVal):'>'+fmt(totalVal))+'</strong>'+(money?'':' '+tab[2]+(totalVal>1?'s':''));
     content.innerHTML=head('','Publicité · Google Ads & Meta Ads','Suivez votre budget, vos clics, vos leads et votre coût par lead par semaine, mois ou année.','<button class="lp-secondary" type="button" data-ads-export>Exporter CSV</button>')+
       '<section class="panel ov-chart-panel">'+
         '<div class="panel-head ov-chart-head">'+
@@ -755,12 +756,13 @@
             '<div class="ov-year"><button type="button" data-ads-step="-1" aria-label="Période précédente">‹</button><b>'+esc(periodLabel)+'</b><button type="button" data-ads-step="1" aria-label="Période suivante">›</button></div>'+
           '</div>'+
         '</div>'+
-        '<p class="ov-total"><strong>'+totalText+'</strong> · '+esc(periodLabel)+' <span class="ws-growth '+(growth>=0?'up':'down')+'">'+(growth>=0?'+':'')+growth+' %</span></p>'+
+        '<p class="ov-total">'+totalText+' · '+esc(periodLabel)+' '+growthBadge(growth)+'</p>'+
         '<div class="ov-chart" role="region" aria-label="Graphique Publicité"><div class="ov-grid" aria-hidden="true">'+grid+'</div><div class="ov-bars" style="--n:'+buckets.length+'">'+bars+'</div></div>'+
       '</section>'+
       detailHtml+
       '<section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Campagnes sur la période</h2><p>Performances par campagne Google Ads &amp; Meta Ads.</p></div></div>'+campRows+'</section>';
 
+    enhanceChart(content.querySelector('.ov-chart-panel'),'ads',adsPeriod==='year'?'Ce mois-ci':'Aujourd’hui');
     content.querySelectorAll('[data-ads-tab]').forEach(function(b){b.onclick=function(){adsTab=b.dataset.adsTab;adsView()}});
     content.querySelectorAll('[data-ads-period]').forEach(function(b){b.onclick=function(){adsPeriod=b.dataset.adsPeriod;adsSelected=-1;adsView()}});
     content.querySelector('[data-ads-plat]').onchange=function(){adsPlatform=this.value;adsSelected=-1;adsView()};
@@ -1049,7 +1051,53 @@
     };
   }
   function route(){var raw=(location.hash||'#overview').slice(1).split('?')[0];return labels[raw]&&featureEnabled(raw)?raw:defaultRoute()}
-  var chartTab='signups',chartGran='month',chartCursor=new Date(),chartShown=0,chartKey='';
+  // Shared motion for the bar charts (overview, site analytics, ads): hover focus with a guide line,
+  // moving-average trend line, "now" marker, entrance when scrolled into view, count-up and growth badge pop.
+  var chartMemory={};
+  function chartFmt(v,kind){return kind==='eur'?new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(v)+' €':fmt(Math.round(v))}
+  function growthBadge(g){return'<span class="ws-growth '+(g>0?'up':g<0?'down':'flat')+'" title="Par rapport à la période précédente">'+(g>0?'↑':g<0?'↓':'→')+' '+Math.abs(g)+' %</span>'}
+  function enhanceChart(panel,id,nowLabel){
+    if(!panel)return;var chart=panel.querySelector('.ov-chart'),grid=panel.querySelector('.ov-grid'),box=panel.querySelector('.ov-bars');if(!chart||!grid||!box)return;
+    var bars=[].slice.call(box.querySelectorAll('.ov-bar')),n=bars.length,mem=chartMemory[id]||(chartMemory[id]={key:'',total:0,played:false});
+    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var key=bars.map(function(b){return b.getAttribute('aria-label')+b.querySelector('i').style.height}).join('|'),animate=!reduced&&(content.classList.contains('is-switching')||key!==mem.key);mem.key=key;
+    // First entrance takes 0.8 s, later switches 0.5 s so fast clicking never feels slow.
+    var fast=mem.played,dur=fast?500:800,step=Math.max(fast?8:14,Math.round((fast?260:420)/Math.max(n,1))),growEnd=(n-1)*step+dur,count=fast?450:700,draw=fast?600:900;
+    panel.style.setProperty('--dur',dur+'ms');panel.style.setProperty('--pop',count+'ms');panel.style.setProperty('--trend',Math.round(growEnd*.75)+'ms');panel.style.setProperty('--draw',draw+'ms');
+    bars.forEach(function(b,i){b.style.setProperty('--d',i*step+'ms')});box.classList.toggle('is-crowded',n>7&&n<15);
+    // "Now" bar: soft pulsing glow plus a small label above it.
+    var nowBar=box.querySelector('.ov-bar.is-now');
+    if(nowBar&&nowLabel){var tag=document.createElement('span');tag.className='ov-now-tag';tag.setAttribute('aria-hidden','true');tag.textContent=nowLabel;tag.style.setProperty('--h',(parseFloat(nowBar.querySelector('i').style.height)||0)/100);nowBar.appendChild(tag);chart.classList.add('has-now')}
+    // Hover: the other bars fade (CSS) and a dashed line marks the hovered value across the grid.
+    var guide=document.createElement('span');guide.className='ov-guide';guide.setAttribute('aria-hidden','true');guide.innerHTML='<em></em>';grid.appendChild(guide);
+    function show(b){var top=b.querySelector('i').getBoundingClientRect().top-grid.getBoundingClientRect().top;guide.style.top=Math.max(0,Math.min(grid.clientHeight,top))+'px';guide.firstChild.textContent=b.dataset.v||'';guide.firstChild.hidden=!b.dataset.v;guide.classList.add('is-on')}
+    function hide(){guide.classList.remove('is-on')}
+    bars.forEach(function(b){b.addEventListener('mouseenter',function(){show(b)});b.addEventListener('focus',function(){show(b)})});
+    box.addEventListener('mouseleave',hide);box.addEventListener('focusout',hide);
+    // Trend: moving average (3 bars, or 7 days in day views) drawn over the bars, stopping at today.
+    var vals=bars.map(function(b){return b.classList.contains('is-future')?null:(parseFloat(b.querySelector('i').style.height)||0)}),last=-1;vals.forEach(function(v,i){if(v!==null)last=i});
+    if(last>=2&&vals.some(function(v){return v>0})){
+      var span=n>20?7:3,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ov-trend');svg.setAttribute('aria-hidden','true');chart.appendChild(svg);
+      var total=panel.querySelector('.ov-total');if(total&&!total.querySelector('.ov-trend-key'))total.insertAdjacentHTML('beforeend','<span class="ov-trend-key" title="Moyenne mobile sur '+span+(n>20?' jours':' périodes')+'">Tendance</span>');
+      var paint=function(){
+        if(!svg.isConnected){if(ro)ro.disconnect();return}var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;var p=[];
+        for(var i=0;i<=last;i++){var s=0,c=0;for(var j=Math.max(0,i-span+1);j<=i;j++){s+=vals[j];c++}var br=bars[i].getBoundingClientRect();p.push([br.left+br.width/2-r.left,r.height*(1-Math.min(100,s/c)/100)])}
+        var d='M'+p[0][0].toFixed(1)+' '+p[0][1].toFixed(1);for(var k=1;k<p.length;k++){var a=p[k-2]||p[k-1],b0=p[k-1],b1=p[k],c2=p[k+1]||p[k];d+=' C'+(b0[0]+(b1[0]-a[0])/6).toFixed(1)+' '+(b0[1]+(b1[1]-a[1])/6).toFixed(1)+' '+(b1[0]-(c2[0]-b0[0])/6).toFixed(1)+' '+(b1[1]-(c2[1]-b0[1])/6).toFixed(1)+' '+b1[0].toFixed(1)+' '+b1[1].toFixed(1)}
+        var e=p[p.length-1];svg.setAttribute('viewBox','0 0 '+r.width.toFixed(1)+' '+r.height.toFixed(1));svg.innerHTML='<path pathLength="1" d="'+d+'"/><circle cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" r="3.5"/>';
+      },ro=window.ResizeObserver?new ResizeObserver(paint):null;
+      paint();if(ro)ro.observe(chart);
+    }
+    // Total counts up, then the growth badge pops in.
+    var tot=panel.querySelector('.ov-total [data-value]'),to=tot?Number(tot.dataset.value)||0:0,from=animate?mem.total:to;mem.total=to;
+    function countUp(){if(!tot)return;var kind=tot.dataset.fmt;if(from===to){tot.textContent=chartFmt(to,kind);return}var t0=performance.now();(function tick(now){var q=Math.min((now-t0)/count,1),ease=1-Math.pow(1-q,3);tot.textContent=chartFmt(from+(to-from)*ease,kind);if(q<1)requestAnimationFrame(tick)})(t0)}
+    if(!animate){if(tot)tot.textContent=chartFmt(to,tot.dataset.fmt);return}
+    if(tot)tot.textContent=chartFmt(from,tot.dataset.fmt);
+    function start(){panel.classList.remove('is-pre');panel.classList.add('is-anim');mem.played=true;countUp();setTimeout(function(){panel.classList.remove('is-anim')},growEnd+draw+1500)}
+    // Wait until the chart is on screen, so the entrance is never played below the fold.
+    if(!window.IntersectionObserver){start();return}
+    panel.classList.add('is-pre');var io=new IntersectionObserver(function(list){if(list.some(function(x){return x.isIntersecting})){io.disconnect();start()}},{threshold:.35});io.observe(chart);
+  }
+  var chartTab='signups',chartGran='month',chartCursor=new Date();
   try{var savedGran=localStorage.getItem('sb-loyalty-chart-grain');if(/^(day|week|month|year)$/.test(savedGran||''))chartGran=savedGran}catch(x){}
   var CHART_TABS=[['signups','Inscriptions'],['stamps','Tampons'],['redemptions','Récompenses']],CHART_GRANS=[['day','Jour'],['week','Semaine'],['month','Mois'],['year','Année']];
   var MONTHS_SHORT=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'],MONTHS_FULL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -1093,31 +1141,25 @@
     bars.forEach(function(b){b.value=chartCount(dates,b.start.getTime(),b.end.getTime())});
     var total=bars.reduce(function(a,b){return a+b.value},0),prev=chartBuckets(chartGran,chartShift(chartGran,chartCursor,-1)),prevTotal=chartCount(dates,prev.start.getTime(),prev.end.getTime());
     var growth=prevTotal?Math.round((total-prevTotal)/prevTotal*100):null;
-    var max=Math.max.apply(null,bars.map(function(b){return b.value}).concat([0])),step=max<=4?1:max<=10?2:max<=20?5:max<=50?10:Math.ceil(max/50)*10,top=Math.max(step*4,Math.ceil(max/step)*step);
-    var grid=[4,3,2,1,0].map(function(i){return'<span><em>'+fmt(top/4*i)+'</em></span>'}).join(''),delay=Math.max(14,Math.round(420/n)),drill=chartGran!=='day';
-    var html=bars.map(function(b,i){var label=fmt(b.value)+' '+chartUnit(chartTab,b.value);return'<button type="button" data-chart-bar="'+i+'" class="ov-bar'+(b.value?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(n>14?' is-dense':'')+(drill&&!b.isFuture?' is-drill':'')+(i<2?' tip-l':i>=n-2?' tip-r':'')+'" style="--d:'+(i*delay)+'ms" aria-label="'+esc(b.full)+' : '+label+(drill&&!b.isFuture?' — voir le détail':'')+'"><i style="height:'+(b.value?Math.max(2,b.value/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b>'+(drill&&!b.isFuture?'<span>Cliquez pour le détail</span>':'')+'</span><em>'+esc(b.short)+'</em></button>'}).join('');
+    var max=Math.max.apply(null,bars.map(function(b){return b.value}).concat([0])),step=max<=4?1:max<=10?2:max<=20?5:max<=50?10:Math.ceil(max/50)*10,top=Math.max(1,Math.ceil(max/(step*4)))*step*4;
+    var grid=[4,3,2,1,0].map(function(i){return'<span><em>'+fmt(top/4*i)+'</em></span>'}).join(''),drill=chartGran!=='day';
+    var html=bars.map(function(b,i){var label=fmt(b.value)+' '+chartUnit(chartTab,b.value);return'<button type="button" data-chart-bar="'+i+'" class="ov-bar'+(b.value?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(n>14?' is-dense':'')+(drill&&!b.isFuture?' is-drill':'')+(i<2?' tip-l':i>=n-2?' tip-r':'')+'" data-v="'+fmt(b.value)+'" aria-label="'+esc(b.full)+' : '+label+(drill&&!b.isFuture?' — voir le détail':'')+'"><i style="height:'+(b.value?Math.max(2,b.value/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+label+'</b>'+(drill&&!b.isFuture?'<span>Cliquez pour le détail</span>':'')+'</span><em>'+esc(b.short)+'</em></button>'}).join('');
     var nextOff=win.end>now;
-    return{key:[chartTab,chartGran,win.start.getTime()].concat(bars.map(function(b){return b.value})).join('|'),total:total,html:'<div class="panel-head ov-chart-head"><div class="ov-tabs" role="tablist" aria-label="Activité">'+CHART_TABS.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===chartTab)+'" data-chart-tab="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    return{html:'<div class="panel-head ov-chart-head"><div class="ov-tabs" role="tablist" aria-label="Activité">'+CHART_TABS.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===chartTab)+'" data-chart-tab="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
       '<div class="ws-an-controls"><div class="ov-tabs" role="tablist" aria-label="Période">'+CHART_GRANS.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===chartGran)+'" data-chart-gran="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
       '<div class="ov-year"><button type="button" data-chart-step="-1" aria-label="Période précédente">‹</button><b>'+esc(win.label)+'</b><button type="button" data-chart-step="1" aria-label="Période suivante"'+(nextOff?' disabled':'')+'>›</button></div></div></div>'+
-      '<p class="ov-total"><strong data-chart-total>'+fmt(total)+'</strong> '+chartUnit(chartTab,total)+' '+esc(win.phrase)+(growth===null?'':' <span class="ws-growth '+(growth>=0?'up':'down')+'" title="Par rapport à la période précédente">'+(growth>=0?'+':'')+growth+' %</span>')+'</p>'+
+      '<p class="ov-total"><strong data-value="'+total+'">'+fmt(total)+'</strong> '+chartUnit(chartTab,total)+' '+esc(win.phrase)+(growth===null?'':' '+growthBadge(growth))+'</p>'+
       '<div class="ov-chart" role="group" aria-label="Graphique des '+t[1].toLowerCase()+' · '+esc(win.label)+'"><div class="ov-grid" aria-hidden="true">'+grid+'</div><div class="ov-bars" style="--n:'+n+'">'+html+'</div></div>'};
   }
-  function chartCountUp(node,from,to){
-    if(!node)return;var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced||from===to){node.textContent=fmt(to);return}
-    var start=performance.now();function tick(now){var p=Math.min((now-start)/650,1),e=1-Math.pow(1-p,3);node.textContent=fmt(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(tick)}node.textContent=fmt(from);requestAnimationFrame(tick);
-  }
-  function bindChart(force){
-    var box=content.querySelector('[data-chart]');if(!box)return;var c=chartHtml(),animate=force||c.key!==chartKey;
-    box.innerHTML=c.html;chartKey=c.key;
-    var chart=box.querySelector('.ov-chart');if(animate){chart.classList.add('is-anim');setTimeout(function(){chart.classList.remove('is-anim')},1400)}
-    chartCountUp(box.querySelector('[data-chart-total]'),animate?chartShown:c.total,c.total);chartShown=c.total;
+  function bindChart(){
+    var box=content.querySelector('[data-chart]');if(!box)return;box.innerHTML=chartHtml().html;
+    enhanceChart(box,'overview',{day:'Aujourd’hui',week:'Cette semaine',month:'Ce mois-ci',year:'Cette année'}[chartGran]);
     function refocus(sel){var f=box.querySelector(sel);if(f)f.focus()}
-    box.querySelectorAll('[data-chart-tab]').forEach(function(b){b.onclick=function(){chartTab=b.dataset.chartTab;bindChart(true);refocus('[data-chart-tab="'+chartTab+'"]')}});
-    box.querySelectorAll('[data-chart-gran]').forEach(function(b){b.onclick=function(){chartGran=b.dataset.chartGran;chartCursor=new Date();try{localStorage.setItem('sb-loyalty-chart-grain',chartGran)}catch(x){}bindChart(true);refocus('[data-chart-gran="'+chartGran+'"]')}});
-    box.querySelectorAll('[data-chart-step]').forEach(function(b){b.onclick=function(){chartCursor=chartShift(chartGran,chartCursor,Number(b.dataset.chartStep));bindChart(true);refocus('[data-chart-step="'+b.dataset.chartStep+'"]:not(:disabled)')}});
+    box.querySelectorAll('[data-chart-tab]').forEach(function(b){b.onclick=function(){chartTab=b.dataset.chartTab;bindChart();refocus('[data-chart-tab="'+chartTab+'"]')}});
+    box.querySelectorAll('[data-chart-gran]').forEach(function(b){b.onclick=function(){chartGran=b.dataset.chartGran;chartCursor=new Date();try{localStorage.setItem('sb-loyalty-chart-grain',chartGran)}catch(x){}bindChart();refocus('[data-chart-gran="'+chartGran+'"]')}});
+    box.querySelectorAll('[data-chart-step]').forEach(function(b){b.onclick=function(){chartCursor=chartShift(chartGran,chartCursor,Number(b.dataset.chartStep));bindChart();refocus('[data-chart-step="'+b.dataset.chartStep+'"]:not(:disabled)')}});
     // Drill down: a year opens its months, a month or a week opens its days.
-    box.querySelectorAll('.ov-bar.is-drill').forEach(function(b){b.onclick=function(){var w=chartBuckets(chartGran,chartCursor).bars[Number(b.dataset.chartBar)];if(!w)return;chartCursor=new Date(w.start);chartGran=chartGran==='year'?'month':'day';bindChart(true)}});
+    box.querySelectorAll('.ov-bar.is-drill').forEach(function(b){b.onclick=function(){var w=chartBuckets(chartGran,chartCursor).bars[Number(b.dataset.chartBar)];if(!w)return;chartCursor=new Date(w.start);chartGran=chartGran==='year'?'month':'day';bindChart()}});
   }
   // Customers ranked by approved visits: top 10 %, middle 60 %, bottom 30 %.
   function segments(approved){
@@ -1140,7 +1182,7 @@
       '<section class="overview-lower"><section class="panel"><div class="panel-head"><div><h2>Activité récente</h2><p>Les derniers passages de vos clients.</p></div><a href="#visits" class="small-btn">Tout voir</a></div>'+visitsTable(state.visits.slice(0,6),'#visits')+'</section>'+
       '<div class="overview-side"><section class="panel ov-card-summary"><div class="panel-head"><div><h2>Votre carte</h2></div>'+badge(p.status||'configuring')+'</div><div class="ov-mini-card">'+window.LoyaltyCard.html({business_name:state.profile.business_name,name:p.name||'Ma carte de fidélité',reward_description:v.reward_description||'Votre récompense',terms:'',points_required:v.points_required||10,primary_color:p.primary_color,logo:state.profile.logo_url,placeholder:true,design:p.card_design,extra_rewards:v.extra_rewards},Math.min(3,(v.points_required||10)-1),true)+'</div><a class="health-row" href="#card"><span>Tampons</span><b>'+(v.points_required?v.points_required+' visites':'—')+'</b></a><a class="health-row" href="#card"><span>Récompense</span><b>'+esc(v.reward_description||'—')+'</b></a><a class="lp-secondary ov-edit" href="#card">Modifier tampons, récompense ou logo</a></section>'+
       (done<steps.length?'<section class="panel"><div class="panel-head" style="margin-bottom:0"><div><h2>Configuration</h2><p>'+done+' étape'+(done>1?'s':'')+' sur '+steps.length+' terminée'+(done>1?'s':'')+'</p></div></div><div class="sbx-progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Configuration du programme"><i style="width:'+pct+'%"></i></div><ul class="sbx-steps">'+steps.map(function(x){return'<li class="'+(x[0]?'done':'')+'"><i>'+(x[0]?icon('check'):'')+'</i>'+(x[0]||!x[2]?'<span>'+x[1]+'</span>':'<a href="'+x[2]+'">'+x[1]+'</a>')+(x[3]&&!x[0]?'<em class="sbx-required">Obligatoire</em>':'')+'</li>'}).join('')+'</ul></section>':'')+'</div></section>';
-    bindChart(content.classList.contains('is-switching'));
+    bindChart();
     content.querySelector('[data-refresh]').onclick=function(){var b=this;b.disabled=true;load().then(function(){toast('Données actualisées')}).catch(function(x){toast('Actualisation impossible : '+x.message);b.disabled=false})};
   }
   function dashboardExtras(routeName){
