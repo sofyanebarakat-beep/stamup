@@ -21,9 +21,11 @@ PAGES = ["/", "/tarifs/", "/inscription/", "/en/digital-loyalty-card/", "/en/dig
 
 
 def public_pages():
-    """The landing pages, then the blog and its articles (built by scripts/build-blog.py)."""
-    blog = sorted("/blog/" + os.path.basename(os.path.dirname(f)) + "/" for f in glob.glob(os.path.join(DOCS, "blog", "*", "index.html")))
-    return PAGES + (["/blog/"] if os.path.isfile(page_file("/blog/")) else []) + blog
+    """The landing pages, the blog and its articles (scripts/build-blog.py), then the help center (scripts/build-help.py)."""
+    def section(name):
+        subpages = sorted(f"/{name}/" + os.path.basename(os.path.dirname(f)) + "/" for f in glob.glob(os.path.join(DOCS, name, "*", "index.html")))
+        return ([f"/{name}/"] if os.path.isfile(page_file(f"/{name}/")) else []) + subpages
+    return PAGES + section("blog") + section("aide")
 
 
 def page_file(p):
