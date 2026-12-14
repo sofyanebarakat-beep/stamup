@@ -90,3 +90,18 @@ test('public pages: one canonical on stamup.app, and the sitemap lists only inde
     assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/, loc);
   }
 });
+
+test('blog: every article has valid structured data, a canonical URL and a place on the blog page', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const blog = await file('blog/index.html');
+  const slugs = (await readdir(new URL('blog/', root), { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name);
+  assert.ok(slugs.length >= 2, 'at least two articles');
+  for (const slug of slugs) {
+    const html = await file(`blog/${slug}/index.html`);
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://stamup.app/blog/${slug}/">`), slug);
+    const types = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap(([, json]) => JSON.parse(json)['@graph'].map(n => n['@type']));
+    for (const type of ['BlogPosting', 'BreadcrumbList']) assert.ok(types.includes(type), `${slug}: ${type}`);
+    assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${slug}: one h1`);
+    assert.ok(blog.includes(`href="/blog/${slug}/"`), `${slug} listed on /blog/`);
+  }
+});

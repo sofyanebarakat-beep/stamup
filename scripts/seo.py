@@ -7,7 +7,7 @@
 
 Usage: python3 scripts/seo.py
 """
-import json, os, re, subprocess
+import glob, json, os, re, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
@@ -18,6 +18,12 @@ PAGES = ["/", "/tarifs/", "/inscription/", "/en/digital-loyalty-card/", "/en/dig
          "/en/digital-loyalty-card/signup/", "/es/tarjeta-fidelizacion-digital/", "/es/tarjeta-fidelizacion-digital/registro/",
          "/it/carta-fedelta-digitale/", "/it/carta-fedelta-digitale/iscrizione/", "/de/digitale-kundenkarte/",
          "/de/digitale-kundenkarte/anmeldung/"]
+
+
+def public_pages():
+    """The landing pages, then the blog and its articles (built by scripts/build-blog.py)."""
+    blog = sorted("/blog/" + os.path.basename(os.path.dirname(f)) + "/" for f in glob.glob(os.path.join(DOCS, "blog", "*", "index.html")))
+    return PAGES + (["/blog/"] if os.path.isfile(page_file("/blog/")) else []) + blog
 
 
 def page_file(p):
@@ -53,7 +59,7 @@ def fix_structured_data(html):
 
 def sitemap():
     rows = []
-    for p in PAGES:
+    for p in public_pages():
         f = page_file(p)
         if not os.path.isfile(f):
             continue
@@ -70,7 +76,7 @@ def sitemap():
 
 
 def main():
-    for p in PAGES:
+    for p in public_pages():
         f = page_file(p)
         if os.path.isfile(f):
             html = open(f, encoding="utf-8").read()

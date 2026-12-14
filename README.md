@@ -32,6 +32,17 @@ repo (`supabase/`).
 - Android build: pushing changes to `docs/loyalty/` or `mobile/` runs the "Build Stamup Business Android"
   workflow. Signing needs the 4 `ANDROID_*` secrets in this repo's settings (see `PLAY_STORE_GUIDE.md`).
 
+## Blog
+
+- Pages: `/blog/` ("Dernières actualités"), one page per article at `/blog/<slug>/`, an RSS feed at
+  `/blog/rss.xml`, and the "Dernières actualités" section near the bottom of the homepage.
+- Articles are written in `blog/posts/<slug>.html` (not served). Each starts with `key: value` lines (`title`,
+  `seo_title`, `description`, `dek`, `category`, `date`, `image`, `image_alt`, optional `featured: yes`), a `---`
+  line, then the article HTML. `<h2 id="…">` headings build the table of contents; `<details>` questions in
+  the last section become the FAQ schema.
+- After adding or editing a post: `npm run blog` (builds the pages and updates the sitemap).
+- Styles: `docs/css/stamup-blog.css`.
+
 ## SEO
 
 - Indexed: the 5 landing pages and the 2 pricing pages (FR, EN). Sign-up, login, dashboard and admin pages are
