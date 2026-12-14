@@ -1,0 +1,12 @@
+{
+  "name": "stamup",
+  "private": true,
+  "description": "Stamup: digital loyalty card website (stamup.app) and merchant app",
+  "scripts": {
+    "dev": "python3 -m http.server 5173 --directory docs",
+    "test": "node --test test/*.test.mjs",
+    "seo": "python3 scripts/seo.py",
+    "languages": "node scripts/build-loyalty-languages.mjs && python3 scripts/seo.py",
+    "ota": "node mobile/stamup-merchant/scripts/build-ota.mjs"
+  }
+}

@@ -1,0 +1,92 @@
+// Front-end checks of the Stamup loyalty app (docs/loyalty). The database and Edge Functions it uses are in the
+// shared Supabase project, kept in the SbMarketing repo with their own tests.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../docs/', import.meta.url);
+const file = async (path) => readFile(new URL(path, root), 'utf8');
+
+test('loyalty application exposes login, client, admin and public card routes', async () => {
+  for (const path of ['loyalty/index.html', 'loyalty/dashboard/index.html', 'loyalty/admin/index.html', 'loyalty/card/index.html']) {
+    assert.match(await file(path), /<!doctype html>/i, path);
+  }
+});
+
+test('client dashboard covers the complete loyalty workflow', async () => {
+  const js = await file('loyalty/assets/client.js');
+  for (const feature of ['overview', 'card', 'customers', 'visits', 'rewards', 'qr', 'settings', 'merchant_save_loyalty_card', 'data-offer']) assert.ok(js.includes(feature), feature);
+});
+
+test('super admin is role protected and manages client access', async () => {
+  const js = await file('loyalty/assets/admin.js');
+  for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard']) assert.ok(js.includes(feature), feature);
+});
+
+test('card design requests reach the super admin (shops now edit their card themselves)', async () => {
+  const client = await file('loyalty/assets/client.js');
+  const admin = await file('loyalty/assets/admin.js');
+  assert.ok(client.includes('loyalty_card_design_requests'));
+  assert.ok(admin.includes('loyalty_card_design_requests'));
+  assert.ok(admin.includes('createSignedUrl'));
+});
+
+test('public card supports anonymous program lookup and enrollment', async () => {
+  const js = await file('loyalty/assets/card.js');
+  assert.match(js, /get_public_loyalty_program/);
+  assert.match(js, /public_enroll_loyalty/);
+  assert.match(js, /public_loyalty_card/);
+});
+
+test('loyalty app exposes fraud protection and visit-triggered Google reviews', async () => {
+  const dashboard = await file('loyalty/assets/client.js');
+  const card = await file('loyalty/assets/card.js');
+  for (const feature of ['save_my_loyalty_features', 'rapid_scan_blocked', 'Avis Google', 'Protection anti-fraude']) assert.ok(dashboard.includes(feature), feature);
+  assert.match(card, /google_review_url/);
+});
+
+test('client dashboard exposes all 5 modules in order with feature gating and first-login password change', async () => {
+  const html = await file('loyalty/dashboard/index.html');
+  const js = await file('loyalty/assets/client.js');
+  const idx = ['data-route="card"', 'data-feature="analytics"', 'data-feature="seo_geo"', 'data-feature="social_media"', 'data-feature="content_calendar"', 'data-feature="credits"'].map(token => html.indexOf(token));
+  assert.ok(idx[0] > 0 && idx.every((value, i) => i === 0 || idx[i - 1] < value), 'sidebar order');
+  for (const token of ['featureEnabled', 'data-an-tab', 'data-an-period', 'data-an-bar', 'ws-detail-panel', 'client_analytics_entries', 'client_credit_requests', 'client_reply_credit_request', 'kwList', 'respond_to_content_calendar', 'workspace-notifications', 'checkFirstLoginPassword', 'createSignedUrl']) {
+    assert.ok(js.includes(token), `missing ${token} in client.js`);
+  }
+  assert.doesNotMatch(js, /sof\.barakat@gmail\.com/i, 'email must not be hardcoded in client.js');
+});
+
+test('super admin exposes Client features, Content Calendar, and SEO/Social reporting modules', async () => {
+  const html = await file('loyalty/admin/index.html');
+  const adminJs = await file('loyalty/assets/admin.js');
+  const wsJs = await file('loyalty/assets/admin-workspace.js');
+  for (const route of ['data-route="features"', 'data-route="content"', 'data-route="reports"', 'data-route="credits"']) {
+    assert.ok(html.includes(route), `missing ${route} in admin/index.html`);
+  }
+  assert.ok(adminJs.includes('StamupAdminWorkspace'));
+  assert.ok(adminJs.includes('client_credit_requests'));
+  for (const token of ['client_feature_access', 'client_analytics_entries', 'client_credit_balances', 'creditRequests', 'admin_update_credit_request', 'data-seed-analytics', 'content_calendar_admin_notes', 'content_calendar_versions', 'content_calendar_audit_log', 'workspace-notifications', 'seo_geo_metrics', 'social_media_metrics']) {
+    assert.ok(wsJs.includes(token), `missing ${token} in admin-workspace.js`);
+  }
+  assert.doesNotMatch(wsJs, /sof\.barakat@gmail\.com/i, 'email must not be hardcoded in admin-workspace.js');
+});
+
+test('reviews, ads, team and support chat are wired in the client and super admin', async () => {
+  const clientJs = await file('loyalty/assets/client.js');
+  for (const token of ['data-review-qr', 'data-copy-tpl', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
+    assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
+  }
+  const wsJs = await file('loyalty/assets/admin-workspace.js');
+  for (const token of ['google_reviews', 'client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'support_chat']) {
+    assert.ok(wsJs.includes(token), `missing ${token} in admin-workspace.js`);
+  }
+});
+
+test('public pages: one canonical on stamup.app, and the sitemap lists only indexable pages', async () => {
+  const sitemap = await file('sitemap.xml');
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const html = await file(new URL(loc).pathname.slice(1) + 'index.html');
+    assert.equal(html.match(/rel="canonical" href="([^"]+)"/)[1], loc, loc);
+    assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/, loc);
+  }
+});
