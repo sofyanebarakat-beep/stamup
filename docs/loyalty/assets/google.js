@@ -49,6 +49,16 @@ window.StamupGoogle=(function(){
     history.replaceState(null,'',location.pathname+'#reviews');last=null;
     return m[1]==='connected'?{ok:true,text:'Votre compte Google est connecté.'}:m[1]==='cancelled'?{text:'Connexion annulée. Rien n’a été modifié.'}:{error:true,text:message(m[1])};
   }
+  function number(v){return new Intl.NumberFormat('fr-FR').format(v)}
+  // Same bars as Analytics. x: value, known, now, future, full, short, text, lines. The scale has four equal steps.
+  function plot(name,list,dense){
+    var max=Math.max.apply(null,list.map(function(x){return x.value})),ten=Math.pow(10,String(Math.ceil(max/4)).length-1),unit=max<=4?1:max<=8?2:max<=20?5:max<=40?10:Math.ceil(max/4/ten*2)/2*ten,top=unit*4,short=new Intl.NumberFormat('fr-FR',{notation:top>=10000?'compact':'standard'});
+    return'<div class="ov-chart" role="region" aria-label="'+esc(name)+'"><div class="ov-grid" aria-hidden="true">'+[4,3,2,1,0].map(function(i){return'<span><em>'+short.format(unit*i)+'</em></span>'}).join('')+'</div><div class="ov-bars" style="--n:'+list.length+'">'+
+      list.map(function(x,i){
+        var v=x.value,lines=x.lines.filter(Boolean);
+        return'<button type="button"'+(x.known?' data-v="'+number(v)+'"':'')+' class="ov-bar'+(v?'':' is-zero')+(x.known?'':' is-future')+(x.now?' is-now':'')+(dense?' is-dense':'')+(i<2?' tip-l':i>=list.length-2?' tip-r':'')+'" aria-label="'+esc([x.full+' : '+x.text].concat(lines).join('. '))+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(x.full)+'</small><b>'+x.text+'</b>'+lines.map(function(l){return'<span>'+l+'</span>'}).join('')+'</span><em>'+esc(x.short)+'</em></button>';
+      }).join('')+'</div></div>';
+  }
   function mount(box,o){
     var notice=returned(),native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
     var blocked=o.adminView?'Vous consultez l’espace de ce client. Pour connecter ou déconnecter sa fiche Google, utilisez la page « Client features » du Super Admin.':native?'Pour connecter votre compte, ouvrez stamup.app dans le navigateur de votre téléphone ou de votre ordinateur.':'';
@@ -97,7 +107,6 @@ window.StamupGoogle=(function(){
     // ---------- Reviews and statistics of the chosen business ----------
     var area=o.data||document.createElement('div');
     function main(){return last&&last.status==='connected'&&(last.locations||[]).filter(function(l){return l.is_primary})[0]}
-    function number(v){return new Intl.NumberFormat('fr-FR').format(v)}
     function card(label,value,more){return'<article class="stat-card"><small>'+label+'</small><strong>'+value+'</strong><span>'+more+'</span></article>'}
     function stars(n){return'<span class="google-stars" role="img" aria-label="'+n+' sur 5">'+'★★★★★'.slice(0,n)+'<i>'+'★★★★★'.slice(n)+'</i></span>'}
     // Why a part is empty. The shop has nothing to do; the opened shop space also shows the technical reason.
@@ -125,15 +134,6 @@ window.StamupGoogle=(function(){
     function plus(d,n){return utc(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+n)}
     function french(d,options){options.timeZone='UTC';return new Intl.DateTimeFormat('fr-FR',options).format(d).replace(/^1 /,'1er ')}
     function upper(v){return v.charAt(0).toUpperCase()+v.slice(1)}
-    // Same bars as Analytics. x: value, known, now, future, full, short, text, lines. The scale has four equal steps.
-    function plot(name,list,dense){
-      var max=Math.max.apply(null,list.map(function(x){return x.value})),ten=Math.pow(10,String(Math.ceil(max/4)).length-1),unit=max<=4?1:max<=8?2:max<=20?5:max<=40?10:Math.ceil(max/4/ten*2)/2*ten,top=unit*4,short=new Intl.NumberFormat('fr-FR',{notation:top>=10000?'compact':'standard'});
-      return'<div class="ov-chart" role="region" aria-label="'+esc(name)+'"><div class="ov-grid" aria-hidden="true">'+[4,3,2,1,0].map(function(i){return'<span><em>'+short.format(unit*i)+'</em></span>'}).join('')+'</div><div class="ov-bars" style="--n:'+list.length+'">'+
-        list.map(function(x,i){
-          var v=x.value,lines=x.lines.filter(Boolean);
-          return'<button type="button"'+(x.known?' data-v="'+number(v)+'"':'')+' class="ov-bar'+(v?'':' is-zero')+(x.known?'':' is-future')+(x.now?' is-now':'')+(dense?' is-dense':'')+(i<2?' tip-l':i>=list.length-2?' tip-r':'')+'" aria-label="'+esc([x.full+' : '+x.text].concat(lines).join('. '))+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(x.full)+'</small><b>'+x.text+'</b>'+lines.map(function(l){return'<span>'+l+'</span>'}).join('')+'</span><em>'+esc(x.short)+'</em></button>';
-        }).join('')+'</div></div>';
-    }
     function gapLine(v,old,d){var gap=v-old;return(gap>0?'+':gap<0?'−':'=')+(gap?' '+number(Math.abs(gap)):'')+' par rapport à '+french(utc(d.getUTCFullYear()-1,d.getUTCMonth(),1),{month:'long',year:'numeric'})}
     function tabs(attr,list,on){return list.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===on)+'" data-g-'+attr+'="'+x[0]+'">'+x[1]+'</button>'}).join('')}
     async function loadHistory(){
@@ -408,5 +408,5 @@ window.StamupGoogle=(function(){
     if(!(await db.auth.getSession()).data.session)return'auth_required';
     try{return(await call(db,'oauth-callback',answer)).result}catch(x){return/^[a-z0-9_]{1,60}$/.test(x.code)?x.code:'google_error'}
   }
-  return{mount:mount,admin:admin,finish:finish,message:message};
+  return{mount:mount,admin:admin,finish:finish,message:message,plot:plot};
 })();

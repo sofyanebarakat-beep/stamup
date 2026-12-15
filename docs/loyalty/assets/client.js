@@ -574,7 +574,7 @@
   // Push notifications page lives in push.js.
   function pushView(){window.LoyaltyPush.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,date:date,setDirty:function(v){dirty=v},askHtml:askStamupBox('push_campaign'),bindAsk:bindAskStamup})}
   // Magic Avis lives in magic.js.
-  function magicView(){window.StamupMagic.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,setDirty:function(v){dirty=v},reload:load,clientId:state.session.user.id})}
+  function magicView(){alertsSeen('#magic');window.StamupMagic.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,setDirty:function(v){dirty=v},reload:load,clientId:state.session.user.id,adminView:adminView,chart:enhanceChart})}
   function protection(){
     var p=state.program||{},events=state.riskEvents,counts={};events.forEach(function(x){counts[x.event_type]=(counts[x.event_type]||0)+1});
     var rows=events.length?'<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Date</th><th>Alerte</th><th>Client</th><th>Détail</th></tr></thead><tbody>'+events.map(function(x){var m=state.members.find(function(y){return y.id===x.entity_reference})||{},meta=x.metadata||{},detail=x.event_type==='scan_too_far'&&meta.distance_m?Math.round(meta.distance_m)+' m du commerce':x.event_type==='rapid_scan_blocked'&&meta.seconds_after_visit!=null?meta.seconds_after_visit+' s après le premier scan':x.event_type==='scan_limit_reached'?'Maximum '+(meta.limit||p.max_scans_per_day||3)+' scans':'Tentative automatiquement bloquée';return'<tr><td data-label="Date">'+date(x.created_at)+'</td><td data-label="Alerte"><span class="risk-pill '+esc(x.event_type)+'">'+esc(riskName(x.event_type))+'</span></td><td data-label="Client">'+esc([m.first_name,m.last_name].filter(Boolean).join(' ')||m.email||'Appareil inconnu')+'</td><td data-label="Détail">'+esc(detail)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucune activité suspecte détectée.</div>';
@@ -594,18 +594,19 @@
       await load();toast('Demande envoyée à Stamup');
     };
   }
-  // Red counters of the menu and the bell. A Google review alert is read once the page is opened.
+  // Red counters of the menu and the bell. A Google review or Magic Avis alert is read once its page is opened.
   function syncAlerts(){
-    var waiting=state.calendar.filter(function(x){return x.status==='ready_for_review'}).length,unread=state.notifications.filter(function(x){return!x.read_at}),content=unread.filter(function(x){return x.route!=='#reviews'}).length;document.querySelectorAll('[data-content-count]').forEach(function(x){var c=Math.max(waiting,content);x.textContent=c;x.hidden=!c});
+    var waiting=state.calendar.filter(function(x){return x.status==='ready_for_review'}).length,unread=state.notifications.filter(function(x){return!x.read_at}),content=unread.filter(function(x){return x.route!=='#reviews'&&x.route!=='#magic'}).length;document.querySelectorAll('[data-content-count]').forEach(function(x){var c=Math.max(waiting,content);x.textContent=c;x.hidden=!c});
+    var magic=unread.filter(function(x){return x.route==='#magic'}).length;document.querySelectorAll('[data-magic-count]').forEach(function(x){x.textContent=magic;x.hidden=!magic});
     var bell=document.querySelector('[data-notifications]'),pending=state.visits.filter(function(x){return x.status==='pending'}).length+unread.length;if(bell){var count=bell.querySelector('i');count.textContent=pending>9?'9+':pending;count.hidden=!pending;bell.classList.toggle('has-alert',!!pending);document.querySelectorAll('[data-position-alert]').forEach(function(e){e.hidden=state.profile.latitude!=null&&state.profile.longitude!=null});var menu=pending-unread.length+content;document.querySelectorAll('[data-pending-count]').forEach(function(e){e.textContent=menu>99?'99+':menu;e.hidden=!menu});bell.title=pending?pending+' action'+(pending>1?'s':'')+' en attente':'Aucune action en attente'}
   }
-  function reviewsSeen(){
-    var list=state.notifications.filter(function(x){return!x.read_at&&x.route==='#reviews'}),now=new Date().toISOString();if(adminView||!list.length)return;
+  function alertsSeen(route){
+    var list=state.notifications.filter(function(x){return!x.read_at&&x.route===route}),now=new Date().toISOString();if(adminView||!list.length)return;
     db.from('client_notifications').update({read_at:now}).in('id',list.map(function(x){return x.id})).then(function(r){if(r.error)return;list.forEach(function(x){x.read_at=now});syncAlerts()});
   }
   function reviews(){
     if(state.features.google_reviews!==true)return reviewsLocked();
-    reviewsSeen();
+    alertsSeen('#reviews');
     var latest=state.googleReviews[0]||null,prev=state.googleReviews[1]||null;
     var rating=latest?Number(latest.rating).toFixed(1).replace('.',','):'—';
     var totalRev=latest?Number(latest.total_reviews)||0:0;

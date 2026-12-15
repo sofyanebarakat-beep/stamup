@@ -12,7 +12,7 @@
   var t=english?{
     page:'My digital loyalty card',kicker:'DIGITAL CARD',card:'My loyalty card',reward:'Your visits earn rewards.',terms:'Show your card on your next visit.',
     create:'Create my card',free:'Free to join, with no app to download.',first:'Full name',namePh:'e.g. Emma Martin',phoneInvalid:'Please check your phone number.',country:'Country',email:'Email',phone:'Phone',optional:'optional',
-    consent:'I accept the <a href="/terms/#customers" target="_blank" rel="noopener">terms</a>, the <a href="/en/privacy/#loyalty-card" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',mails:function(s){return'I agree to receive e-mails from '+s+' (my card, my rewards, a request for a review). Optional, one click to stop.'},
+    consent:'I accept the <a href="/terms/#customers" target="_blank" rel="noopener">terms</a>, the <a href="/en/privacy/#loyalty-card" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',mailsOn:function(s){return'Receive e-mails from '+s},mailsHelp:'My card, my rewards, a request for a review. One click to stop.',writeTitle:'Write to the business',writeText:'A question or a problem? The business reads your message and can answer by e-mail.',writePh:'Your message',writeSend:'Send',writeDone:'Message sent. Thank you!',writeLimit:'You already sent 3 messages today. Try again tomorrow.',writeShort:'Write your message first.',giftUsed:'Enjoy your reward!',ratingText:function(a,n){return'Rated '+a+' / 5 on Google · '+n+' review'+(n>1?'s':'')},mails:function(s){return'I agree to receive e-mails from '+s+' (my card, my rewards, a request for a review). Optional, one click to stop.'},
     submit:'Create my card for free',have:'Already have a card?',haveLink:'Find it',creating:'Creating…',retry:'Try again',hello:'Hello',welcome:'Welcome',
     bonusPill:function(n){return '<strong>'+n+' free '+(n===1?'stamp':'stamps')+'</strong> when you sign up'},
     bonusGift:function(n){return '<strong>Welcome gift:</strong> '+n+' free '+(n===1?'stamp is':'stamps are')+' already on your card.'},
@@ -46,7 +46,7 @@
   }:{
     page:'Ma carte de fidélité digitale',kicker:'CARTE DIGITALE',card:'Ma fidélité',reward:'Vos visites vous récompensent.',terms:'Présentez votre carte lors de votre prochaine visite.',
     create:'Créer ma carte',free:'Inscription gratuite, sans application à télécharger.',first:'Nom complet',namePh:'Ex. : Emma Martin',phoneInvalid:'Vérifiez votre numéro de téléphone.',country:'Pays',email:'E-mail',phone:'Téléphone',optional:'facultatif',
-    consent:'J’accepte les <a href="/conditions/#clients" target="_blank" rel="noopener">conditions</a>, la <a href="/confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',mails:function(s){return'J’accepte de recevoir les e-mails de '+s+' (ma carte, mes récompenses, une demande d’avis). Facultatif, désinscription en un clic.'},
+    consent:'J’accepte les <a href="/conditions/#clients" target="_blank" rel="noopener">conditions</a>, la <a href="/confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',mailsOn:function(s){return'Recevoir les e-mails de '+s},mailsHelp:'Ma carte, mes récompenses, une demande d’avis. Désinscription en un clic.',writeTitle:'Écrire au commerce',writeText:'Une question ou un problème ? Le commerce lit votre message et peut vous répondre par e-mail.',writePh:'Votre message',writeSend:'Envoyer',writeDone:'Message envoyé. Merci !',writeLimit:'Vous avez déjà envoyé 3 messages aujourd’hui. Réessayez demain.',writeShort:'Écrivez d’abord votre message.',giftUsed:'Profitez bien de votre récompense !',ratingText:function(a,n){return'Noté '+a+' / 5 sur Google · '+n+' avis'},mails:function(s){return'J’accepte de recevoir les e-mails de '+s+' (ma carte, mes récompenses, une demande d’avis). Facultatif, désinscription en un clic.'},
     submit:'Créer ma carte gratuitement',have:'Vous avez déjà une carte ?',haveLink:'La retrouver',creating:'Création…',retry:'Réessayer',hello:'Bonjour',welcome:'Bienvenue',
     bonusPill:function(n){return '<strong>'+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s':'')+'</strong> à l’inscription'},
     bonusGift:function(n){return '<strong>Cadeau de bienvenue :</strong> '+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s sont':' est')+' déjà sur votre carte.'},
@@ -267,13 +267,13 @@
       +(m.google_review_url?reviewPage(p,m,points,required):'')
       +'<div class="cp-page" data-page="inbox" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.msgTitle+'</h2></header><div class="cp-page-body" data-inbox><p class="cp-note">…</p></div></div>'
       +(m.referral_code?'<div class="cp-page" data-page="refer" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.referTitle+'</h2></header><div class="cp-page-body">'+'<section class="cp-refer"><div class="cp-refer-head">'+icon('users')+'<div><h3>'+t.referTitle+'</h3><p>'+t.referText+'</p></div></div><div class="cp-refer-actions"><button class="cp-button" type="button" data-share>'+icon('share')+t.referShare+'</button><button class="cp-button is-light" type="button" data-copy>'+icon('copy')+t.referCopy+'</button></div>'+(m.referrals_rewarded>0?'<p class="cp-refer-count">'+t.referCount(m.referrals_rewarded)+'</p>':'')+'</section>'+'</div></div>':'')
-      +'<div data-push></div>'
+      +'<div data-push></div><div data-mails></div>'
       +'<p class="cp-saved">'+icon('phone')+'<span>'+t.keep+'</span></p>'
       +'<details class="cp-data"><summary>'+icon('shield')+'<span>'+t.data+'</span></summary><p>'+t.dataText+'</p><div class="cp-data-actions"><button class="cp-button is-light" type="button" data-export>'+icon('download')+t.download+'</button><button class="cp-button is-danger-light" type="button" data-delete>'+icon('trash')+t.remove+'</button></div><p class="cp-message" role="status" data-data-message></p><p class="cp-note">'+t.newPhone+'</p></details>';
     root.innerHTML=shell(p,points,html,{fresh:fresh});
     var won=(visit.rewards||[]).map(function(x){return x.description}).filter(Boolean);
     if(visit.result==='approved'||visit.reward_unlocked)party(Object.assign(won.length?{reward:won.join(' + ')}:{points:Math.max(1,Number(visit.points)||1),have:points,required:required},{note:m.referral_rewarded&&m.referrer_name?t.referDone(m.referrer_name):''}));
-    bindRefer(p,m);bindWallet();bindPages();
+    bindRefer(p,m);bindWallet();bindPages();bindWrite();bindExtras(p,m);
     bindConfirm(p,isNew);bindData(p,points);bindInbox(p);bindPush(p,{moment:isNew||visit.result==='approved'||!!visit.reward_unlocked,points:points,required:required,reward:m.reward_description||p.reward_description||''});
     if(!near)history.replaceState(null,'',location.pathname+'?token='+encodeURIComponent(token)+'&view=1');
   }
@@ -285,7 +285,43 @@
     var left=Math.max(0,required-points),reward=e(m.reward_description||p.reward_description||'');
     return'<div class="cp-page" data-page="review" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.reviewMenu+'</h2></header><div class="cp-page-body"><section class="cp-review"><div aria-hidden="true">★★★★★</div><h3>'+t.reviewThanks(e(m.first_name||''))+'</h3><p>'+t.reviewText+'</p>'
       +'<div class="cp-review-card"><strong>'+points+' / '+required+'</strong><i><b style="width:'+Math.min(100,Math.round(points/Math.max(1,required)*100))+'%"></b></i><small>'+(left?t.reviewLeft(left,reward):t.available+' : '+reward)+'</small></div>'
-      +'<a class="cp-button" href="'+e(m.google_review_url)+'" target="_blank" rel="noopener" data-review-link>'+icon('star')+t.reviewButton+'</a></section></div></div>';
+      +'<a class="cp-button" href="'+e(m.google_review_url)+'" target="_blank" rel="noopener" data-review-link>'+icon('star')+t.reviewButton+'</a><button class="cp-button is-light" type="button" data-write-open>'+icon('megaphone')+t.writeTitle+'</button>'
+      +'<form class="cp-write" data-write hidden><p>'+t.writeText+'</p><textarea name="body" rows="4" maxlength="1000" aria-label="'+t.writePh+'" placeholder="'+t.writePh+'"></textarea><button class="cp-button" type="submit">'+t.writeSend+'</button></form><p class="cp-message" role="status" data-write-message></p></section></div></div>';
+  }
+  function bindWrite(){
+    var f=document.querySelector('[data-write]'),open=document.querySelector('[data-write-open]'),msg=document.querySelector('[data-write-message]');if(!f)return;
+    open.onclick=function(){f.hidden=false;open.hidden=true;msg.textContent='';f.elements.body.focus()};
+    f.onsubmit=async function(ev){
+      ev.preventDefault();var b=f.querySelector('[type=submit]'),text=f.elements.body.value.trim();msg.className='cp-message';
+      if(text.length<2){msg.textContent=t.writeShort;f.elements.body.focus();return}
+      b.disabled=true;var r=await db.rpc('public_loyalty_write',{p_public_token:token,p_member_token:getMember(),p_body:text}).then(function(x){return x},function(){return{error:true}}),err=r.error||r.data&&r.data.error;b.disabled=false;
+      if(err){msg.textContent=err==='daily_limit'?t.writeLimit:t.offline;return}
+      f.reset();f.hidden=true;msg.className='cp-message is-success';msg.textContent=t.writeDone;
+    };
+  }
+  // What the card shows besides the stamps: the e-mail switch, and the review page when a reward has just been used at the till.
+  var watching=0;
+  async function extras(){var r=await db.rpc('public_loyalty_extras',{p_public_token:token,p_member_token:getMember()}).then(function(x){return x},function(){return{error:true}});return r.error?null:r.data}
+  async function bindExtras(p,m){
+    var slot=root.querySelector('[data-mails]'),run=++watching,x=await extras();if(!x||run!==watching)return;
+    if(slot&&x.has_email){
+      slot.innerHTML='<label class="cp-check cp-mails"><input type="checkbox"'+(x.email_ok?' checked':'')+'><span><b>'+e(t.mailsOn(p.business_name||''))+'</b><br>'+t.mailsHelp+'</span></label>';
+      var box=slot.querySelector('input');box.onchange=async function(){box.disabled=true;var r=await db.rpc('public_loyalty_email_consent',{p_public_token:token,p_member_token:getMember(),p_on:box.checked}).then(function(y){return y},function(){return{error:true}});if(r.error||r.data&&r.data.error)box.checked=!box.checked;box.disabled=false};
+    }
+    if(!m.google_review_url||x.review_opened)return;
+    var seen='lp-gift-'+token;
+    function gift(at){try{if(localStorage.getItem(seen)===at)return false;localStorage.setItem(seen,at)}catch(y){}return true}
+    function show(){if(document.querySelector('.cp-ask'))return setTimeout(show,500);var pg=document.querySelector('[data-page="review"]'),h=pg&&pg.querySelector('h3');if(!h)return;h.textContent=t.giftUsed;openPage('review')}
+    var last=x.reward_used_at||'';if(last&&gift(last)){afterParty(show);return}
+    if(!(Number(m.available_rewards)>0))return;
+    // The customer shows the card at the till: for 10 minutes, look whether the shop has just given the reward.
+    var tries=0;(function look(){setTimeout(async function(){
+      if(run!==watching||tries++>100)return;if(document.hidden)return look();
+      var y=await extras();if(run!==watching)return;if(!y||(y.reward_used_at||'')<=last)return look();
+      var f=document.querySelector('[data-write]');if(f&&f.elements.body.value)return; // a message is being written: leave the page alone
+      gift(y.reward_used_at);var c=await db.rpc('public_loyalty_card',{p_public_token:token,p_member_token:getMember()}).then(function(z){return z},function(){return{error:true}});
+      if(run!==watching||c.error||!c.data)return;showMember(p,one(c.data),false);show();
+    },6000)})();
   }
   function bindPages(){
     // The pages sit directly in <body> so they cover the whole screen (the card's frame would otherwise clip them).
@@ -348,7 +384,8 @@
   var askKey='lp-ask-'+token;
   function askLog(){try{return JSON.parse(localStorage.getItem(askKey)||'{}')}catch(x){return{}}}
   function askSave(o){try{localStorage.setItem(askKey,JSON.stringify(o))}catch(x){}}
-  function askDue(moment){var a=askLog();if(a.n>=4)return false;return !!moment||!a.at||Date.now()-a.at>7*864e5}
+  function onReview(){return !!document.querySelector('[data-page="review"]:not([hidden])')}
+  function askDue(moment){if(onReview()||params.get('open')==='review')return false;var a=askLog();if(a.n>=4)return false;return !!moment||!a.at||Date.now()-a.at>7*864e5}
   function afterParty(fn){var tries=0;(function wait(){if(document.querySelector('.cp-party')&&tries++<30)return setTimeout(wait,400);setTimeout(fn,600)})()}
   function closeAsk(node){node.classList.add('is-leaving');document.documentElement.classList.remove('cp-cc-open');setTimeout(function(){node.remove()},300)}
   function askSheet(p,o,info,enable){
@@ -401,7 +438,7 @@
         // The address now carries the card, so the icon added from Safari opens it.
         carry();slot.querySelector('[data-ios-steps]').hidden=false;this.hidden=true;iosGuide(p);
       };
-      if(askDue(o.moment))afterParty(function(){if(!slot.isConnected)return;var a=askLog();askSave({n:(a.n||0)+1,at:Date.now()});carry();iosGuide(p)});
+      if(askDue(o.moment))afterParty(function(){if(!slot.isConnected||onReview())return;var a=askLog();askSave({n:(a.n||0)+1,at:Date.now()});carry();iosGuide(p)});
       return;
     }
     if(!pushSupported())return;
@@ -422,7 +459,7 @@
         return'ok';
       }catch(x){show('off',t.pushError);return'error'}
     }
-    if(Notification.permission==='default'&&askDue(o.moment||(standalone()&&!askLog().app)))afterParty(function(){if(!slot.isConnected||Notification.permission!=='default')return;var a=askLog();askSave({n:(a.n||0)+1,at:Date.now(),app:a.app||standalone()});askSheet(p,o,info,enable)});
+    if(Notification.permission==='default'&&askDue(o.moment||(standalone()&&!askLog().app)))afterParty(function(){if(!slot.isConnected||onReview()||Notification.permission!=='default')return;var a=askLog();askSave({n:(a.n||0)+1,at:Date.now(),app:a.app||standalone()});askSheet(p,o,info,enable)});
     function show(kind,extra){
       slot.innerHTML=pushBox(kind,p,extra,info);
       var on=slot.querySelector('[data-push-on]'),off=slot.querySelector('[data-push-off]'),test=slot.querySelector('[data-push-test]');
@@ -479,12 +516,13 @@
 
   function showForm(p,values){
     values=values||{};var bonus=Number(p.welcome_bonus_points)||0;
-    root.innerHTML=shell(p,0,'<h2>'+t.create+'</h2><p class="cp-lead">'+t.free+'</p>'+(bonus>0?'<p class="cp-pill">'+icon('gift')+'<span>'+t.bonusPill(bonus)+'</span></p>':'')+'<div data-ref-gift></div>'
+    root.innerHTML=shell(p,0,'<h2>'+t.create+'</h2><p class="cp-lead">'+t.free+'</p>'+(bonus>0?'<p class="cp-pill">'+icon('gift')+'<span>'+t.bonusPill(bonus)+'</span></p>':'')+'<div data-rating></div><div data-ref-gift></div>'
       +'<form data-enroll novalidate>'+field(t.first,'<input name="full_name" autocomplete="name" autocapitalize="words" required minlength="2" maxlength="120" placeholder="'+e(t.namePh)+'" value="'+e(values.full_name||'')+'">')
       +field(t.email,'<input name="email" type="email" inputmode="email" autocomplete="email" required value="'+e(values.email||'')+'">')+phoneField(values.phone_raw)
       +'<label class="cp-check"><input type="checkbox" name="consent" required><span>'+t.consent+'</span></label><label class="cp-check"><input type="checkbox" name="mails"><span>'+e(t.mails(p.business_name||''))+'</span></label><button class="cp-button" type="submit">'+t.submit+'</button><div class="cp-message" data-message role="alert"></div></form>'
       +'<p class="cp-switch">'+t.have+' <button class="cp-link" type="button" data-have>'+t.haveLink+'</button></p>');
     var f=root.querySelector('[data-enroll]'),msg=f.querySelector('[data-message]');
+    db.rpc('public_loyalty_extras',{p_public_token:token}).then(function(x){var g=!x.error&&x.data&&x.data.rating,slot=root.querySelector('[data-rating]');if(g&&slot)slot.innerHTML='<p class="cp-pill cp-rating">'+icon('star')+'<span>'+t.ratingText(Number(g.average).toFixed(1).replace('.',english?'.':','),Number(g.total))+'</span></p>'},function(){});
     // Arrived from a friend's link: show who offers the stamp.
     if(refCode&&p.referral_enabled)db.rpc('public_loyalty_referrer',{p_public_token:token,p_ref:refCode}).then(function(x){var d=one(x.data),slot=root.querySelector('[data-ref-gift]');if(d&&d.first_name&&slot)slot.innerHTML='<div class="cp-gift cp-ref-gift">'+icon('users')+'<p>'+t.referGift(e(d.first_name))+'</p></div>'},function(){});
     bindPhone(f);root.querySelector('[data-have]').onclick=function(){showFind(p,{email:f.elements.email.value})};

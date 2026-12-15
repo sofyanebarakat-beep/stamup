@@ -108,6 +108,8 @@
 .cp-review>div{color:#e2a612;font-size:1.1rem;letter-spacing:3px}
 .cp-review h3{margin:.3rem 0 .25rem;font-size:1.05rem}
 .cp-review p{margin:0 0 .9rem;color:var(--cp-muted);font-size:.86rem}
+.cp-review .cp-button+.cp-button{margin-top:.6rem}.cp-review .cp-message{margin-top:1rem}.cp-review .cp-message:empty{display:none}.cp-write{display:grid;gap:.6rem;margin-top:1rem;text-align:left}.cp-write[hidden]{display:none}.cp-write p{margin:0}.cp-write textarea{width:100%;box-sizing:border-box;padding:.8rem;border:1.5px solid var(--cp-line);border-radius:.9rem;background:#fff;color:var(--cp-text);font:inherit;font-size:1rem;resize:vertical}
+.cp-mails{margin:1rem 0}.cp-mails b{color:var(--cp-text)}
 .cp-menu-item.is-review{border-color:#f1e3bb;background:#fffbf1}
 .cp-review>.cp-review-card{color:var(--cp-text);font-size:1rem;letter-spacing:0;display:grid;gap:.45rem;margin:0 0 1rem;padding:1rem;border-radius:.9rem;background:#fff}
 .cp-review-card i{height:.55rem;border-radius:1rem;background:var(--cp-line);overflow:hidden}.cp-review-card i b{display:block;height:100%;border-radius:1rem;background:var(--cp-gold)}.cp-review-card small{color:var(--cp-muted)}

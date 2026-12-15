@@ -243,8 +243,18 @@ test('Google star breakdown: counted from the real reviews, says when some are m
 test('Google new reviews: monthly chart, reply on Google, and automatic replies only with the shop’s own agreement', async () => {
   const [google, client, fr, en] = await Promise.all(['loyalty/assets/google.js', 'loyalty/assets/client.js', 'confidentialite/index.html', 'privacy-policy/index.html'].map(file));
   for (const part of ['google_reviews_by_month', 'Avis reçus par mois', 'https://business.google.com/reviews', 'Répondre sur Google', 'J’autorise Stamup à publier ces réponses en mon nom']) assert.ok(google.includes(part), part);
-  assert.match(google, /auto&&!field\('consent'\)\.checked/); assert.match(google, /off=o\.adminView&&!own/); assert.match(client, /reviewsSeen\(\);/);
+  assert.match(google, /auto&&!field\('consent'\)\.checked/); assert.match(google, /off=o\.adminView&&!own/); assert.match(client, /alertsSeen\('#reviews'\);/);
   assert.match(fr, /réponses automatiques[^.]*désactivée par défaut/); assert.match(en, /automatic replies[^.]*off by default/);
+});
+
+test('Magic Avis: every customer sees both the Google and the private button, the rating is opt-in, and results are real totals', async () => {
+  const [magic, google, client, card, fr, en] = await Promise.all(['loyalty/assets/magic.js', 'loyalty/assets/google.js', 'loyalty/assets/client.js', 'loyalty/assets/card.js', 'confidentialite/index.html', 'privacy-policy/index.html'].map(file));
+  for (const part of ['my_magic_report', 'loyalty_customer_messages', 'p_push_enabled', 'p_goal', 'p_show_rating', 'esc(x.body)', 'Google ne dit pas qui a écrit']) assert.ok(magic.includes(part), part);
+  assert.match(magic, /a\.show_google_rating\?' checked':''/); assert.match(magic, /ctx\.adminView\?' disabled'/); assert.match(google, /plot:plot/); assert.match(client, /alertsSeen\('#magic'\)/);
+  for (const part of ['public_loyalty_write', 'public_loyalty_email_consent', 'public_loyalty_extras', 'reward_used_at']) assert.ok(card.includes(part), part);
+  const page = card.slice(card.indexOf('data-review-link'), card.indexOf('data-write-message'));
+  assert.match(page, /data-write-open/); assert.doesNotMatch(page, /rating|stars/);
+  assert.match(fr, /messages que vous écrivez au commerce/); assert.match(en, /messages you write to the business/);
 });
 
 test('Magic Avis: review page on the card, e-mail only with an unticked optional box, and one-click unsubscribe', async () => {
