@@ -2,7 +2,8 @@
   'use strict';
   var form=document.querySelector('[data-legacy-form]'),message=document.querySelector('[data-message]'),config=window.SB_SUPABASE;
   if(!form||!config||!window.supabase)return;
-  var token=new URLSearchParams(location.search).get('t')||'',db=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,detectSessionInUrl:false}});
+  var token=new URLSearchParams(location.search).get('t')||'',db=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,detectSessionInUrl:false}}),phoneInput=form.elements.phone;
+  phoneInput.addEventListener('input',function(){var raw=this.value,digits=raw.replace(/\D/g,'').slice(0,12),international=raw.trim().indexOf('+33')===0||digits.indexOf('33')===0;if(international){digits=digits.replace(/^33/,'').replace(/^0/,'').slice(0,9);this.value='+33 '+digits.replace(/(\d)(?=(\d{2})+(?!\d))/g,'$1 ').trim()}else{digits=digits.slice(0,10);this.value=digits.replace(/(\d{2})(?=\d)/g,'$1 ').trim()}});
   if(!/^[A-Za-z0-9_-]{40,80}$/.test(token)){form.hidden=true;message.textContent='Ce lien d’accès est invalide. Demandez un nouveau lien à Stamup.';return}
   form.onsubmit=async function(event){
     event.preventDefault();message.textContent='';var button=form.querySelector('button'),phone=String(form.elements.phone.value||'').trim();
