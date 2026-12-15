@@ -64,7 +64,7 @@ window.StamupAdminWorkspace = (function () {
       ['seo_geo', 'SEO / GEO'],
       ['social_media', 'Social Media'],
       ['content_calendar', 'Content Calendar'],
-      ['credits', 'Credits'],
+      ['credits', 'Crédits'],
       ['google_reviews', 'Avis Google'],
       ['ads', 'Publicité'],
       ['team', 'Équipe'],
@@ -738,9 +738,9 @@ window.StamupAdminWorkspace = (function () {
         if (!m) return '';
         var name = m[1], url = m[2];
         var isAudio = /\.(webm|m4a|mp3|ogg|wav)(\?|$)/i.test(url) || /note\s*vocale|audio/i.test(name);
-        if (isAudio) return '<div class="cr-task-file" style="flex-wrap:wrap"><span>🎙️ ' + e(name) + '</span><audio class="cr-audio-player" controls src="' + e(url) + '"></audio></div>';
+        if (isAudio) return '<div class="cr-task-file" style="flex-wrap:wrap"><span>' + e(name) + '</span><audio class="cr-audio-player" controls src="' + e(url) + '"></audio></div>';
         var isImg = /\.(png|jpe?g|webp)(\?|$)/i.test(url);
-        return '<a class="cr-task-file" href="' + e(url) + '" target="_blank" rel="noopener">' + (isImg ? '<img src="' + e(url) + '" alt="">' : '📎') + '<span>' + e(name) + '</span></a>';
+        return '<a class="cr-task-file" href="' + e(url) + '" target="_blank" rel="noopener">' + (isImg ? '<img src="' + e(url) + '" alt="">' : '') + '<span>' + e(name) + '</span></a>';
       }).filter(Boolean).join('');
       return '<p class="ws-task-desc">' + e(txt).replace(/\n/g, '<br>') + '</p>' + (files ? '<div class="cr-task-files">' + files + '</div>' : '');
     };
@@ -756,7 +756,7 @@ window.StamupAdminWorkspace = (function () {
     var cardsHtml = items.length ? items.map(function (r) {
       var ap = splitAdminPreview(r.admin_reply);
       return '<article class="ws-task-card" data-admin-req="' + e(r.id) + '" data-client-id="' + e(r.client_id) + '">' +
-        '<div class="ws-task-top"><div><strong>' + e(r.title) + '</strong><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">⚡ Express</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
+        '<div class="ws-task-top"><div><strong>' + e(r.title) + '</strong><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">Express</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
         '<span class="badge ' + e(r.status) + '">' + e(labelOf(CREDIT_STATUSES, r.status)) + '</span></div>' +
         (r.page_url ? '<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="' + e(r.page_url) + '" target="_blank" rel="noopener">' + e(r.page_url) + '</a></p>' : '') +
         renderDescWithFiles(r.description) +
@@ -765,7 +765,7 @@ window.StamupAdminWorkspace = (function () {
           '<label class="lp-field"><span>Statut</span><select name="status">' + CREDIT_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (r.status === s[0] ? ' selected' : '') + '>' + e(s[1]) + '</option>'; }).join('') + '</select></label>' +
           '<label class="lp-field"><span>Coût (crédits)</span><input type="number" min="0" name="credits_cost" value="' + e(r.credits_cost != null ? r.credits_cost : 1) + '"></label>' +
           '<label class="lp-field wide"><span>Réponse visible par le client</span><textarea name="admin_reply" rows="2" placeholder="Ex. Modification effectuée sur la page tarifs, merci de vérifier !">' + e(ap.text) + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Aperçu résultat (capture ou lien pour le téléphone en direct)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="url" name="preview_url" value="' + e(ap.previewUrl) + '" placeholder="https://… (lien ou image ci-contre)" style="flex:1;min-width:200px"><label class="small-btn" style="cursor:pointer;margin:0">📷 Envoyer image<input type="file" accept="image/png,image/jpeg,image/webp" data-admin-preview-up hidden></label></div></label>' +
+          '<label class="lp-field wide"><span>Aperçu résultat (capture ou lien)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="url" name="preview_url" value="' + e(ap.previewUrl) + '" placeholder="https://… (lien ou image ci-contre)" style="flex:1;min-width:200px"><label class="small-btn" style="cursor:pointer;margin:0">Envoyer image<input type="file" accept="image/png,image/jpeg,image/webp" data-admin-preview-up hidden></label></div></label>' +
         '</div><div class="form-actions"><button class="lp-primary" type="submit">Mettre à jour &amp; notifier</button></div><p class="lp-message" data-req-msg></p></form>' +
       '</article>';
     }).join('') : '<div class="empty-state">Aucune demande client pour ces filtres.</div>';
@@ -775,8 +775,8 @@ window.StamupAdminWorkspace = (function () {
       return !row || row.credits !== true;
     });
 
-    box.innerHTML = ctx.head('CREDITS & DEMANDES', 'Credits & tâches clients', 'Gérez le solde de crédits de chaque client et traitez ses demandes de modification de site web.') +
-      (missingCredits.length ? '<section class="panel" style="border-color:#F3E5B1;background:#FFFDF6"><div class="panel-head" style="margin-bottom:0"><div><h2>' + missingCredits.length + ' commerce' + (missingCredits.length > 1 ? 's' : '') + ' sans accès base « Credits »</h2><p>Si un client voit une erreur RLS en envoyant une demande, cliquez ici pour activer l’accès « Credits » dans client_feature_access.</p></div><button class="lp-primary green" type="button" data-enable-all-credits>Activer pour tous (' + missingCredits.length + ')</button></div><p class="lp-message" data-enable-credits-msg style="margin-top:8px"></p></section>' : '') +
+    box.innerHTML = ctx.head('CRÉDITS', 'Crédits et demandes', 'Gérez le solde de crédits de chaque client et traitez ses demandes de modification de site web.') +
+      (missingCredits.length ? '<section class="panel" style="border-color:#F3E5B1;background:#FFFDF6"><div class="panel-head" style="margin-bottom:0"><div><h2>' + missingCredits.length + ' commerce' + (missingCredits.length > 1 ? 's' : '') + ' sans accès aux crédits</h2><p>Si un client voit une erreur RLS en envoyant une demande, cliquez ici pour activer l’accès.</p></div><button class="lp-primary green" type="button" data-enable-all-credits>Activer pour tous (' + missingCredits.length + ')</button></div><p class="lp-message" data-enable-credits-msg style="margin-top:8px"></p></section>' : '') +
       '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
         '<select data-cr-client aria-label="Client"><option value="">Tous les clients</option>' +
         (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (crState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
@@ -788,6 +788,7 @@ window.StamupAdminWorkspace = (function () {
         '<form data-balance-form><div class="form-grid">' +
           '<label class="lp-field"><span>Total crédits alloués</span><input type="number" min="0" name="credits_total" value="' + e(bal.credits_total || 0) + '"></label>' +
           '<label class="lp-field"><span>Crédits utilisés</span><input type="number" min="0" name="credits_used" value="' + e(bal.credits_used || 0) + '"></label>' +
+          (bal.monthly_free != null ? '<label class="lp-field"><span>Crédits gratuits chaque mois</span><input type="number" min="0" name="monthly_free" value="' + e(bal.monthly_free) + '"></label>' : '') +
           '<label class="lp-field"><span>Nom du pack</span><input name="plan_label" value="' + e(bal.plan_label || 'Pack Crédits') + '"></label>' +
         '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer le solde</button></div><p class="lp-message" data-bal-msg></p></form></section>' : '') +
       '<section class="panel"><div class="panel-head"><div><h2>Demandes des clients (' + items.length + ')</h2><p>Passer une demande en « En cours », « Prêt à vérifier » ou « Terminée » déduit automatiquement son coût en crédits et notifie le client.</p></div></div>' + cardsHtml + '</section>';
@@ -809,7 +810,7 @@ window.StamupAdminWorkspace = (function () {
           if (msg) { msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + r.error.message; }
           return;
         }
-        if (msg) { msg.style.color = '#15803D'; msg.textContent = 'Accès Credits activé pour tous les commerces ✓'; }
+        if (msg) { msg.style.color = '#15803D'; msg.textContent = 'Accès aux crédits activé pour tous les commerces ✓'; }
         await ctx.reload();
       };
     }
@@ -817,17 +818,20 @@ window.StamupAdminWorkspace = (function () {
     box.querySelector('[data-cr-status]').onchange = function () { crState.status = this.value; renderCredits(ctx); };
     var balForm = box.querySelector('[data-balance-form]');
     if (balForm) {
-      var saveBalance = async function (total, used, label) {
+      // Changing the monthly quota also shifts this month's total, so bought credits stay the same.
+      var saveBalance = async function (total, used, label, monthly) {
+        var quota = bal.monthly_free != null && monthly != null ? { monthly_free: Math.max(0, Number(monthly) || 0) } : {};
+        if (quota.monthly_free != null) total = (Number(total) || 0) + quota.monthly_free - bal.monthly_free;
         var msg = balForm.querySelector('[data-bal-msg]');
         var sess = (await db.auth.getSession()).data.session;
-        var r = await db.from('client_credit_balances').upsert({
+        var r = await db.from('client_credit_balances').upsert(Object.assign(quota, {
           client_id: walletClient,
           credits_total: Math.max(0, Number(total) || 0),
           credits_used: Math.max(0, Number(used) || 0),
           plan_label: String(label || 'Pack Crédits').trim() || 'Pack Crédits',
           updated_by: sess && sess.user ? sess.user.id : null,
           updated_at: new Date().toISOString()
-        }, { onConflict: 'client_id' });
+        }), { onConflict: 'client_id' });
         msg.style.color = r.error ? '#c53939' : '#15803D';
         msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Solde enregistré ✓';
         if (!r.error) await ctx.reload();
@@ -835,7 +839,7 @@ window.StamupAdminWorkspace = (function () {
       balForm.onsubmit = function (ev) {
         ev.preventDefault();
         var fd = new FormData(balForm);
-        saveBalance(fd.get('credits_total'), fd.get('credits_used'), fd.get('plan_label'));
+        saveBalance(fd.get('credits_total'), fd.get('credits_used'), fd.get('plan_label'), fd.get('monthly_free'));
       };
       box.querySelectorAll('[data-add-credits]').forEach(function (b) {
         b.onclick = function () {
