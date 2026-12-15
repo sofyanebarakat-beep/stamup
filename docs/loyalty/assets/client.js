@@ -605,6 +605,7 @@
         '<article class="stat-card"><small>Croissance mensuelle</small><strong>+'+fmt(newMonth)+'</strong><span>'+(prev?(growthPct>=0?'+':'')+growthPct+' % vs mois préc.':'Nouveaux avis ce mois')+'</span></article>'+
         '<article class="stat-card"><small>Taux de réponse</small><strong>'+respRate+' %</strong><span>'+fmt(eligible)+' client'+(eligible>1?'s':'')+' fidèles éligibles</span></article>'+
       '</section>'+
+      '<div data-google-connect style="margin-top:16px"></div>'+
       '<div class="ws-two" style="margin-top:16px">'+
         '<section class="panel"><div class="panel-head"><div><h2>QR code &amp; lien Avis Google</h2><p>Placez ce QR code au comptoir ou partagez le lien après un achat.</p></div><span class="badge '+(configured?'active':'configuring')+'">'+(configured?'Prêt':'Lien requis')+'</span></div>'+
           (configured?'<div class="ws-qr-row"><div class="ws-qr-box" data-review-qr></div><div class="ws-qr-actions"><p class="ws-muted" style="margin:0 0 10px;word-break:break-all;font-size:12px">'+esc(url)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="lp-primary" type="button" data-copy-review-url>Copier le lien</button><button class="lp-secondary" type="button" data-dl-review-qr>Télécharger QR (PNG)</button><a class="small-btn" href="'+esc(url)+'" target="_blank" rel="noopener">Tester le lien</a></div></div></div>':'<div class="empty-state">Ajoutez votre lien d’avis Google ci-dessous pour générer instantanément votre QR code.</div>')+
@@ -616,6 +617,7 @@
         '</section>'+
       '</div>';
 
+    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView});
     var qrBox=content.querySelector('[data-review-qr]');
     if(qrBox&&configured&&window.QRCode){
       qrBox.innerHTML='';

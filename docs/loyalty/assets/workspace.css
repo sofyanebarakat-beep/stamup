@@ -316,3 +316,6 @@ a.cr-task-file:hover{background:#F2EFE6}
 .ws-task-card .cr-task-files{margin-top:10px}
 .cr-gpt-wrap,.cr-gpt-extras{grid-template-columns:minmax(0,1fr)}
 .cr-gpt-wrap>*{max-width:100%}
+
+.google-panel .notice{margin:0 0 12px}.google-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.google-panel>.ws-muted{margin:12px 0 0;font-size:13px}
+.google-panel{margin-bottom:0}

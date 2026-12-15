@@ -166,3 +166,13 @@ test('Welcome window: each activity gets its own card', async () => {
   assert.match(reward('Electrician'), /^Électricien/);
   assert.equal(reward('Souffleur de verre'), undefined);
 });
+
+test('Google connection: shown in Avis Google and Super Admin, and the return page hides the code before loading anything', async () => {
+  const [client, workspace, google, page] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/admin-workspace.js', 'loyalty/assets/google.js', 'loyalty/google/callback/index.html'].map(file));
+  assert.match(client, /StamupGoogle\.mount/); assert.match(workspace, /StamupGoogle\.admin/);
+  for (const path of ['loyalty/dashboard/index.html', 'loyalty/admin/index.html']) assert.match(await file(path), /google\.js\?v=\d+/, path);
+  for (const label of ['Connecter mon compte Google', 'Reconnecter Google', 'Déconnecter Google', 'Configuration requise']) assert.ok(google.includes(label), label);
+  assert.doesNotMatch(google, /refresh_token|access_token|code_verifier|client_secret/);
+  assert.ok(page.indexOf('history.replaceState') > 0 && page.indexOf('history.replaceState') < page.search(/<script src=|<link /), 'address cleaned first');
+  assert.match(page, /name="referrer" content="no-referrer"/); assert.match(page, /noindex/); assert.match(page, /detectSessionInUrl:false/);
+});

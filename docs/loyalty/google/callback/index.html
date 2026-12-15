@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Connexion à Google | Stamup</title>
+  <!-- First: take Google's answer and remove it from the address, before any other file is loaded. -->
+  <script>
+    var googleAnswer=(function(){
+      var q=new URLSearchParams(location.search),a={};
+      ['state','code','error'].forEach(function(k){if(q.get(k))a[k]=q.get(k)});
+      history.replaceState(null,'',location.pathname);
+      return a;
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/images/stamup-brand/icons/favicon.svg">
+  <style>
+    body{display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;box-sizing:border-box;background:#F8F7F2;color:#171717;font:16px/1.5 Inter,system-ui,sans-serif;text-align:center}
+    main{max-width:420px}h1{margin:0 0 8px;font-size:22px}p{margin:0;color:#6B675C}
+    a{display:inline-block;margin-top:20px;padding:10px 18px;border-radius:10px;background:#F1CA4B;color:#171717;font-weight:600;text-decoration:none}
+  </style>
+</head>
+<body>
+  <main role="status"><h1 data-title>Connexion à Google…</h1><p data-text>Ne fermez pas cette page, cela prend quelques secondes.</p></main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/supabase-config.js"></script>
+  <script src="/loyalty/assets/google.js?v=1"></script>
+  <script>
+    (async function(){
+      var answer=googleAnswer,result='google_error';googleAnswer=null;
+      try{
+        // The "code" belongs to Google, not to Supabase: the Stamup session must not try to use it.
+        var db=window.supabase.createClient(window.SB_SUPABASE.url,window.SB_SUPABASE.key,{auth:{persistSession:true,detectSessionInUrl:false}});
+        result=answer.state?await window.StamupGoogle.finish(db,answer):'invalid_state';
+      }catch(x){}
+      if(result!=='auth_required')return location.replace('/loyalty/dashboard/#reviews?google='+result);
+      document.querySelector('[data-title]').textContent='Reconnectez-vous à Stamup';
+      document.querySelector('[data-text]').textContent=window.StamupGoogle.message(result);
+      var a=document.createElement('a');a.href='/loyalty/';a.textContent='Me connecter';document.querySelector('main').appendChild(a);
+    })();
+  </script>
+  <noscript>Activez JavaScript pour terminer la connexion.</noscript>
+</body>
+</html>
