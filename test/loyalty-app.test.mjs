@@ -239,3 +239,10 @@ test('Google star breakdown: counted from the real reviews, says when some are m
   const google = await file('loyalty/assets/google.js');
   for (const part of ['by_rating', 'data-google-star', 'Répartition calculée sur', 'aria-pressed']) assert.ok(google.includes(part), part);
 });
+
+test('Google new reviews: monthly chart, reply on Google, and automatic replies only with the shop’s own agreement', async () => {
+  const [google, client, fr, en] = await Promise.all(['loyalty/assets/google.js', 'loyalty/assets/client.js', 'confidentialite/index.html', 'privacy-policy/index.html'].map(file));
+  for (const part of ['google_reviews_by_month', 'Avis reçus par mois', 'https://business.google.com/reviews', 'Répondre sur Google', 'J’autorise Stamup à publier ces réponses en mon nom']) assert.ok(google.includes(part), part);
+  assert.match(google, /auto&&!field\('consent'\)\.checked/); assert.match(google, /off=o\.adminView&&!own/); assert.match(client, /reviewsSeen\(\);/);
+  assert.match(fr, /réponses automatiques[^.]*désactivée par défaut/); assert.match(en, /automatic replies[^.]*off by default/);
+});
