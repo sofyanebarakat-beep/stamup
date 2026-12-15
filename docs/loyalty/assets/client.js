@@ -1624,7 +1624,47 @@
     ['Librairie / Bookstore','librairie bookstore papeterie livre','book',10,'fixed_discount',5,'5 € offerts'],
     ['Bijouterie / Jewelry','bijouterie jewelry montre','gem',6,'percentage_discount',15,'−15 % sur votre achat'],
     ['Photographe / Photo studio','photographe photo studio','camera',5,'percentage_discount',15,'−15 % sur une séance'],
-    ['Réparation téléphone / Phone repair','reparation telephone phone repair informatique','phone',5,'percentage_discount',15,'−15 % sur une réparation']
+    ['Réparation téléphone / Phone repair','reparation telephone phone repair smartphone informatique','phone',5,'percentage_discount',15,'−15 % sur une réparation'],
+    ['Chocolatier / Chocolate shop','chocolatier chocolate shop confiserie bonbons candy','cake',8,'free_product',0,'1 gourmandise offerte'],
+    ['Crêperie / Creperie','creperie crepe pancakes gaufre waffle','utensils',8,'free_product',0,'1 crêpe offerte'],
+    ['Sushi / Japanese restaurant','sushi japonais japanese restaurant ramen poke','fish',10,'fixed_discount',10,'10 € offerts'],
+    ['Food truck','food truck camion restaurant street food','burger',8,'free_product',0,'1 formule offerte'],
+    ['Hôtel / Hotel','hotel hostel auberge hebergement accommodation','star',8,'percentage_discount',15,'−15 % sur un séjour'],
+    ['Chambre d’hôtes / Guest house','chambre hotes guest house bed breakfast gite','star',8,'percentage_discount',15,'−15 % sur un séjour'],
+    ['Concept store','concept store boutique createurs gifts cadeaux','basket',8,'percentage_discount',15,'−15 % sur votre achat'],
+    ['Magasin de chaussures / Shoe store','chaussures shoe store sneakers footwear','shirt',8,'percentage_discount',15,'−15 % sur votre achat'],
+    ['Magasin de sport / Sports shop','magasin sport sports shop running outdoor','dumbbell',8,'percentage_discount',15,'−15 % sur votre achat'],
+    ['Jouets / Toy store','jouets toy store jeux enfants kids','star',8,'fixed_discount',5,'5 € offerts'],
+    ['Décoration / Home decor','decoration home decor interieur furniture meubles','sparkles',8,'percentage_discount',15,'−15 % sur votre achat'],
+    ['Quincaillerie / Hardware store','quincaillerie hardware store bricolage diy','star',10,'fixed_discount',5,'5 € offerts'],
+    ['Centre esthétique / Aesthetic clinic','centre esthetique aesthetic clinic laser epilation skincare','sparkles',6,'percentage_discount',15,'−15 % sur un soin'],
+    ['Maquilleur / Makeup artist','maquilleur makeup artist maquillage beaute domicile','sparkles',6,'percentage_discount',15,'−15 % sur une prestation'],
+    ['Tatoueur / Tattoo studio','tatoueur tattoo studio piercing','star',6,'percentage_discount',15,'−15 % sur une séance'],
+    ['Coach sportif / Personal trainer','coach sportif personal trainer fitness domicile','dumbbell',8,'custom',0,'1 séance offerte'],
+    ['Professeur de yoga / Yoga teacher','professeur yoga yoga teacher pilates meditation','lotus',8,'custom',0,'1 séance offerte'],
+    ['Nutritionniste / Nutritionist','nutritionniste nutritionist dieteticien dietitian','apple',6,'percentage_discount',15,'−15 % sur une consultation'],
+    ['Dentiste / Dentist','dentiste dentist cabinet dentaire dental clinic','sparkles',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Kinésithérapeute / Physiotherapist','kinesitherapeute physiotherapist osteopathe osteopath physio','lotus',6,'percentage_discount',10,'−10 % sur une séance'],
+    ['Vétérinaire / Veterinary clinic','veterinaire veterinary clinic vet animaux pets','paw',6,'percentage_discount',10,'−10 % sur une consultation'],
+    ['Plombier / Plumber','plombier plumber plomberie depannage','star',6,'percentage_discount',10,'−10 % sur une intervention'],
+    ['Électricien / Electrician','electricien electrician electricite depannage','star',6,'percentage_discount',10,'−10 % sur une intervention'],
+    ['Peintre / Painter','peintre painter peinture batiment renovation','star',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Menuisier / Carpenter','menuisier carpenter bois artisan','star',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Service de nettoyage / Cleaning service','nettoyage cleaning service menage entretien','sparkles',8,'percentage_discount',15,'−15 % sur une prestation'],
+    ['Agence immobilière / Real estate agency','agence immobiliere real estate agency property immobilier','star',6,'custom',0,'1 avantage offert'],
+    ['Architecte / Architect','architecte architect architecture interieur design','star',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Consultant / Consulting','consultant consulting conseil freelance business','star',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Comptable / Accountant','comptable accountant accounting expert comptable','star',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Avocat / Lawyer','avocat lawyer legal juridique cabinet','star',6,'percentage_discount',10,'−10 % sur une consultation'],
+    ['Traducteur / Translator','traducteur translator translation interprete','book',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Formateur / Trainer','formateur trainer formation cours education','book',8,'custom',0,'1 atelier offert'],
+    ['Agence web / Web agency','agence web web agency digital marketing communication','phone',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Développeur / Developer','developpeur developer software freelance application site web','phone',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Graphiste / Graphic designer','graphiste graphic designer design logo branding','camera',6,'percentage_discount',10,'−10 % sur une prestation'],
+    ['Créateur de contenu / Content creator','createur contenu content creator influenceur influencer video social media','camera',8,'custom',0,'1 avantage offert'],
+    ['Boutique en ligne / Online store','boutique en ligne online store ecommerce e commerce webshop','basket',8,'percentage_discount',15,'−15 % sur votre achat'],
+    ['Service en ligne / Online service','service en ligne online service saas remote distance','phone',8,'percentage_discount',10,'−10 % sur un service'],
+    ['Événementiel / Event planner','evenementiel event planner wedding mariage organisation','sparkles',6,'percentage_discount',10,'−10 % sur une prestation']
   ];
   // Best preset for a typed or picked activity: exact name first, then the closest words (one typo allowed).
   var BIZ_STOP=/^(shop|store|salon|room|studio|auto|les|des|and|mon|ma)$/;
@@ -1715,11 +1755,12 @@
       var bizIn=f.elements.business_type,chipsBox=wrap.querySelector('[data-biz-chips]'),prevBox=wrap.querySelector('[data-biz-preview]');
       function renderBizChips(){
         var q=norm(bizIn.value).trim();
-        var list=BIZ_PRESETS.filter(function(p){return!q||norm(p[0]).indexOf(q)>=0||norm(p[1]).indexOf(q)>=0}).slice(0,12);
-        chipsBox.innerHTML=list.length?list.map(function(p){
+        if(q.length<2){chipsBox.innerHTML='';chipsBox.hidden=true;prevBox.textContent='Commencez à écrire en français ou en anglais. Vous pouvez aussi saisir votre propre catégorie.';return}
+        var terms=bizWords(q),list=BIZ_PRESETS.filter(function(p){var hay=norm(p[0]+' '+p[1]);return hay.indexOf(q)>=0||terms.some(function(t){return hay.split(/[^a-z0-9]+/).some(function(w){return wordScore(t,w)>=2})})}).slice(0,8);
+        chipsBox.hidden=false;chipsBox.innerHTML=list.length?list.map(function(p){
           var active=norm(bizIn.value).trim()===norm(p[0]);
-          return'<button type="button" class="ws-biz-chip'+(active?' is-active':'')+'" data-pick-biz="'+esc(p[0])+'">'+esc(p[0])+'</button>';
-        }).join(''):'<small class="ws-muted">Activité personnalisée : « '+esc(bizIn.value.trim())+' » sera enregistrée.</small>';
+          return'<button type="button" class="ws-biz-chip'+(active?' is-active':'')+'" data-pick-biz="'+esc(p[0])+'"><span>'+esc(p[0])+'</span><i aria-hidden="true">→</i></button>';
+        }).join(''):'<small class="ws-biz-custom"><b>Catégorie personnalisée</b>« '+esc(bizIn.value.trim())+' » sera enregistrée telle quelle.</small>';
         chipsBox.querySelectorAll('[data-pick-biz]').forEach(function(b){
           b.onclick=function(){bizIn.value=b.dataset.pickBiz;renderBizChips()};
         });

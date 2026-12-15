@@ -162,5 +162,7 @@ test('Welcome window: each activity gets its own card', async () => {
   assert.match(reward('Salon de coiffure'), /^Coiffeur/);
   assert.match(reward('Barbershop'), /^Barbier/);
   assert.match(reward('coufee'), /^Café/);
-  assert.equal(reward('Tatouage'), undefined);
+  assert.match(reward('Tatouage'), /^Tatoueur/);
+  assert.match(reward('Electrician'), /^Électricien/);
+  assert.equal(reward('Souffleur de verre'), undefined);
 });
