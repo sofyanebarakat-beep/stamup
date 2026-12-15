@@ -1584,6 +1584,37 @@
     if(routeName!=='overview')return;var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }
   function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,reviews:reviews,protection:protection,settings:settings,push:pushView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
+  // A tab left open keeps the code it was opened with: reload it when a newer dashboard is published,
+  // but never while the shop is typing, recording, reading a window or has just used the page.
+  function watchVersion(){
+    if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return; // the app has its own updates
+    var KEY='stamup_dashboard_reload',lastUse=Date.now(),lastCheck=Date.now(),newer='';
+    ['pointerdown','keydown','scroll'].forEach(function(t){document.addEventListener(t,function(){lastUse=Date.now()},{passive:true,capture:true})});
+    function busy(){
+      var el=document.activeElement;
+      return dirty||creditDraft.title||creditDraft.desc||creditDraftFiles.length||document.querySelector('.ws-modal,dialog[open],.is-live,.is-loading')||(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.value);
+    }
+    function apply(idle){
+      if(!newer||busy()||(!document.hidden&&!idle&&Date.now()-lastUse<60000))return;
+      // One try per version, so a stale cache can never cause a reload loop.
+      try{if(sessionStorage.getItem(KEY)===newer)return;sessionStorage.setItem(KEY,newer)}catch(x){return}
+      location.reload();
+    }
+    async function check(back){
+      if(Date.now()-lastCheck>60000){
+        lastCheck=Date.now();
+        try{
+          var r=await fetch('/loyalty/dashboard/',{cache:'no-store'});if(!r.ok)return;
+          var files=(await r.text()).match(/\/loyalty\/assets\/[\w.-]+\?v=\d+/g)||[];
+          newer=files.some(function(f){return!document.querySelector('[src="'+f+'"],[href="'+f+'"]')})?files.join():'';
+        }catch(x){return}
+      }
+      apply(back);
+    }
+    setInterval(function(){check(false)},300000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)check(true)});
+  }
+  watchVersion();
   content.addEventListener('input',function(ev){if(!ev.target.closest('[data-poster]'))dirty=true});window.LoyaltyLive.soundButton(document.querySelector('[data-sound]'));document.querySelectorAll('[data-nav-toggle]').forEach(function(button){button.onclick=function(){var group=button.closest('.nav-group'),open=!group.classList.contains('is-open');group.classList.toggle('is-open',open);button.setAttribute('aria-expanded',String(open))}});
   window.addEventListener('hashchange',function(){if(/^#access=/.test(location.hash))location.reload();else render()});document.querySelectorAll('[data-menu]').forEach(function(button){button.onclick=function(){document.body.classList.toggle('menu-open')}});var collapse=document.querySelector('[data-sidebar-collapse]');function setCollapsed(value){document.body.classList.toggle('sidebar-collapsed',value);collapse.setAttribute('aria-expanded',String(!value));collapse.setAttribute('aria-label',value?'Déployer le menu':'Réduire le menu');collapse.textContent=value?'›':'‹';try{localStorage.setItem('sb-loyalty-sidebar',value?'collapsed':'open')}catch(x){}}if(collapse){try{setCollapsed(localStorage.getItem('sb-loyalty-sidebar')==='collapsed')}catch(x){}collapse.onclick=function(){setCollapsed(!document.body.classList.contains('sidebar-collapsed'))}}var quickPanel=document.querySelector('[data-quick-panel]');function quick(open){document.body.classList.toggle('quick-panel-open',open);quickPanel.setAttribute('aria-hidden',String(!open))}document.querySelectorAll('[data-quick-open]').forEach(function(b){b.onclick=function(){quick(true)}});document.querySelectorAll('[data-quick-close]').forEach(function(b){b.onclick=function(){quick(false)}});quickPanel.querySelectorAll('a[href^="#"]').forEach(function(a){a.onclick=function(){quick(false)}});document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){quick(false);document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}if(ev.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){var sb=document.querySelector('[data-dashboard-search]');if(sb&&sb.offsetParent){ev.preventDefault();sb.focus()}}});document.addEventListener('click',function(ev){document.querySelectorAll('.sbx-menu[open]').forEach(function(d){if(!d.contains(ev.target)||ev.target.closest('a'))d.open=false})});var dashboardSearch=document.querySelector('[data-dashboard-search]');if(dashboardSearch)dashboardSearch.addEventListener('input',function(){var term=this.value.trim().toLowerCase();content.querySelectorAll('tbody tr').forEach(function(row){row.hidden=!!term&&!row.textContent.toLowerCase().includes(term)})});var notifications=document.querySelector('[data-notifications]');if(notifications)notifications.onclick=function(){var unread=state.notifications.find(function(n){return!n.read_at&&n.route});location.hash=unread?unread.route.replace(/^#/,''):'visits'};async function logout(){await db.auth.signOut(adminView?{scope:'local'}:undefined);try{sessionStorage.removeItem(viewKey)}catch(x){}location.replace(adminView?'/loyalty/admin/':'/loyalty/')}document.querySelector('[data-logout]').onclick=logout;var accountLogout=document.querySelector('[data-account-logout]');if(accountLogout)accountLogout.onclick=logout;start().catch(function(e){content.innerHTML='<div class="notice error">Impossible de charger votre espace : '+esc(e.message)+'</div>'});
 }());
