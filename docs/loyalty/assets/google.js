@@ -42,7 +42,7 @@ window.StamupGoogle=(function(){
   }
 
   // ---------- Client Dashboard ----------
-  var last=null,lastAt=0,shared=null,figures=null,filter=''; // shared: the shop lets Stamup see its Google reviews; null while unknown
+  var last=null,lastAt=0,shared=null,own=false,figures=null,filter=''; // own: the opened shop belongs to the Super Admin's own account. shared: the shop lets Stamup see its Google reviews; null while unknown
   // Result brought back by the return page: #reviews?google=connected. Read once.
   function returned(){
     var m=/^#reviews\?google=([a-z0-9_]{1,60})$/.exec(location.hash);if(!m)return null;
@@ -73,7 +73,7 @@ window.StamupGoogle=(function(){
         (notice?'<div class="notice'+(notice.error?' error':'')+'" role="'+(notice.error?'alert':'status')+'">'+esc(notice.text)+'</div>':'')+
         (account?facts(state):'')+(s==='not_connected'?'<ol class="google-steps"><li><b>Connectez</b> le compte Google de votre fiche</li><li><b>Choisissez</b> votre établissement</li><li><b>Suivez</b> l’état de la connexion ici</li></ol>':'')+
         (s==='connected'&&state.last_error_code&&!problem?'<p class="ws-muted">Google ne répond pas correctement en ce moment. L’équipe Stamup est informée, vous n’avez rien à faire.</p>':'')+
-        (s==='connected'&&shared!=null?'<label class="switch-field google-share"><input type="checkbox" data-google-share'+(shared?' checked':'')+(o.adminView?' disabled':'')+'><span></span><b>Partager mes avis et statistiques Google avec Stamup</b><small>Notre équipe pourra les voir pour vous conseiller. Vous pouvez changer d’avis à tout moment.</small></label>':'')+
+        (s==='connected'&&shared!=null?'<label class="switch-field google-share"><input type="checkbox" data-google-share'+(shared?' checked':'')+(o.adminView&&!own?' disabled':'')+'><span></span><b>Partager mes avis et statistiques Google avec Stamup</b><small>Notre équipe pourra les voir pour vous conseiller. Vous pouvez changer d’avis à tout moment.</small></label>':'')+
         (view[3]?'<div class="google-actions">'+view[3]+'</div>':'')+
         (blocked&&s!=='loading'&&s!=='error'?'<p class="ws-muted">'+blocked+'</p>':'')+'<p class="lp-message" role="alert" data-google-message></p></section>';
       box.querySelectorAll('[data-google]').forEach(function(b){b.onclick=function(){({connect:connect,disconnect:disconnect,retry:refresh,sync:sync,choose:choose})[b.dataset.google](b)}});
@@ -112,7 +112,7 @@ window.StamupGoogle=(function(){
     }
     async function load(){
       if(!main()){figures=null;return drawData()}
-      if(o.adminView&&shared===false){figures={hidden:true};return drawData()}
+      if(o.adminView&&!own&&shared===false){figures={hidden:true};return drawData()}
       var r=await Promise.all([o.db.rpc('google_reputation_summary'),page(),o.db.from('client_google_metrics_daily').select('metric,metric_date,value').eq('client_id',o.clientId)]);
       figures=r[0].error||r[1].error||r[2].error?{error:true}:{summary:r[0].data||{},reviews:r[1].data||[],metrics:r[2].data||[]};
       drawData();
@@ -186,6 +186,7 @@ window.StamupGoogle=(function(){
     async function refresh(){
       if(!last)draw({status:'loading'});
       try{last=await call(o.db,'connection-status');lastAt=Date.now()}catch(x){last=x.code==='configuration_required'?{status:x.code}:null;if(box.isConnected)draw(last||{status:'error'});return}
+      if(o.adminView)own=(await o.db.rpc('is_platform_admin')).data===true;
       if(last.status==='connected'){var c=await o.db.from('client_google_connections').select('share_with_stamup').eq('client_id',o.clientId).maybeSingle();shared=c.error||!c.data?null:c.data.share_with_stamup}
       if(box.isConnected){draw(last);load()}
       // Just connected, or business just chosen: read once, without waiting for the hourly job.
