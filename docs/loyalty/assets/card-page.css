@@ -108,7 +108,9 @@
 .cp-review>div{color:#e2a612;font-size:1.1rem;letter-spacing:3px}
 .cp-review h3{margin:.3rem 0 .25rem;font-size:1.05rem}
 .cp-review p{margin:0 0 .9rem;color:var(--cp-muted);font-size:.86rem}
-.cp-review .cp-button{background:#fff;border:1px solid #f1e3bb}
+.cp-menu-item.is-review{border-color:#f1e3bb;background:#fffbf1}
+.cp-review>.cp-review-card{color:var(--cp-text);font-size:1rem;letter-spacing:0;display:grid;gap:.45rem;margin:0 0 1rem;padding:1rem;border-radius:.9rem;background:#fff}
+.cp-review-card i{height:.55rem;border-radius:1rem;background:var(--cp-line);overflow:hidden}.cp-review-card i b{display:block;height:100%;border-radius:1rem;background:var(--cp-gold)}.cp-review-card small{color:var(--cp-muted)}
 .cp-wallet{margin:0 0 1rem;padding:1rem;border:1px solid #dfe4ec;border-radius:1.1rem;background:#f8fafc;text-align:center}
 .cp-wallet.is-new{border-color:#c8d8ff;background:#f4f7ff;animation:cpRise .5s .2s both}
 .cp-wallet-copy{margin:0 auto .8rem;max-width:28rem}

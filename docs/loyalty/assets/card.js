@@ -12,7 +12,7 @@
   var t=english?{
     page:'My digital loyalty card',kicker:'DIGITAL CARD',card:'My loyalty card',reward:'Your visits earn rewards.',terms:'Show your card on your next visit.',
     create:'Create my card',free:'Free to join, with no app to download.',first:'Full name',namePh:'e.g. Emma Martin',phoneInvalid:'Please check your phone number.',country:'Country',email:'Email',phone:'Phone',optional:'optional',
-    consent:'I accept the <a href="/terms/#customers" target="_blank" rel="noopener">terms</a>, the <a href="/en/privacy/#loyalty-card" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',
+    consent:'I accept the <a href="/terms/#customers" target="_blank" rel="noopener">terms</a>, the <a href="/en/privacy/#loyalty-card" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',mails:function(s){return'I agree to receive e-mails from '+s+' (my card, my rewards, a request for a review). Optional, one click to stop.'},
     submit:'Create my card for free',have:'Already have a card?',haveLink:'Find it',creating:'Creating…',retry:'Try again',hello:'Hello',welcome:'Welcome',
     bonusPill:function(n){return '<strong>'+n+' free '+(n===1?'stamp':'stamps')+'</strong> when you sign up'},
     bonusGift:function(n){return '<strong>Welcome gift:</strong> '+n+' free '+(n===1?'stamp is':'stamps are')+' already on your card.'},
@@ -30,7 +30,7 @@
     pushDenied:'Notifications are blocked for this site. Allow them in your browser or phone settings, then reload the card.',pushError:'Notifications could not be turned on. Please try again.',
     iosTitle:'Offers on your iPhone',iosText:'To receive notifications on iPhone, add your card to the home screen first.',iosPrepare:'Add to home screen',
     iosSteps:'Tap <b>Share</b> at the bottom of Safari, then <b>“Add to Home Screen”</b>. Open the card from the new icon and tap “Turn on notifications”.',
-    unlocked:'Well done, you have unlocked your reward!',available:'Reward available',availableText:'Show this screen at the till to enjoy it.',reviewTitle:'Enjoyed your visit?',reviewText:'Your feedback helps this business and other customers.',reviewButton:'Leave a Google review',
+    unlocked:'Well done, you have unlocked your reward!',available:'Reward available',availableText:'Show this screen at the till to enjoy it.',reviewMenu:'Leave a review',reviewSub:'One minute on Google',reviewThanks:function(n){return'Thank you for your loyalty'+(n?', '+n:'')+'!'},reviewLeft:function(n,r){return n+' more to get: '+r},reviewText:'Your feedback helps this business and other customers.',reviewButton:'Leave a Google review',
     stampTitle:function(n){return n>1?'+'+n+' stamps!':'+1 stamp!'},stampKicker:function(n){return n>1?'Double stamp':'Stamp added'},stampText:function(h,r){return h+' / '+r+' on your card'},rewardKicker:'Reward unlocked',rewardTitle:'Congratulations!',tapClose:'Tap to close',
     boost:function(d){return '<strong>Double stamp until '+d+'</strong> Every visit counts twice on your card.'},
     rewardsReady:'Rewards to claim',referTitle:'Invite a friend',referText:'Give a friend 1 stamp. You get 1 too as soon as they make their first visit.',referShare:'Share my link',referCopy:'Copy the link',referCopied:'Link copied',referCount:function(n){return n+' friend'+(n>1?'s':'')+' already joined thanks to you'},referMsg:function(b){return 'Join me at '+b+': here is 1 free stamp on your loyalty card 🎁'},
@@ -46,7 +46,7 @@
   }:{
     page:'Ma carte de fidélité digitale',kicker:'CARTE DIGITALE',card:'Ma fidélité',reward:'Vos visites vous récompensent.',terms:'Présentez votre carte lors de votre prochaine visite.',
     create:'Créer ma carte',free:'Inscription gratuite, sans application à télécharger.',first:'Nom complet',namePh:'Ex. : Emma Martin',phoneInvalid:'Vérifiez votre numéro de téléphone.',country:'Pays',email:'E-mail',phone:'Téléphone',optional:'facultatif',
-    consent:'J’accepte les <a href="/conditions/#clients" target="_blank" rel="noopener">conditions</a>, la <a href="/confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',
+    consent:'J’accepte les <a href="/conditions/#clients" target="_blank" rel="noopener">conditions</a>, la <a href="/confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',mails:function(s){return'J’accepte de recevoir les e-mails de '+s+' (ma carte, mes récompenses, une demande d’avis). Facultatif, désinscription en un clic.'},
     submit:'Créer ma carte gratuitement',have:'Vous avez déjà une carte ?',haveLink:'La retrouver',creating:'Création…',retry:'Réessayer',hello:'Bonjour',welcome:'Bienvenue',
     bonusPill:function(n){return '<strong>'+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s':'')+'</strong> à l’inscription'},
     bonusGift:function(n){return '<strong>Cadeau de bienvenue :</strong> '+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s sont':' est')+' déjà sur votre carte.'},
@@ -64,7 +64,7 @@
     pushDenied:'Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la carte.',pushError:'Les notifications n’ont pas pu être activées. Réessayez.',
     iosTitle:'Les offres sur votre iPhone',iosText:'Pour recevoir les notifications sur iPhone, ajoutez d’abord votre carte à l’écran d’accueil.',iosPrepare:'Ajouter à l’écran d’accueil',
     iosSteps:'Touchez <b>Partager</b> en bas de Safari, puis <b>« Sur l’écran d’accueil »</b>. Ouvrez la carte depuis la nouvelle icône et touchez « Activer les notifications ».',
-    unlocked:'Bravo, votre récompense est débloquée !',available:'Récompense disponible',availableText:'Présentez cet écran en caisse pour en profiter.',reviewTitle:'Votre visite vous a plu ?',reviewText:'Votre avis aide ce commerce et les prochains clients.',reviewButton:'Donner mon avis sur Google',
+    unlocked:'Bravo, votre récompense est débloquée !',available:'Récompense disponible',availableText:'Présentez cet écran en caisse pour en profiter.',reviewMenu:'Donner mon avis',reviewSub:'Une minute sur Google',reviewThanks:function(n){return'Merci pour votre fidélité'+(n?', '+n:'')+' !'},reviewLeft:function(n,r){return'Encore '+n+' pour recevoir : '+r},reviewText:'Votre avis aide ce commerce et les prochains clients.',reviewButton:'Donner mon avis sur Google',
     stampTitle:function(n){return n>1?'+'+n+' tampons !':'+1 tampon !'},stampKicker:function(n){return n>1?'Double tampon':'Tampon ajouté'},stampText:function(h,r){return h+' / '+r+' sur votre carte'},rewardKicker:'Récompense débloquée',rewardTitle:'Félicitations !',tapClose:'Touchez pour fermer',
     boost:function(d){return '<strong>Double tampon jusqu’au '+d+'</strong> Chaque visite compte deux fois sur votre carte.'},
     rewardsReady:'Récompenses à récupérer',referTitle:'Parrainez un ami',referText:'Offrez 1 tampon à un ami. Vous en gagnez 1 aussi dès sa première visite.',referShare:'Partager mon lien',referCopy:'Copier le lien',referCopied:'Lien copié',referCount:function(n){return n+' ami'+(n>1?'s':'')+' déjà venu'+(n>1?'s':'')+' grâce à vous'},referMsg:function(b){return 'Rejoins-moi chez '+b+' : voici 1 tampon offert sur ta carte de fidélité 🎁'},
@@ -262,12 +262,12 @@
       +walletBox(p,isNew,visit)
       +recent(m.recent_visits)
       +(m.referral_pending?'<p class="cp-note cp-ref-note">'+icon('users')+t.referPending+'</p>':'')
-      +'<nav class="cp-menu"><button class="cp-menu-item" type="button" data-open="inbox"><span class="cp-menu-ic">'+icon('megaphone')+'</span><span class="cp-menu-txt"><b>'+t.msgTitle+'</b><small>'+e(t.msgSub(p.business_name||''))+'</small></span><em class="cp-badge" data-inbox-count hidden></em>'+icon('chev')+'</button>'
+      +'<nav class="cp-menu">'+(m.google_review_url?'<button class="cp-menu-item is-review" type="button" data-open="review"><span class="cp-menu-ic">'+icon('star')+'</span><span class="cp-menu-txt"><b>'+t.reviewMenu+'</b><small>'+t.reviewSub+'</small></span>'+icon('chev')+'</button>':'')+'<button class="cp-menu-item" type="button" data-open="inbox"><span class="cp-menu-ic">'+icon('megaphone')+'</span><span class="cp-menu-txt"><b>'+t.msgTitle+'</b><small>'+e(t.msgSub(p.business_name||''))+'</small></span><em class="cp-badge" data-inbox-count hidden></em>'+icon('chev')+'</button>'
         +(m.referral_code?'<button class="cp-menu-item" type="button" data-open="refer"><span class="cp-menu-ic">'+icon('users')+'</span><span class="cp-menu-txt"><b>'+t.referTitle+'</b><small>'+t.referSub+'</small></span>'+icon('chev')+'</button>':'')+'</nav>'
+      +(m.google_review_url?reviewPage(p,m,points,required):'')
       +'<div class="cp-page" data-page="inbox" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.msgTitle+'</h2></header><div class="cp-page-body" data-inbox><p class="cp-note">…</p></div></div>'
       +(m.referral_code?'<div class="cp-page" data-page="refer" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.referTitle+'</h2></header><div class="cp-page-body">'+'<section class="cp-refer"><div class="cp-refer-head">'+icon('users')+'<div><h3>'+t.referTitle+'</h3><p>'+t.referText+'</p></div></div><div class="cp-refer-actions"><button class="cp-button" type="button" data-share>'+icon('share')+t.referShare+'</button><button class="cp-button is-light" type="button" data-copy>'+icon('copy')+t.referCopy+'</button></div>'+(m.referrals_rewarded>0?'<p class="cp-refer-count">'+t.referCount(m.referrals_rewarded)+'</p>':'')+'</section>'+'</div></div>':'')
       +'<div data-push></div>'
-      +(m.google_review_url?'<aside class="cp-review"><div aria-hidden="true">★★★★★</div><h3>'+t.reviewTitle+'</h3><p>'+t.reviewText+'</p><a class="cp-button is-light" href="'+e(m.google_review_url)+'" target="_blank" rel="noopener">'+icon('star')+t.reviewButton+'</a></aside>':'')
       +'<p class="cp-saved">'+icon('phone')+'<span>'+t.keep+'</span></p>'
       +'<details class="cp-data"><summary>'+icon('shield')+'<span>'+t.data+'</span></summary><p>'+t.dataText+'</p><div class="cp-data-actions"><button class="cp-button is-light" type="button" data-export>'+icon('download')+t.download+'</button><button class="cp-button is-danger-light" type="button" data-delete>'+icon('trash')+t.remove+'</button></div><p class="cp-message" role="status" data-data-message></p><p class="cp-note">'+t.newPhone+'</p></details>';
     root.innerHTML=shell(p,points,html,{fresh:fresh});
@@ -280,12 +280,21 @@
 
   // Messages sent by the shop (also delivered as push notifications to phones that turned them on).
   // "Messages" and "Invite a friend" open as their own page; Back (or the phone's back button) returns to the card.
+  // Review page: thanks, the stamps of the card, then Google. Shown to every customer, whatever they think of the shop.
+  function reviewPage(p,m,points,required){
+    var left=Math.max(0,required-points),reward=e(m.reward_description||p.reward_description||'');
+    return'<div class="cp-page" data-page="review" hidden><header class="cp-page-head"><button class="cp-page-back" type="button" data-page-back>'+icon('back')+'<span>'+t.pageBack+'</span></button><h2>'+t.reviewMenu+'</h2></header><div class="cp-page-body"><section class="cp-review"><div aria-hidden="true">★★★★★</div><h3>'+t.reviewThanks(e(m.first_name||''))+'</h3><p>'+t.reviewText+'</p>'
+      +'<div class="cp-review-card"><strong>'+points+' / '+required+'</strong><i><b style="width:'+Math.min(100,Math.round(points/Math.max(1,required)*100))+'%"></b></i><small>'+(left?t.reviewLeft(left,reward):t.available+' : '+reward)+'</small></div>'
+      +'<a class="cp-button" href="'+e(m.google_review_url)+'" target="_blank" rel="noopener" data-review-link>'+icon('star')+t.reviewButton+'</a></section></div></div>';
+  }
   function bindPages(){
     // The pages sit directly in <body> so they cover the whole screen (the card's frame would otherwise clip them).
     document.querySelectorAll('body > .cp-page').forEach(function(x){x.remove()});
     root.querySelectorAll('.cp-page').forEach(function(x){document.body.appendChild(x)});
     root.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){openPage(b.dataset.open)}});
     document.querySelectorAll('[data-page-back]').forEach(function(b){b.onclick=function(){if(history.state&&history.state.cpPage)history.back();else closePages()}});
+    document.querySelectorAll('[data-review-link]').forEach(function(a){a.addEventListener('click',function(){db.rpc('public_loyalty_review_opened',{p_public_token:token,p_member_token:getMember()}).then(function(){},function(){})})});
+    if(params.get('open')==='review')setTimeout(function(){openPage('review')},300);
     if(params.get('open')==='inbox')setTimeout(function(){openPage('inbox')},300);
   }
   function openPage(name){
@@ -473,7 +482,7 @@
     root.innerHTML=shell(p,0,'<h2>'+t.create+'</h2><p class="cp-lead">'+t.free+'</p>'+(bonus>0?'<p class="cp-pill">'+icon('gift')+'<span>'+t.bonusPill(bonus)+'</span></p>':'')+'<div data-ref-gift></div>'
       +'<form data-enroll novalidate>'+field(t.first,'<input name="full_name" autocomplete="name" autocapitalize="words" required minlength="2" maxlength="120" placeholder="'+e(t.namePh)+'" value="'+e(values.full_name||'')+'">')
       +field(t.email,'<input name="email" type="email" inputmode="email" autocomplete="email" required value="'+e(values.email||'')+'">')+phoneField(values.phone_raw)
-      +'<label class="cp-check"><input type="checkbox" name="consent" required><span>'+t.consent+'</span></label><button class="cp-button" type="submit">'+t.submit+'</button><div class="cp-message" data-message role="alert"></div></form>'
+      +'<label class="cp-check"><input type="checkbox" name="consent" required><span>'+t.consent+'</span></label><label class="cp-check"><input type="checkbox" name="mails"><span>'+e(t.mails(p.business_name||''))+'</span></label><button class="cp-button" type="submit">'+t.submit+'</button><div class="cp-message" data-message role="alert"></div></form>'
       +'<p class="cp-switch">'+t.have+' <button class="cp-link" type="button" data-have>'+t.haveLink+'</button></p>');
     var f=root.querySelector('[data-enroll]'),msg=f.querySelector('[data-message]');
     // Arrived from a friend's link: show who offers the stamp.
@@ -485,7 +494,7 @@
       if(!f.reportValidity())return;
       // One "full name" field: the first word is the first name, the rest the last name.
       var b=f.querySelector('[type=submit]'),v=Object.fromEntries(new FormData(f)),parts=String(v.full_name||'').trim().split(/\s+/);b.disabled=true;b.textContent=t.creating;
-      var r=await db.rpc('public_enroll_loyalty',Object.assign({p_device:[screen.width,screen.height,window.devicePixelRatio,navigator.language].join('x'),p_public_token:token,p_first_name:parts[0]||'',p_email:v.email,p_last_name:parts.slice(1).join(' ')||null,p_phone:phone||null,p_email_marketing:false,p_sms_marketing:false,p_policy_version:'2026-12-09'},await knownPosition(p)));
+      var r=await db.rpc('public_enroll_loyalty',Object.assign({p_device:[screen.width,screen.height,window.devicePixelRatio,navigator.language].join('x'),p_public_token:token,p_first_name:parts[0]||'',p_email:v.email,p_last_name:parts.slice(1).join(' ')||null,p_phone:phone||null,p_email_marketing:f.elements.mails.checked,p_sms_marketing:false,p_policy_version:'2026-12-16'},await knownPosition(p)));
       var err=rpcError(r);
       if(err){
         b.disabled=false;b.textContent=t.retry;

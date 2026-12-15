@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Ne plus recevoir d’e-mails | stamup.</title>
+  <link rel="icon" type="image/svg+xml" href="/images/stamup-brand/icons/favicon.svg">
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#F8F7F2;color:#171717;font:16px/1.6 Inter,Arial,sans-serif;text-align:center}
+    main{max-width:420px;padding:32px;border:1px solid #E7E4DA;border-radius:20px;background:#fff}
+    h1{margin:24px 0 8px;font-size:24px;line-height:1.25}p{margin:0 0 24px;color:#444440}
+    button{min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#171717;color:#fff;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+    button:focus-visible{outline:3px solid #F1CA4B;outline-offset:2px}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/images/stamup-brand/logos/stamup-black.svg" alt="stamup." width="124" height="34">
+    <h1 tabindex="-1">Ne plus recevoir d’e-mails ?</h1>
+    <p role="status">Ce commerce ne vous enverra plus d’e-mails. Votre carte de fidélité et vos tampons restent en place.</p>
+    <button type="button">Me désinscrire</button>
+  </main>
+  <script src="/js/supabase-config.js"></script>
+  <script>
+    (function(){
+      var id=new URLSearchParams(location.search).get('e')||'',b=document.querySelector('button'),h=document.querySelector('h1'),p=document.querySelector('p');
+      function say(title,text,done){h.textContent=title;p.textContent=text;b.hidden=!!done;if(done)h.focus()}
+      if(!/^[0-9a-f-]{36}$/i.test(id))return say('Lien incomplet','Ouvrez le lien depuis l’e-mail reçu, ou écrivez à contact@sbmarketing.fr.',true);
+      b.onclick=async function(){
+        b.disabled=true;
+        try{var r=await fetch(window.SB_SUPABASE.url+'/functions/v1/loyalty-email-link?e='+encodeURIComponent(id),{method:'POST'});
+          if(r.ok)return say('C’est fait','Vous ne recevrez plus d’e-mails de ce commerce. Votre carte reste active.',true);
+          if(r.status===404)return say('Aucun e-mail à arrêter','Cette carte n’existe plus : vous ne recevrez plus d’e-mails.',true)}catch(x){}
+        b.disabled=false;say('La demande n’est pas passée','Réessayez, ou écrivez à contact@sbmarketing.fr.');
+      };
+    })();
+  </script>
+</body>
+</html>

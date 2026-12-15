@@ -246,3 +246,11 @@ test('Google new reviews: monthly chart, reply on Google, and automatic replies 
   assert.match(google, /auto&&!field\('consent'\)\.checked/); assert.match(google, /off=o\.adminView&&!own/); assert.match(client, /reviewsSeen\(\);/);
   assert.match(fr, /réponses automatiques[^.]*désactivée par défaut/); assert.match(en, /automatic replies[^.]*off by default/);
 });
+
+test('Magic Avis: review page on the card, e-mail only with an unticked optional box, and one-click unsubscribe', async () => {
+  const [magic, client, card, page, stop, fr, en] = await Promise.all(['loyalty/assets/magic.js', 'loyalty/assets/client.js', 'loyalty/assets/card.js', 'loyalty/dashboard/index.html', 'loyalty/stop/index.html', 'confidentialite/index.html', 'privacy-policy/index.html'].map(file));
+  assert.match(page, /href="#magic"/); assert.match(page, /magic\.js\?v=/); assert.match(client, /magic:magicView/);
+  for (const part of ['save_my_magic_reviews', 'Google l’interdit', 'Uniquement aux clients qui ont accepté']) assert.ok(magic.includes(part), part);
+  assert.match(card, /<input type="checkbox" name="mails">/); assert.match(card, /p_email_marketing:f\.elements\.mails\.checked/); assert.match(card, /public_loyalty_review_opened/);
+  assert.match(stop, /method:'POST'/); assert.match(fr, /une seule demande d’avis Google/); assert.match(en, /single request for a Google review/);
+});
