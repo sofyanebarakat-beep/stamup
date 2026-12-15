@@ -577,10 +577,6 @@
     var f=content.querySelector('[data-protection-form]');if(!f)return;f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('button'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_max_scans_per_day:Number(d.get('max_scans')),p_rapid_scan_window_seconds:Number(d.get('rapid_window')),p_location_required:d.has('location_required'),p_geofence_radius:Number(d.get('radius'))}));if(r.error){m.textContent='Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer la protection');return}await load();toast('Protection anti-fraude mise à jour')};
   }
   function reviews(){
-    var a=state.automation||{},threshold=Number(a.review_after_visits||2),visits={};
-    state.visits.filter(function(x){return x.status==='approved'}).forEach(function(x){visits[x.membership_id]=(visits[x.membership_id]||0)+1});
-    var eligible=state.members.filter(function(x){return(visits[x.id]||0)>=threshold}).length;
-    var url=state.profile.google_review_url||'',configured=!!url;
     var latest=state.googleReviews[0]||null,prev=state.googleReviews[1]||null;
     var rating=latest?Number(latest.rating).toFixed(1).replace('.',','):'—';
     var totalRev=latest?Number(latest.total_reviews)||0:0;
@@ -588,17 +584,6 @@
     var prevNew=prev?Number(prev.new_reviews_month)||0:0;
     var growthPct=prevNew?Math.round((newMonth-prevNew)/prevNew*100):(newMonth?100:0);
     var respRate=latest?Number(latest.response_rate)||0:0;
-    var shop=state.profile.business_name||'notre établissement';
-
-    var templates=[
-      ['Avis 5★ · Enthousiaste','Merci infiniment pour votre retour 5 étoiles ! Toute l’équipe de '+shop+' est ravie de vous avoir accueilli. Au plaisir de vous revoir très bientôt !'],
-      ['Avis 5★ · Client fidèle','Un grand merci pour votre fidélité et votre message qui nous fait très plaisir ! À très vite chez '+shop+'.'],
-      ['Avis 5★ · Sans commentaire','Merci beaucoup pour vos 5 étoiles ! Votre satisfaction est notre plus belle récompense. À très bientôt chez '+shop+' !'],
-      ['Avis 4★ · Constructif','Merci d’avoir pris le temps de partager votre avis. Nous sommes ravis que votre expérience chez '+shop+' vous ait plu et restons à votre écoute pour mériter la 5e étoile lors de votre prochaine visite !'],
-      ['Avis 1–2★ · Apaisement','Bonjour, nous sommes sincèrement désolés que votre passage chez '+shop+' n’ait pas été à la hauteur de vos attentes. N’hésitez pas à nous contacter directement afin que nous puissions échanger et améliorer cela.']
-    ];
-
-    var replies=[['5 étoiles',0],['Client fidèle',1],['5 étoiles sans texte',2],['4 étoiles',3],['1 ou 2 étoiles',4]];
     // Figures only when Stamup has entered a monthly report: without one, zeros would look like a real result.
     var figures=latest?'<section class="stats-grid rv-stats" aria-label="Chiffres Google">'+
         '<article class="stat-card"><small>Note Google</small><strong>'+rating+' <span class="rv-out">/ 5</span></strong><span>'+(latest.notes?esc(latest.notes):'Rapport '+esc(latest.report_month.slice(0,7)))+'</span></article>'+
@@ -606,67 +591,9 @@
         '<article class="stat-card"><small>Nouveaux avis du mois</small><strong>'+fmt(newMonth)+'</strong><span>'+(prevNew?(growthPct>=0?'+':'')+growthPct+' % par rapport au mois précédent':'Premier rapport')+'</span></article>'+
         '<article class="stat-card"><small>Taux de réponse</small><strong>'+(latest.response_rate==null?'—':respRate+' %')+'</strong><span>Avis auxquels vous avez répondu</span></article>'+
       '</section>':'';
-    content.innerHTML=head('','Avis Google','Recevez plus d’avis et répondez-y facilement.')+
-      '<div data-google-connect></div>'+figures+
-      '<section class="panel rv-collect"><div class="panel-head"><div><h2>Recevoir plus d’avis</h2><p>Un seul lien pour votre QR code et votre carte de fidélité.</p></div><span class="badge '+(configured?'active':'configuring')+'">'+(configured?'Lien prêt':'Lien à ajouter')+'</span></div>'+
-        '<form data-review-form><div class="rv-cols"><div class="rv-col"><h3>Votre lien et votre QR code</h3>'+
-          '<label class="lp-field"><span>Lien d’avis Google</span><input name="url" type="url" inputmode="url" placeholder="https://g.page/r/…/review" value="'+esc(url)+'"><small>Dans votre fiche Google : « Demander des avis », puis copiez le lien.</small></label>'+
-          (configured?'<div class="rv-qr"><div class="rv-qr-box" data-review-qr></div><div><p>À poser au comptoir ou à envoyer après un achat.</p><div class="rv-buttons"><button class="lp-secondary" type="button" data-dl-review-qr>Télécharger le QR code</button><button class="lp-secondary" type="button" data-copy-review-url>Copier le lien</button><a class="rv-link" href="'+esc(url)+'" target="_blank" rel="noopener">Tester le lien</a></div></div></div>':
-            '<div class="rv-help"><div><b>Vous ne trouvez pas votre lien ?</b><p>L’équipe Stamup peut le chercher et l’ajouter pour vous.</p></div><button class="lp-secondary" type="button" data-ask-stamup-review>Demander à Stamup de le faire</button></div><p class="lp-message" data-ask-review-msg role="status"></p>')+
-        '</div><div class="rv-col"><h3>Invitation sur la carte de fidélité</h3>'+
-          '<label class="switch-field review-switch"><input name="enabled" type="checkbox"'+(a.google_review_enabled?' checked':'')+'><span></span><b>Inviter automatiquement mes clients</b><small>Le bouton « Laisser un avis Google » apparaît sur leur carte.</small></label>'+
-          '<label class="lp-field"><span>Afficher l’invitation après</span><select name="threshold">'+[1,2,3,4,5,7,10].map(function(x){return'<option value="'+x+'"'+(threshold===x?' selected':'')+'>'+x+' visite'+(x>1?'s':'')+'</option>'}).join('')+'</select><small>Elle apparaît aussi dès qu’une récompense est débloquée.'+(eligible?' '+fmt(eligible)+' client'+(eligible>1?'s ont':' a')+' déjà atteint ce nombre de visites.':'')+'</small></label>'+
-        '</div></div><div class="form-actions"><p class="lp-message" data-form-message role="alert"></p><button class="lp-primary" type="submit">Enregistrer</button></div></form></section>'+
-      '<section class="panel rv-replies"><div class="panel-head"><div><h2>Répondre à un avis</h2><p>Choisissez un modèle, adaptez-le, puis collez-le dans votre fiche Google.</p></div></div>'+
-        '<div class="rv-chips" role="group" aria-label="Type d’avis">'+replies.map(function(x){return'<button type="button" data-reply="'+x[1]+'" aria-pressed="'+(x[1]===0)+'">'+x[0]+'</button>'}).join('')+'</div>'+
-        '<label class="lp-field"><span class="sbx-sr">Votre réponse</span><textarea rows="4" data-reply-text>'+esc(templates[0][1])+'</textarea></label><div class="form-actions"><button class="lp-primary" type="button" data-copy-reply>Copier la réponse</button></div></section>';
-
+    content.innerHTML=head('','Avis Google','Gérez la connexion à votre fiche Google.')+
+      '<div data-google-connect></div>'+figures;
     window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView});
-    var qrBox=content.querySelector('[data-review-qr]');
-    if(qrBox&&configured&&window.QRCode){
-      qrBox.innerHTML='';
-      new window.QRCode(qrBox,{text:url,width:148,height:148,colorDark:'#171717',colorLight:'#FFFFFF',correctLevel:window.QRCode.CorrectLevel.M});
-    }
-    var copyUrl=content.querySelector('[data-copy-review-url]');
-    if(copyUrl)copyUrl.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(url);toast('Lien avis Google copié ✓')};
-    var dlQr=content.querySelector('[data-dl-review-qr]');
-    if(dlQr)dlQr.onclick=function(){
-      var c=qrBox&&qrBox.querySelector('canvas'),img=qrBox&&qrBox.querySelector('img');
-      var src=c?c.toDataURL('image/png'):(img?img.src:'');
-      if(!src)return;
-      var link=document.createElement('a');link.href=src;link.download='qr-avis-google.png';link.click();
-    };
-    var replyText=content.querySelector('[data-reply-text]'),replyCopy=content.querySelector('[data-copy-reply]');
-    content.querySelectorAll('[data-reply]').forEach(function(b){b.onclick=function(){
-      content.querySelectorAll('[data-reply]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
-      replyText.value=templates[Number(b.dataset.reply)][1];
-    }});
-    replyCopy.onclick=async function(){
-      try{await navigator.clipboard.writeText(replyText.value);toast('Réponse copiée')}catch(x){replyText.focus();replyText.select();toast('Texte sélectionné : copiez-le')}
-    };
-    var askBtn=content.querySelector('[data-ask-stamup-review]'),askMsg=content.querySelector('[data-ask-review-msg]');
-    if(askBtn){
-      askBtn.onclick=async function(){
-        askBtn.disabled=true;askBtn.textContent='Envoi…';askMsg.textContent='';
-        var r=await db.rpc('client_request_google_review_setup');
-        if(r.error){
-          askBtn.disabled=false;askBtn.textContent='Demander à Stamup de le faire';
-          askMsg.style.color='#c53939';askMsg.textContent='Erreur : '+r.error.message;
-          return;
-        }
-        askBtn.textContent='Demande envoyée ✓';
-        askMsg.style.color='#15803D';
-        var revTitle='Avis Google · Configuration du lien';
-        var hasRevReq=(state.creditRequests||[]).some(function(x){return x.title===revTitle&&['pending','in_progress','in_review'].indexOf(x.status)>=0});
-        if(!hasRevReq){
-          var shopLabel=state.profile&&state.profile.business_name?' ('+state.profile.business_name+')':'';
-          await saveCreditFollowup({title:revTitle,category:'seo_update',description:'Demande envoyée depuis Avis Google : merci de retrouver et configurer notre lien Google Business Profile.'+shopLabel});
-        }
-        askMsg.innerHTML=(r.data&&r.data.already_requested?'Votre demande est déjà en cours de traitement par l’équipe Stamup ✓':'Demande envoyée à Stamup ✓ Nous allons configurer votre lien d’avis Google pour vous.')+' <a class="small-btn" href="#credits" style="margin-left:6px">Suivre la demande</a>';
-        toast('Enregistré dans Crédits pour le suivi ✓');
-      };
-    }
-    var f=content.querySelector('[data-review-form]');f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('[type=submit]'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_google_review_enabled:d.has('enabled'),p_google_review_url:d.get('url'),p_review_after_visits:Number(d.get('threshold'))}));if(r.error){m.textContent=r.error.message==='invalid_google_review_url'?'Utilisez le lien Google fourni dans votre fiche d’établissement.':'Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer');return}await load();toast('Paramètres Avis Google enregistrés')};
   }
   // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}

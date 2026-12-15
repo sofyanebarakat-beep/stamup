@@ -73,7 +73,7 @@ test('super admin exposes Client features, Content Calendar, and SEO/Social repo
 
 test('reviews, ads, team and support chat are wired in the client and super admin', async () => {
   const clientJs = await file('loyalty/assets/client.js');
-  for (const token of ['data-review-qr', 'data-copy-reply', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
+  for (const token of ['data-google-connect', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
   }
   const wsJs = await file('loyalty/assets/admin-workspace.js');
