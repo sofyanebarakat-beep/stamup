@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Builds docs/terms/index.html: the terms of service of Stamup (merchants, loyalty card customers, mobile app).
+"""Builds docs/terms/index.html (EN) and docs/conditions/index.html (FR): the terms of service of Stamup (merchants, loyalty
+card customers, mobile app). Both texts say the same thing: change them together.
 
-English only. Layout, footer and company details come from scripts/build-legal.py. Edit the texts below, then run:
+Layout, footer and company details come from scripts/build-legal.py. Edit the texts below, then run:
 npm run legal
 """
-import importlib.util, os, re
+import importlib.util, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location("build_legal", os.path.join(ROOT, "scripts", "build-legal.py"))
@@ -12,7 +13,6 @@ legal = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(legal)
 EMAIL, COMPANY, COMPANY_NO = legal.EMAIL, legal.COMPANY, legal.COMPANY_NO
 MAIL = f'<a href="mailto:{EMAIL}">{EMAIL}</a>'
-URL = "/terms/"
 
 TERMS = {
     "title": "Terms of Service | Stamup",
@@ -58,11 +58,54 @@ TERMS = {
 }
 
 
+TERMS_FR = {
+    "title": "Conditions d’utilisation | Stamup",
+    "h1": "Conditions d’utilisation",
+    "dek": "Les règles d’utilisation de Stamup, pour les commerces qui proposent une carte de fidélité et pour les clients qui en ont une.",
+    "description": "Conditions d’utilisation de Stamup, la carte de fidélité digitale gratuite : comptes, prix, récompenses, usages autorisés, fermeture du compte et responsabilité.",
+    "crumb": "Conditions",
+    "sections": [
+        ("objet", "À propos de ces conditions", f"""<p>Stamup est un service de carte de fidélité digitale exploité par <b>{COMPANY}</b>, société immatriculée en Angleterre et au pays de Galles sous le numéro <b>{COMPANY_NO}</b> (« Stamup », « nous »). Tous les détails figurent dans nos <a href="/mentions-legales/">mentions légales</a>.</p>
+<p>Ces conditions s’appliquent au site stamup.app, au tableau de bord des commerçants, à l’application Stamup pour Android et iOS et aux cartes de fidélité ouvertes par QR code. En créant un compte ou une carte, vous les acceptez. Si vous n’êtes pas d’accord, n’utilisez pas le service.</p>
+<p>Dans ces conditions, un <b>commerçant</b> est un commerce qui propose une carte Stamup, et un <b>client</b> est une personne qui en possède une.</p>"""),
+        ("service", "Ce que Stamup propose", """<p>Les commerçants disposent d’une carte digitale à leurs couleurs, d’un QR code, d’affiches à imprimer et d’un tableau de bord pour suivre les clients, les visites et les récompenses. Les clients scannent le QR code et ouvrent leur carte dans le navigateur, sans application à télécharger.</p>
+<p>Nous préparons et ouvrons l’accès de chaque commerçant. Nous pouvons refuser une demande, par exemple si les informations sont fausses ou si l’activité est illégale.</p>"""),
+        ("prix", "Prix", """<p>L’offre gratuite coûte <b>0 €</b> : sans abonnement, sans engagement et sans carte bancaire. Les commerçants paient seulement l’impression de leurs affiches. La carte est aussi gratuite pour les clients.</p>
+<p>Si nous proposons un jour des options payantes, vous ne paierez que si vous les choisissez expressément. L’offre actuelle figure sur la <a href="/tarifs/">page des tarifs</a>.</p>"""),
+        ("compte", "Compte commerçant", f"""<p>Pour ouvrir un compte, vous devez être autorisé à agir pour le commerce. Vous vous engagez à :</p>
+<ul><li>donner des informations exactes et les tenir à jour ;</li><li>garder secrets votre mot de passe et vos liens de connexion ;</li><li>nous prévenir rapidement à {MAIL} si vous pensez qu’une autre personne utilise votre compte.</li></ul>
+<p>Vous êtes responsable de ce qui est fait depuis votre compte, y compris par votre équipe.</p>"""),
+        ("programme", "Commerçants : votre programme de fidélité", """<p>Vous choisissez la récompense, le nombre de visites et les conditions. Vous vous engagez donc à :</p>
+<ul><li>décrire clairement votre offre et remettre les récompenses gagnées par vos clients ;</li><li>traiter équitablement les visites et récompenses acquises si vous modifiez ou arrêtez votre programme, et prévenir vos clients avant ;</li><li>respecter les lois applicables à votre activité, notamment sur les promotions, les droits des consommateurs et les données personnelles ;</li><li>utiliser les données des clients uniquement pour gérer votre programme de fidélité et, lorsque la loi le permet, envoyer vos offres ;</li><li>envoyer des messages utiles et conformes à la loi, et respecter les clients qui coupent les notifications ;</li><li>ne jamais offrir de récompense en échange d’un avis Google, ni demander uniquement des avis positifs.</li></ul>"""),
+        ("clients", "Clients : votre carte de fidélité", """<p>Votre carte est personnelle. Donnez des informations exactes et ne cumulez que les visites que vous avez vraiment faites. Certains commerces vérifient que vous êtes sur place avant de compter une visite.</p>
+<p><b>Les récompenses sont offertes par le commerce, pas par Stamup.</b> Le commerce fixe les conditions, remet la récompense et répond aux questions sur ses produits et services. Les visites et les récompenses n’ont pas de valeur monétaire et ne peuvent être ni vendues ni cédées, sauf si le commerce indique le contraire.</p>
+<p>Vous pouvez arrêter à tout moment et supprimer votre carte depuis la carte elle-même. Ses visites et récompenses sont alors perdues définitivement.</p>"""),
+        ("usages", "Usages autorisés", """<p>Il est interdit de :</p>
+<ul><li>créer de fausses cartes ou visites, ou contourner les contrôles anti-fraude ;</li><li>utiliser Stamup pour des contenus illégaux, trompeurs ou offensants, ou pour du spam ;</li><li>accéder au compte ou aux données d’une autre personne, ou essayer de le faire ;</li><li>perturber ou surcharger le service, ou en extraire les données en masse ;</li><li>copier ou revendre le service sans notre autorisation écrite.</li></ul>"""),
+        ("contenus", "Contenus et propriété intellectuelle", """<p>La marque, le site, l’application et le code de Stamup nous appartiennent ou appartiennent à nos concédants. Vous pouvez les utiliser uniquement pour vous servir du service.</p>
+<p>Les commerçants conservent tous les droits sur leur logo, leurs textes et leurs images. Vous nous autorisez à les héberger, les adapter et les afficher pour faire fonctionner votre carte, vos affiches et votre tableau de bord, tant que vous utilisez le service. Vous confirmez avoir le droit de les utiliser.</p>"""),
+        ("donnees", "Données personnelles", """<p>Notre <a href="/confidentialite/">politique de confidentialité</a> explique quelles données nous utilisons, pourquoi, combien de temps nous les gardons et comment exercer vos droits. Les commerçants sont responsables de leur propre utilisation des données de leurs clients.</p>"""),
+        ("application", "Application mobile et autres services", """<p>L’application pour les commerçants est disponible sur Android et iOS. Les règles de la boutique où vous la téléchargez s’appliquent aussi. Apple et Google ne sont pas responsables de l’application ni de son assistance.</p>
+<p>Certaines fonctions dépendent d’autres prestataires, comme Google Wallet ou les notifications de votre téléphone. Leurs propres conditions s’appliquent et nous ne maîtrisons pas leur disponibilité.</p>"""),
+        ("disponibilite", "Disponibilité et évolution du service", """<p>Nous faisons le nécessaire pour que Stamup reste disponible et sûr, mais nous ne pouvons pas promettre qu’il ne sera jamais interrompu ni exempt d’erreurs. Nous pouvons effectuer des opérations de maintenance et ajouter, modifier ou retirer des fonctions.</p>
+<p>Si nous prévoyons de fermer le service ou de retirer une fonction essentielle, nous préviendrons les commerçants par e-mail dans un délai raisonnable, sauf si la loi ou un problème de sécurité nous oblige à agir plus vite.</p>"""),
+        ("fermeture", "Fermeture du compte", f"""<p>Il n’y a pas d’engagement. Les commerçants peuvent fermer leur compte à tout moment en écrivant à {MAIL}. Avant la fermeture, prévenez vos clients et remettez les récompenses qu’ils ont gagnées.</p>
+<p>Nous pouvons suspendre ou fermer un compte ou une carte qui enfreint gravement ou de façon répétée ces conditions, met en danger le service ou d’autres personnes, ou sert à frauder. Sauf urgence, nous vous contacterons d’abord pour que vous puissiez vous expliquer ou corriger le problème.</p>"""),
+        ("responsabilite", "Responsabilité", """<p>Rien dans ces conditions ne limite une responsabilité que la loi interdit de limiter, notamment en cas de fraude, ou de décès ou de dommage corporel causé par une négligence. Les consommateurs conservent tous les droits que la loi leur accorde.</p>
+<p>Sous cette réserve :</p>
+<ul><li>nous ne sommes pas responsables des produits, services, offres ou récompenses d’un commerçant ;</li><li>nous ne sommes pas responsables des événements échappant raisonnablement à notre contrôle, comme une panne de réseau ;</li><li>envers les commerçants, nous ne répondons pas des pertes indirectes ni des pertes de bénéfices, de chiffre d’affaires ou de clientèle.</li></ul>"""),
+        ("modifications", "Modification de ces conditions", """<p>Nous pouvons mettre à jour ces conditions quand le service ou la loi évolue. La date en haut de la page indique la dernière version. Si un changement est important, nous préviendrons les commerçants par e-mail avant son application. Si vous ne l’acceptez pas, vous pouvez cesser d’utiliser le service et fermer votre compte ou supprimer votre carte.</p>"""),
+        ("droit", "Droit applicable et litiges", f"""<p>En cas de problème, écrivez-nous d’abord à {MAIL} : nous essaierons de le résoudre avec vous.</p>
+<p>Ces conditions sont régies par le droit de l’Angleterre et du pays de Galles, dont les tribunaux sont compétents. Si vous êtes un consommateur, vous conservez la protection des lois impératives du pays où vous vivez et vous pouvez agir devant ses tribunaux.</p>"""),
+        ("contact", "Nous contacter", f"""<p>Pour toute question sur ces conditions : {MAIL}.</p>"""),
+    ],
+}
+
+
 def main():
-    legal.URLS["en"]["terms"] = legal.URLS["fr"]["terms"] = URL
-    html = legal.legal_page("en", TERMS, "terms")
-    html = re.sub(r'<link rel="alternate" hreflang="[^"]*" href="[^"]*">', "", html)  # one language only
-    legal.blog.write(os.path.join(legal.DOCS, "terms", "index.html"), html)
+    legal.URLS["en"]["terms"], legal.URLS["fr"]["terms"] = "/terms/", "/conditions/"
+    for lang, doc in (("en", TERMS), ("fr", TERMS_FR)):
+        legal.blog.write(os.path.join(legal.DOCS, legal.URLS[lang]["terms"].strip("/"), "index.html"), legal.legal_page(lang, doc, "terms"))
 
 
 if __name__ == "__main__":

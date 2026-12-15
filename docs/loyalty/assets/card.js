@@ -12,7 +12,7 @@
   var t=english?{
     page:'My digital loyalty card',kicker:'DIGITAL CARD',card:'My loyalty card',reward:'Your visits earn rewards.',terms:'Show your card on your next visit.',
     create:'Create my card',free:'Free to join, with no app to download.',first:'Full name',namePh:'e.g. Emma Martin',phoneInvalid:'Please check your phone number.',country:'Country',email:'Email',phone:'Phone',optional:'optional',
-    consent:'I accept the <a href="/en/politique-de-confidentialite/#carte-fidelite" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',
+    consent:'I accept the <a href="/terms/#customers" target="_blank" rel="noopener">terms</a>, the <a href="/en/privacy/#loyalty-card" target="_blank" rel="noopener">privacy policy</a> and the management of my loyalty card.',
     submit:'Create my card for free',have:'Already have a card?',haveLink:'Find it',creating:'Creating…',retry:'Try again',hello:'Hello',welcome:'Welcome',
     bonusPill:function(n){return '<strong>'+n+' free '+(n===1?'stamp':'stamps')+'</strong> when you sign up'},
     bonusGift:function(n){return '<strong>Welcome gift:</strong> '+n+' free '+(n===1?'stamp is':'stamps are')+' already on your card.'},
@@ -46,7 +46,7 @@
   }:{
     page:'Ma carte de fidélité digitale',kicker:'CARTE DIGITALE',card:'Ma fidélité',reward:'Vos visites vous récompensent.',terms:'Présentez votre carte lors de votre prochaine visite.',
     create:'Créer ma carte',free:'Inscription gratuite, sans application à télécharger.',first:'Nom complet',namePh:'Ex. : Emma Martin',phoneInvalid:'Vérifiez votre numéro de téléphone.',country:'Pays',email:'E-mail',phone:'Téléphone',optional:'facultatif',
-    consent:'J’accepte la <a href="/politique-de-confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',
+    consent:'J’accepte les <a href="/conditions/#clients" target="_blank" rel="noopener">conditions</a>, la <a href="/confidentialite/#carte-fidelite" target="_blank" rel="noopener">politique de confidentialité</a> et la gestion de ma carte de fidélité.',
     submit:'Créer ma carte gratuitement',have:'Vous avez déjà une carte ?',haveLink:'La retrouver',creating:'Création…',retry:'Réessayer',hello:'Bonjour',welcome:'Bienvenue',
     bonusPill:function(n){return '<strong>'+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s':'')+'</strong> à l’inscription'},
     bonusGift:function(n){return '<strong>Cadeau de bienvenue :</strong> '+n+' tampon'+(n>1?'s':'')+' offert'+(n>1?'s sont':' est')+' déjà sur votre carte.'},

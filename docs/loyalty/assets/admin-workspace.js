@@ -449,13 +449,13 @@ window.StamupAdminWorkspace = (function () {
         '</div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer Social Media</button></div><p class="lp-message" data-social-msg></p></form></section>' +
       '</div>' +
       '<div class="ws-two" style="margin-top:16px">' +
-        '<section class="panel"><div class="panel-head"><div><h2>Avis Google · Réputation</h2><p>Note moyenne, total avis, croissance mensuelle et lien Google Business Profile.</p></div></div>' +
+        '<section class="panel"><div class="panel-head"><div><h2>Avis Google · Réputation</h2><p>Recopiez les chiffres de la fiche Google du client. Laissez-les vides pour enregistrer seulement le lien.</p></div></div>' +
         '<form data-reviews-form><div class="form-grid">' +
           '<label class="lp-field wide"><span>Lien d’avis Google (Google Business Profile)</span><input type="url" name="google_review_url" placeholder="https://g.page/r/…/review" value="' + e(curShop.google_review_url || '') + '"></label>' +
-          '<label class="lp-field"><span>Note Google (sur 5)</span><input type="number" step="0.1" min="0" max="5" name="rating" value="' + e(rev.rating || 4.8) + '"></label>' +
-          '<label class="lp-field"><span>Total avis Google</span><input type="number" min="0" name="total_reviews" value="' + e(rev.total_reviews || 0) + '"></label>' +
-          '<label class="lp-field"><span>Nouveaux avis ce mois</span><input type="number" min="0" name="new_reviews_month" value="' + e(rev.new_reviews_month || 0) + '"></label>' +
-          '<label class="lp-field"><span>Taux de réponse (%)</span><input type="number" min="0" max="100" name="response_rate" value="' + e(rev.response_rate || 95) + '"></label>' +
+          '<label class="lp-field"><span>Note Google (sur 5)</span><input type="number" step="0.1" min="0" max="5" name="rating" value="' + e(rev.rating == null ? '' : rev.rating) + '"></label>' +
+          '<label class="lp-field"><span>Total avis Google</span><input type="number" min="0" name="total_reviews" value="' + e(rev.total_reviews == null ? '' : rev.total_reviews) + '"></label>' +
+          '<label class="lp-field"><span>Nouveaux avis ce mois</span><input type="number" min="0" name="new_reviews_month" value="' + e(rev.new_reviews_month == null ? '' : rev.new_reviews_month) + '"></label>' +
+          '<label class="lp-field"><span>Taux de réponse (%)</span><input type="number" min="0" max="100" name="response_rate" value="' + e(rev.response_rate == null ? '' : rev.response_rate) + '"></label>' +
           '<label class="lp-field wide"><span>Note / synthèse</span><input name="notes" placeholder="Ex. +14 avis 5★ grâce au QR code comptoir" value="' + e(rev.notes || '') + '"></label>' +
         '</div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer Avis Google</button></div><p class="lp-message" data-rev-msg></p></form></section>' +
 
@@ -631,9 +631,12 @@ window.StamupAdminWorkspace = (function () {
       ev.preventDefault();
       var f = ev.currentTarget, fd = new FormData(f), msg = f.querySelector('[data-rev-msg]');
       var sess = (await db.auth.getSession()).data.session;
+      var figures = ['rating', 'total_reviews', 'new_reviews_month', 'response_rate'], filled = figures.filter(function (k) { return String(fd.get(k) || '').trim() !== ''; });
+      if (filled.length && filled.length < figures.length) { msg.style.color = '#c53939'; msg.textContent = 'Remplissez les 4 chiffres, ou laissez-les tous vides.'; return; }
       var urlVal = String(fd.get('google_review_url') || '').trim();
       var rUrl = await db.rpc('admin_set_google_review_url', { p_client_id: repState.client, p_url: urlVal });
       if (rUrl.error) { msg.style.color = '#c53939'; msg.textContent = 'Erreur lien : ' + rUrl.error.message; return; }
+      if (!filled.length) { msg.style.color = '#15803D'; msg.textContent = 'Lien enregistré ✓ Aucun chiffre ajouté.'; await ctx.reload(); return; }
       var r = await db.from('client_google_reviews_metrics').upsert({
         client_id: repState.client,
         report_month: repState.month,

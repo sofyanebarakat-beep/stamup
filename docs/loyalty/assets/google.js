@@ -40,7 +40,7 @@ window.StamupGoogle=(function(){
   }
 
   // ---------- Client Dashboard ----------
-  var last=null,lastAt=0;
+  var last=null,lastAt=0,shared=null; // shared: the shop lets Stamup see its Google reviews; null while unknown
   // Result brought back by the return page: #reviews?google=connected. Read once.
   function returned(){
     var m=/^#reviews\?google=([a-z0-9_]{1,60})$/.exec(location.hash);if(!m)return null;
@@ -68,9 +68,15 @@ window.StamupGoogle=(function(){
         (notice?'<div class="notice'+(notice.error?' error':'')+'" role="'+(notice.error?'alert':'status')+'">'+esc(notice.text)+'</div>':'')+
         (account?facts(state):'')+(s==='not_connected'?'<ol class="google-steps"><li><b>Connectez</b> le compte Google de votre fiche</li><li><b>Choisissez</b> votre établissement</li><li><b>Suivez</b> l’état de la connexion ici</li></ol>':'')+
         (s==='connected'&&state.last_error_code&&!problem?'<p class="ws-muted">Google ne répond pas correctement en ce moment. L’équipe Stamup est informée, vous n’avez rien à faire.</p>':'')+
+        (s==='connected'&&shared!=null?'<label class="switch-field google-share"><input type="checkbox" data-google-share'+(shared?' checked':'')+(o.adminView?' disabled':'')+'><span></span><b>Partager mes avis et statistiques Google avec Stamup</b><small>Quand ils s’afficheront ici, notre équipe pourra les voir pour vous conseiller. Vous pouvez changer d’avis à tout moment.</small></label>':'')+
         (view[3]?'<div class="google-actions">'+view[3]+'</div>':'')+
         (blocked&&s!=='loading'&&s!=='error'?'<p class="ws-muted">'+blocked+'</p>':'')+'<p class="lp-message" role="alert" data-google-message></p></section>';
       box.querySelectorAll('[data-google]').forEach(function(b){b.onclick=function(){({connect:connect,disconnect:disconnect,retry:refresh,sync:sync,choose:choose})[b.dataset.google](b)}});
+      var share=box.querySelector('[data-google-share]');if(share)share.onchange=async function(){
+        share.disabled=true;var r=await o.db.rpc('save_my_google_sharing',{p_share:share.checked});
+        if(r.error){share.checked=shared;box.querySelector('[data-google-message]').textContent='Votre choix n’a pas été enregistré. Réessayez.'}else shared=share.checked;
+        share.disabled=false;
+      };
     }
     // The business followed by Stamup: chosen alone when there is only one, otherwise by the shop.
     function facts(state){
@@ -122,6 +128,7 @@ window.StamupGoogle=(function(){
     async function refresh(){
       if(!last)draw({status:'loading'});
       try{last=await call(o.db,'connection-status');lastAt=Date.now()}catch(x){last=x.code==='configuration_required'?{status:x.code}:null;if(box.isConnected)draw(last||{status:'error'});return}
+      if(last.status==='connected'){var c=await o.db.from('client_google_connections').select('share_with_stamup').eq('client_id',o.clientId).maybeSingle();shared=c.error||!c.data?null:c.data.share_with_stamup}
       if(box.isConnected)draw(last);
       // Just connected: read the businesses once, without waiting for the hourly job.
       if(last.status==='connected'&&!last.synced_at&&!last.sync_error&&!o.adminView&&box.isConnected)sync();

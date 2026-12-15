@@ -19,6 +19,8 @@
       var signedIn=r.error&&!adminView&&(await db.auth.getSession()).data.session;
       if(r.error&&!signedIn){content.classList.remove('dashboard-loading');content.removeAttribute('aria-busy');content.innerHTML='<div class="notice error">'+(adminView?'Ce lien a expiré ou a déjà été utilisé. Cliquez à nouveau sur « Ouvrir l’espace » dans l’administration.':'Ce lien a expiré ou a déjà été utilisé. <a href="/loyalty/?lang=fr">Recevez un nouveau lien par e-mail</a> ou écrivez à <a href="mailto:contact@sbmarketing.fr">contact@sbmarketing.fr</a>.')+'</div>';return}
     }
+    // Before reading anything: the database then hides the Google reviews from Stamup unless the shop agreed to share them.
+    if(adminView&&(await db.auth.getSession()).data.session){var marked=await db.rpc('mark_admin_view');if(marked.error){content.classList.remove('dashboard-loading');content.removeAttribute('aria-busy');content.innerHTML='<div class="notice error">L’espace de ce client n’a pas pu être ouvert. Fermez cet onglet, puis cliquez à nouveau sur « Ouvrir l’espace ».</div>';return}}
     await load();
     if(state.session)window.LoyaltyLive.watch(db,function(){return load(true)});
   }
@@ -133,6 +135,7 @@
       a.hidden=!ok;
       if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
     });
+    var reviewLock=document.querySelector('[data-reviews-lock]');if(reviewLock)reviewLock.toggleAttribute('hidden',state.features.google_reviews===true);
     var serviceNav=document.querySelector('[data-client-services]');if(serviceNav)serviceNav.hidden=!anyFeature;
   }
   function syncCreditsBadge(){
@@ -576,7 +579,20 @@
     bindAskStamup(content);
     var f=content.querySelector('[data-protection-form]');if(!f)return;f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('button'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_max_scans_per_day:Number(d.get('max_scans')),p_rapid_scan_window_seconds:Number(d.get('rapid_window')),p_location_required:d.has('location_required'),p_geofence_radius:Number(d.get('radius'))}));if(r.error){m.textContent='Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer la protection');return}await load();toast('Protection anti-fraude mise à jour')};
   }
+  var REVIEWS_REQUEST='Activer le module Avis Google'; // title used by client_request_google_module()
+  function reviewsLocked(){
+    var asked=(state.creditRequests||[]).some(function(x){return x.title===REVIEWS_REQUEST&&['pending','in_progress','in_review'].indexOf(x.status)>=0});
+    content.innerHTML=head('','Avis Google','Reliez votre fiche Google à Stamup.')+'<section class="panel locked-page"><h2>'+(asked?'Votre demande est envoyée':'Ce module n’est pas encore activé')+'</h2><p>'+(asked?'L’équipe Stamup l’étudie et vous répond. Vous pouvez la suivre dans <a href="#credits">Crédits</a>.':'Il permet de relier votre fiche Google à votre espace Stamup. La demande est gratuite et ne vous engage à rien.')+'</p>'+
+      (asked?'':'<div class="google-actions"><button class="lp-primary" type="button" data-ask-reviews'+(adminView?' disabled':'')+'>Demander l’activation</button></div>')+(adminView&&!asked?'<p class="ws-muted">Vous consultez l’espace de ce client. Activez le module depuis Client features.</p>':'')+'<p class="lp-message" role="alert"></p></section>';
+    var b=content.querySelector('[data-ask-reviews]');
+    if(b)b.onclick=async function(){
+      buttonBusy(b,true,'Envoi…');var r=await db.rpc('client_request_google_module');
+      if(r.error){buttonBusy(b,false,'Demander l’activation');content.querySelector('.lp-message').textContent='Votre demande n’a pas été envoyée. Réessayez, ou écrivez à contact@sbmarketing.fr.';return}
+      await load();toast('Demande envoyée à Stamup');
+    };
+  }
   function reviews(){
+    if(state.features.google_reviews!==true)return reviewsLocked();
     var latest=state.googleReviews[0]||null,prev=state.googleReviews[1]||null;
     var rating=latest?Number(latest.rating).toFixed(1).replace('.',','):'—';
     var totalRev=latest?Number(latest.total_reviews)||0:0;
@@ -593,7 +609,7 @@
       '</section>':'';
     content.innerHTML=head('','Avis Google','Gérez la connexion à votre fiche Google.')+
       '<div data-google-connect></div>'+figures;
-    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView});
+    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView,clientId:state.session.user.id});
   }
   // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}
@@ -658,7 +674,7 @@
     var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
     var key={analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName];
-    if(routeName==='credits')return true;
+    if(routeName==='credits'||routeName==='reviews')return true; // without the module, Avis Google offers to ask for it
     return !key||state.features[key]===true;
   }
   function defaultRoute(){

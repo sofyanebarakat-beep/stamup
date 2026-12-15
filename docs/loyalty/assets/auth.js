@@ -40,6 +40,7 @@
       locOk: 'Position détectée ✓',
       locDenied: 'Position refusée : saisissez simplement votre ville.',
       regBtn: 'Créer mon espace',
+      regTerms: 'En créant votre espace, vous acceptez les <a href="https://stamup.app/conditions/" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="https://stamup.app/confidentialite/" target="_blank" rel="noopener">politique de confidentialité</a>.',
       regBusy: 'Création de votre espace…',
       regOpen: 'Ouverture du tableau de bord…',
       foot: 'Session sécurisée · enregistrée automatiquement sur cet appareil.',
@@ -83,6 +84,7 @@
       locOk: 'Location detected ✓',
       locDenied: 'Location denied — please type your city manually.',
       regBtn: 'Create my workspace',
+      regTerms: 'By creating your workspace, you accept the <a href="https://stamup.app/terms/" target="_blank" rel="noopener">terms of service</a> and the <a href="https://stamup.app/en/privacy/" target="_blank" rel="noopener">privacy policy</a>.',
       regBusy: 'Creating your workspace…',
       regOpen: 'Opening your dashboard…',
       foot: 'Secure session · stays signed in automatically on this device.',
@@ -113,6 +115,7 @@
       var k = el.dataset.i18n;
       if (dict[k]) el.textContent = dict[k];
     });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) { el.innerHTML = I18N[curLang][el.getAttribute('data-i18n-html')]; }); // fixed texts of this file only
     document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
       var k = el.dataset.i18nPh;
       if (dict[k]) el.placeholder = dict[k];

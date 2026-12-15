@@ -187,3 +187,18 @@ test('mobile app: every script and style of the dashboard is in its bundle list'
   const build = await readFile(new URL('../mobile/stamup-merchant/scripts/build-web.mjs', import.meta.url), 'utf8');
   for (const [, name] of (await file('loyalty/dashboard/index.html')).matchAll(/\/loyalty\/assets\/([\w-]+\.(?:js|css))/g)) assert.ok(build.includes(`'${name}'`), `${name} missing from build-web.mjs`);
 });
+
+test('terms: both languages, linked from the footers and from every sign-up form', async () => {
+  const [fr, en] = await Promise.all(['conditions/index.html', 'terms/index.html'].map(file));
+  assert.equal((fr.match(/<h2 id="(?!toc)/g) || []).length, (en.match(/<h2 id="(?!toc)/g) || []).length, 'same sections');
+  for (const page of [fr, en]) assert.ok(page.includes('hreflang="fr" href="https://stamup.app/conditions/"') && page.includes('hreflang="en" href="https://stamup.app/terms/"'));
+  for (const page of ['index.html', 'tarifs/index.html']) assert.match(await file(page), /href="\/conditions\/"/, page);
+  for (const page of ['en/digital-loyalty-card/index.html', 'es/tarjeta-fidelizacion-digital/index.html']) assert.match(await file(page), /href="\/terms\/"/, page);
+  for (const page of ['loyalty/assets/auth.js', 'loyalty/assets/card.js']) { const js = await file(page); assert.match(js, /\/conditions\//); assert.match(js, /\/terms\//); assert.doesNotMatch(js, /politique-de-confidentialite/); }
+});
+
+test('Google figures: the report form never proposes a number, and the opened shop space is marked before any reading', async () => {
+  const [workspace, client] = await Promise.all(['loyalty/assets/admin-workspace.js', 'loyalty/assets/client.js'].map(file));
+  assert.doesNotMatch(workspace, /rev\.\w+ \|\| [\d.]+/);
+  assert.ok(client.indexOf("rpc('mark_admin_view')") > 0 && client.indexOf("rpc('mark_admin_view')") < client.indexOf('async function load('));
+});

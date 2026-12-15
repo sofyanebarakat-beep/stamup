@@ -95,6 +95,15 @@
   <url>
     <loc>https://stamup.app/terms/</loc>
     <lastmod>2026-12-15</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://stamup.app/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://stamup.app/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/conditions/"/>
+  </url>
+  <url>
+    <loc>https://stamup.app/conditions/</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://stamup.app/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://stamup.app/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/conditions/"/>
   </url>
   <url>
     <loc>https://stamup.app/blog/</loc>

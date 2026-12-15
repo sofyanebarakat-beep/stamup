@@ -330,7 +330,7 @@ a.cr-task-file:hover{background:#F2EFE6}
 .google-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
 .google-facts>div{padding:12px 16px;min-width:0}.google-facts>div+div{border-left:1px solid var(--border)}
 .google-facts dt{color:var(--text-2);font-size:12px}.google-facts dd{margin:2px 0 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}.google-facts small{display:block;color:var(--text-2);font-size:12px;font-weight:400}
-.google-choice{margin:16px 0 0}.google-choice label{display:block;margin-bottom:6px;font-weight:600;font-size:13px}.google-choice>div{display:flex;flex-wrap:wrap;gap:8px}
+.google-share{margin-top:16px}.google-choice{margin:16px 0 0}.google-choice label{display:block;margin-bottom:6px;font-weight:600;font-size:13px}.google-choice>div{display:flex;flex-wrap:wrap;gap:8px}
 .google-choice select{flex:0 1 420px;min-width:0;max-width:100%;min-height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);font:inherit}
 .rv-stats{margin-top:var(--s4)}.rv-out{color:var(--text-2);font-size:18px;font-weight:500}
 @media(max-width:640px){.google-steps,.google-facts{grid-template-columns:minmax(0,1fr)}.google-steps{gap:8px}.google-facts>div+div{border-left:0;border-top:1px solid var(--border)}}
