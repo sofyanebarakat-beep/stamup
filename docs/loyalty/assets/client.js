@@ -1695,14 +1695,23 @@
     var u=state.session&&state.session.user,reset=false;if(!u)return;
     try{reset=sessionStorage.getItem(PW_RESET)==='1'}catch(x){}
     var meta=u.user_metadata||{},first=!!meta.must_change_password;if(!first&&!reset)return;
-    var needsBiz=first&&ownsShop()&&!meta.business_type&&!state.program;
+    var needsBiz=first&&ownsShop()&&!meta.onboarding_v2;
     var noPassword=linkLogin()&&!reset;if(noPassword&&!needsBiz)return; // only the activity is still needed, to create the card
     var wrap=document.createElement('div');wrap.id='ws-pw-modal';
-    var bizBlock=needsBiz?'<div class="lp-field" style="margin-bottom:14px"><span>Votre activité (recherchez ou écrivez librement) *</span><input name="business_type" required maxlength="100" autocomplete="off" placeholder="Ex. Café, Boulangerie, Coiffeur, Bakery, Barber…"><div class="ws-biz-chips" data-biz-chips></div><small class="ws-muted" data-biz-preview style="margin-top:4px;display:block">Votre carte fidélité sera pré-configurée automatiquement selon votre activité.</small></div>':'';
-    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:500px"><h2>'+(first?'Bienvenue sur Stamup':'Nouveau mot de passe')+'</h2><p class="ws-muted">'+(noPassword?'Sélectionnez votre activité : votre carte de fidélité sera créée automatiquement.':needsBiz?'Sélectionnez votre activité puis créez votre mot de passe une seule fois : votre session restera enregistrée automatiquement.':first?'Définissez votre mot de passe une seule fois : votre session restera enregistrée automatiquement sur cet appareil.':'Choisissez le mot de passe que vous utiliserez pour vous connecter.')+'</p><form data-pw-form>'+bizBlock+(noPassword?'':'<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label>')+'<button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
+    var steps=needsBiz?(noPassword?2:3):1,step=1,activityMode=meta.activity_mode||'',bizType=meta.business_type||'';
+    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal ws-onboarding" role="dialog" aria-modal="true" aria-labelledby="ws-onboarding-title"><div class="ws-onboarding-progress" data-progress></div><p class="ws-onboarding-step" data-step-label></p><h2 id="ws-onboarding-title" data-onboarding-title></h2><p class="ws-muted" data-onboarding-copy></p><form data-pw-form><div data-onboarding-body></div><button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
     document.body.appendChild(wrap);
-    var f=wrap.querySelector('[data-pw-form]'),m=f.querySelector('.lp-message');
-    if(needsBiz){
+    var f=wrap.querySelector('[data-pw-form]'),m=f.querySelector('.lp-message'),body=wrap.querySelector('[data-onboarding-body]'),title=wrap.querySelector('[data-onboarding-title]'),copy=wrap.querySelector('[data-onboarding-copy]');
+    function activityCards(){
+      var choices=[
+        ['physical','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v10h14V10M4 10l2-6h12l2 6M9 20v-6h6v6"/></svg>','Commerce physique','Magasin, restaurant, salon...'],
+        ['independent','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7a4 4 0 1 0 0-8M2 21v-2a7 7 0 0 1 14 0v2M17 8l2 2 4-4"/></svg>','Professionnel indépendant','Freelance, artisan, prestations à domicile...'],
+        ['online','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4M8 9l3 3 5-5"/></svg>','Activité en ligne','Services à distance, e-commerce...']
+      ];
+      return'<div class="ws-activity-cards">'+choices.map(function(x){return'<button type="button" class="ws-activity-card'+(activityMode===x[0]?' is-selected':'')+'" data-activity="'+x[0]+'">'+x[1]+'<span><strong>'+x[2]+'</strong><small>'+x[3]+'</small></span><i aria-hidden="true">✓</i></button>'}).join('')+'</div>';
+    }
+    function categoryField(){return'<label class="lp-field"><span>Quelle est votre activité ? *</span><input name="business_type" required maxlength="100" autocomplete="off" value="'+esc(bizType)+'" placeholder="Ex. Boucherie, Restaurant, Coiffeur…"><div class="ws-biz-chips" data-biz-chips></div><small class="ws-muted" data-biz-preview>Votre carte fidélité sera pré-configurée automatiquement selon votre activité.</small></label>'}
+    function bindCategory(){
       var bizIn=f.elements.business_type,chipsBox=wrap.querySelector('[data-biz-chips]'),prevBox=wrap.querySelector('[data-biz-preview]');
       function renderBizChips(){
         var q=norm(bizIn.value).trim();
@@ -1720,20 +1729,30 @@
       bizIn.addEventListener('input',renderBizChips);
       renderBizChips();
     }
+    function renderStep(){
+      m.textContent='';wrap.querySelector('[data-step-label]').textContent=steps>1?'Étape '+step+' sur '+steps:'';
+      wrap.querySelector('[data-progress]').innerHTML=Array.from({length:steps},function(_,i){return'<i class="'+(i<step?'is-active':'')+'"></i>'}).join('');
+      if(needsBiz&&step===1){title.textContent='Quel est votre type d’activité ?';copy.textContent='Choisissez l’option qui correspond le mieux à votre façon de travailler.';body.innerHTML=activityCards();body.querySelectorAll('[data-activity]').forEach(function(b){b.onclick=function(){activityMode=b.dataset.activity;body.querySelectorAll('[data-activity]').forEach(function(x){x.classList.toggle('is-selected',x===b)})}})}
+      else if(needsBiz&&step===2){title.textContent='Précisez votre catégorie';copy.textContent='Cette information permet à Stamup de préparer une carte fidélité adaptée.';body.innerHTML=categoryField();bindCategory();if(f.elements.business_type)f.elements.business_type.focus()}
+      else{title.textContent=first?'Créez votre mot de passe':'Nouveau mot de passe';copy.textContent='Choisissez le mot de passe que vous utiliserez pour vos prochaines connexions.';body.innerHTML='<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label>';f.elements.pw1.focus()}
+    }
+    renderStep();
     f.onsubmit=async function(ev){
-      ev.preventDefault();m.textContent='';var pw1=noPassword?'':f.elements.pw1.value,pw2=noPassword?'':f.elements.pw2.value;
-      var bizType=needsBiz?String(f.elements.business_type.value||'').trim():(meta.business_type||'');
-      if(needsBiz&&bizType.length<2){m.textContent='Indiquez votre activité.';f.elements.business_type.focus();return}
+      ev.preventDefault();m.textContent='';
+      if(needsBiz&&step===1){if(!activityMode){m.textContent='Sélectionnez votre type d’activité.';return}step++;renderStep();return}
+      if(needsBiz&&step===2){bizType=String(f.elements.business_type.value||'').trim();if(bizType.length<2){m.textContent='Indiquez votre activité.';f.elements.business_type.focus();return}if(!noPassword){step++;renderStep();return}}
+      var pw1=noPassword?'':f.elements.pw1.value,pw2=noPassword?'':f.elements.pw2.value;
       if(!noPassword&&pw1.length<8){m.textContent='Utilisez au moins 8 caractères.';return}
       if(pw1!==pw2){m.textContent='Les deux mots de passe ne correspondent pas.';return}
       var btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;btn.textContent='Configuration…';
-      var data=noPassword?{business_type:bizType}:{must_change_password:false,business_type:bizType||undefined},r;
+      var data=noPassword?{business_type:bizType,activity_mode:activityMode,onboarding_v2:true}:{must_change_password:false,business_type:bizType||undefined,activity_mode:activityMode||undefined,onboarding_v2:true},r;
       try{
         r=await db.auth.updateUser(noPassword?{data:data}:{password:pw1,data:data});
         // Second try after a cut: the password is already this one, only the rest is missing.
         if(r.error&&(r.error.code==='same_password'||/different from the old/i.test(r.error.message||'')))r=await db.auth.updateUser({data:data});
       }catch(x){r={error:x}}
       if(r.error){m.textContent=passwordError(r.error);btn.disabled=false;btn.textContent='Enregistrer et continuer';return}
+      if(needsBiz){var profileSave=await db.from('butcher_profiles').update({category:bizType}).eq('id',u.id);if(profileSave.error)console.warn('Catégorie non enregistrée dans le profil',profileSave.error)}
       passwordSaved=true;try{sessionStorage.removeItem(PW_RESET)}catch(x){}
       // The password is saved: a problem with the card must not keep this window open.
       var cardReady=!needsBiz||!!state.program||await createPresetCard(bizType);
