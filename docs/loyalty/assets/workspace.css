@@ -321,7 +321,7 @@ a.cr-task-file:hover{background:#F2EFE6}
 .google-panel{margin:0}.google-panel .notice{margin:0 0 12px}
 .google-panel.is-not_connected{border-left:4px solid var(--brand)}
 .google-panel.is-not_connected h2{font-size:18px;line-height:26px}
-.google-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}td .google-actions{margin-top:0}
+.google-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}td .google-actions{margin-top:0}td .google-actions select{max-width:240px;min-height:32px;padding:0 8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);font:inherit;font-size:13px}
 .google-panel>.ws-muted{margin:12px 0 0;font-size:13px}
 .google-quiet{min-height:32px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--error);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer}.google-quiet:hover{text-decoration:underline}.google-quiet:disabled{opacity:.55;cursor:not-allowed}
 .google-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none;counter-reset:g;font-size:13px;color:var(--text-2)}
@@ -330,7 +330,7 @@ a.cr-task-file:hover{background:#F2EFE6}
 .google-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
 .google-facts>div{padding:12px 16px;min-width:0}.google-facts>div+div{border-left:1px solid var(--border)}
 .google-facts dt{color:var(--text-2);font-size:12px}.google-facts dd{margin:2px 0 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}.google-facts small{display:block;color:var(--text-2);font-size:12px;font-weight:400}
-.google-share{margin-top:16px}.google-choice{margin:16px 0 0}.google-choice label{display:block;margin-bottom:6px;font-weight:600;font-size:13px}.google-choice>div{display:flex;flex-wrap:wrap;gap:8px}
+.google-share{margin-top:16px}.google-info{margin:12px 0 0;font-size:13px;font-weight:600}.google-info:empty{display:none}.google-choice{margin:16px 0 0}.google-choice label{display:block;margin-bottom:6px;font-weight:600;font-size:13px}.google-choice>div{display:flex;flex-wrap:wrap;gap:8px}
 .google-choice select{flex:0 1 420px;min-width:0;max-width:100%;min-height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);font:inherit}
 .rv-stats{margin-top:var(--s4)}.rv-out{color:var(--text-2);font-size:18px;font-weight:500}
 @media(max-width:640px){.google-steps,.google-facts{grid-template-columns:minmax(0,1fr)}.google-steps{gap:8px}.google-facts>div+div{border-left:0;border-top:1px solid var(--border)}}

@@ -26,7 +26,7 @@
   <main role="status"><h1 data-title>Connexion à Google…</h1><p data-text>Ne fermez pas cette page, cela prend quelques secondes.</p></main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/supabase-config.js"></script>
-  <script src="/loyalty/assets/google.js?v=4"></script>
+  <script src="/loyalty/assets/google.js?v=5"></script>
   <script>
     (async function(){
       var answer=googleAnswer,result='google_error';googleAnswer=null;
@@ -35,6 +35,12 @@
         var db=window.supabase.createClient(window.SB_SUPABASE.url,window.SB_SUPABASE.key,{auth:{persistSession:true,detectSessionInUrl:false}});
         result=answer.state?await window.StamupGoogle.finish(db,answer):'invalid_state';
       }catch(x){}
+      var admin=null; // set when the Super Admin started, in this tab
+      try{admin=JSON.parse(sessionStorage.getItem('stamup_google_admin'));sessionStorage.removeItem('stamup_google_admin')}catch(x){}
+      if(result!=='auth_required'&&admin){
+        sessionStorage.setItem('stamup_google_result',JSON.stringify({id:admin.id,name:admin.name,result:result}));
+        return location.replace('/loyalty/admin/#features');
+      }
       if(result!=='auth_required')return location.replace('/loyalty/dashboard/#reviews?google='+result);
       document.querySelector('[data-title]').textContent='Reconnectez-vous à Stamup';
       document.querySelector('[data-text]').textContent=window.StamupGoogle.message(result);

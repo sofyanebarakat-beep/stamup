@@ -202,3 +202,10 @@ test('Google figures: the report form never proposes a number, and the opened sh
   assert.doesNotMatch(workspace, /rev\.\w+ \|\| [\d.]+/);
   assert.ok(client.indexOf("rpc('mark_admin_view')") > 0 && client.indexOf("rpc('mark_admin_view')") < client.indexOf('async function load('));
 });
+
+test('Google connected by Stamup: the Super Admin chooses the business, and the return page goes back to the right dashboard', async () => {
+  const [google, page] = await Promise.all(['loyalty/assets/google.js', 'loyalty/google/callback/index.html'].map(file));
+  assert.match(google, /admin_save_google_location/); assert.match(google, /Géré par Stamup/); assert.match(google, /Demander au client/);
+  assert.match(page, /stamup_google_admin[\s\S]*\/loyalty\/admin\/#features[\s\S]*\/loyalty\/dashboard\/#reviews/);
+  assert.doesNotMatch(page, /setItem\([^)]*(answer|code|state)/, 'Google’s answer is never stored');
+});
