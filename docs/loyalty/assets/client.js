@@ -239,50 +239,6 @@
       };
     }
   }
-  function openCreditTopupModal(){
-    var old=document.getElementById('ws-credit-topup');if(old)old.remove();
-    var sum=creditSummary(),shop=(state.profile&&state.profile.business_name)||'Mon commerce';
-    var chosen=10,packs=[[10,'10 crédits','Pour un mois chargé'],[25,'25 crédits','Pour des changements réguliers'],[50,'50 crédits','Pour un gros projet']];
-    var wrap=document.createElement('div');wrap.id='ws-credit-topup';
-    wrap.innerHTML='<div class="ws-modal-backdrop" data-tp-close></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:520px"><button type="button" class="ws-close" data-tp-close aria-label="Fermer">×</button><h2>Acheter des crédits</h2><p class="ws-muted" style="margin:0 0 14px;font-size:13px">Il vous reste <strong>'+plural(sum.remaining,'crédit','crédits')+'</strong>'+(sum.renewsOn?', et '+fmt(sum.quota)+' gratuits reviennent le '+sum.renewsOn:'')+'. Les crédits achetés n’expirent pas.' +'</p>'+
-      '<div class="cr-topup-packs">'+packs.map(function(p,i){return'<button type="button" class="cr-topup-pack'+(i===0?' is-on':'')+'" data-tp-pack="'+p[0]+'" aria-pressed="'+(i===0)+'"><div><strong>'+esc(p[1])+'</strong><small>'+esc(p[2])+'</small></div></button>'}).join('')+'</div>'+
-      '<label class="lp-field" style="margin-top:12px"><span>Précision (optionnel)</span><input name="tp_note" maxlength="300" placeholder="Ex. Besoin de recharger pour nos promos de fin d’année"></label>'+
-      '<p class="lp-message" data-tp-msg role="status" style="margin-top:10px"></p>'+
-      '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" class="lp-secondary" data-tp-close>Annuler</button><button type="button" class="lp-primary" data-tp-send>Demander 10 crédits</button></div>'+
-    '</article>';
-    document.body.appendChild(wrap);
-    function close(){wrap.remove()}
-    wrap.querySelectorAll('[data-tp-close]').forEach(function(b){b.onclick=close});
-    var sendBtn=wrap.querySelector('[data-tp-send]'),msgEl=wrap.querySelector('[data-tp-msg]'),noteEl=wrap.querySelector('[name="tp_note"]');
-    wrap.querySelectorAll('[data-tp-pack]').forEach(function(b){
-      b.onclick=function(){
-        chosen=Number(b.dataset.tpPack)||10;
-        wrap.querySelectorAll('[data-tp-pack]').forEach(function(x){x.classList.toggle('is-on',x===b);x.setAttribute('aria-pressed',String(x===b))});
-        sendBtn.textContent='Demander '+chosen+' crédits';
-      };
-    });
-    sendBtn.onclick=async function(){
-      var note=(noteEl&&noteEl.value.trim())||'';
-      var text='Demande de recharge (+'+chosen+' crédits) pour '+shop+'.'+(note?' Note : '+note:'');
-      msgEl.textContent='';
-      if(state.features&&state.features.support_chat===true){
-        sendBtn.disabled=true;sendBtn.textContent='Envoi…';
-        var r=await db.rpc('send_support_message',{p_body:text});
-        sendBtn.disabled=false;sendBtn.textContent='Demander '+chosen+' crédits';
-        if(!r.error){
-          toast('Demande envoyée à Stamup');
-          close();
-          await load();
-          return;
-        }
-      }
-      var mailUrl='mailto:contact@sbmarketing.fr?subject='+encodeURIComponent('Recharge +'+chosen+' crédits · '+shop)+'&body='+encodeURIComponent(text);
-      msgEl.style.color='#15803D';
-      msgEl.innerHTML='Cliquez pour envoyer la demande : <a href="'+esc(mailUrl)+'" style="text-decoration:underline;font-weight:700">Envoyer par e-mail à Stamup</a>';
-      try{if(navigator.clipboard)await navigator.clipboard.writeText(text)}catch(x){}
-      toast('Message prêt');
-    };
-  }
   function creditFileChip(f,n){
     return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':icon(f.isAudio?'mic':'clip'))+'<span>'+esc(f.name)+'</span><button type="button" data-file-del="'+n+'" aria-label="Retirer '+esc(f.name)+'">×</button></span>';
   }
@@ -297,13 +253,11 @@
         '<div class="cr-files-list" data-cc-files></div>'+
         '<p class="ws-muted">'+(lowSolde?'Vous n’avez plus de crédit'+(sum.renewsOn?' avant le '+sum.renewsOn:'')+'.':'Cette demande utilise 1 crédit sur les '+fmt(sum.remaining)+' disponibles. Il vous est rendu si la demande est annulée.')+'</p>'+
         '<p class="lp-message" data-cc-msg role="alert"></p>'+
-        '<div class="cr-modal-actions"><button type="button" class="lp-secondary" data-cc-close>Annuler</button>'+(lowSolde?'<button type="button" class="lp-primary" data-cc-topup>Acheter des crédits</button>':'<button type="button" class="lp-primary" data-cc-send>Envoyer la demande</button>')+'</div>'+
+        '<div class="cr-modal-actions"><button type="button" class="lp-secondary" data-cc-close>Annuler</button>'+(lowSolde?'':'<button type="button" class="lp-primary" data-cc-send>Envoyer la demande</button>')+'</div>'+
       '</div></article>';
     document.body.appendChild(wrap);
     function close(){wrap.remove()}
     wrap.querySelectorAll('[data-cc-close]').forEach(function(b){b.onclick=close});
-    var topupBtn=wrap.querySelector('[data-cc-topup]');
-    if(topupBtn)topupBtn.onclick=function(){close();openCreditTopupModal()};
     var filesEl=wrap.querySelector('[data-cc-files]'),upMsg=wrap.querySelector('[data-cc-upmsg]');
     function drawFiles(){
       filesEl.innerHTML=files.map(creditFileChip).join('');
@@ -936,8 +890,7 @@
       '<div class="cr-gpt-wrap">'+
         '<h2 class="cr-gpt-heading">Par où commençons-nous ?</h2>'+
         '<p class="cr-gpt-sub">Écrivez ou parlez à l’équipe Stamup</p>'+
-        '<div class="cr-wallet"><div class="cr-stamps" role="img" aria-label="'+sum.freeLeft+' crédits gratuits restants sur '+sum.quota+'">'+stamps+'</div><p><strong>'+plural(remaining,'crédit disponible','crédits disponibles')+'</strong>'+(sum.renewsOn?' · '+fmt(sum.quota)+' gratuits de nouveau le '+sum.renewsOn:'')+' · <button type="button" data-open-topup>Acheter des crédits</button></p></div>'+
-        (remaining<=2?'<div class="cr-low-banner"><span>Il vous reste <strong>'+fmt(remaining)+' crédit'+(remaining>1?'s':'')+'</strong>. '+(sum.renewsOn?'Vos '+fmt(sum.quota)+' crédits gratuits reviennent le '+sum.renewsOn+'.':'Ajoutez-en pour continuer.')+'</span><button type="button" class="small-btn" data-open-topup>Acheter des crédits</button></div>':'')+
+        '<div class="cr-wallet"><div class="cr-stamps" role="img" aria-label="'+sum.freeLeft+' crédits gratuits restants sur '+sum.quota+'">'+stamps+'</div><p><strong>'+plural(remaining,'crédit disponible','crédits disponibles')+'</strong>'+(sum.renewsOn?' · '+fmt(sum.quota)+' gratuits de nouveau le '+sum.renewsOn:'')+'</p></div>'+
         '<form class="cr-gpt-pill-box" data-credit-form novalidate>'+
           '<div class="cr-voice-bar" data-voice-bar hidden><div style="display:flex;align-items:center;gap:10px"><span class="cr-voice-waves"><i></i><i></i><i></i><i></i><i></i></span><span data-voice-status>Écoute en cours… Parlez maintenant</span></div><button type="button" class="small-btn" data-voice-stop>Terminer</button></div>'+
           '<div class="cr-gpt-pill" data-gpt-pill>'+
@@ -1114,7 +1067,6 @@
       circleBtn.setAttribute('aria-label',ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio');
       if(!voiceActive)circleBtn.innerHTML=ready?sendSvg:waveSvg;
     }
-    content.querySelectorAll('[data-open-topup]').forEach(function(b){b.onclick=openCreditTopupModal});
     content.querySelectorAll('[data-preview-img]').forEach(function(b){
       b.onclick=function(){openCreditPreviewModal(b.dataset.previewImg,b.dataset.previewTitle,b.dataset.previewReq,b.dataset.previewApprove==='1')};
     });
