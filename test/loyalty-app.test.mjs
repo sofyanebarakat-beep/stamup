@@ -179,3 +179,9 @@ test('Google connection: shown in Avis Google and Super Admin, and the return pa
   assert.ok(page.indexOf('history.replaceState') > 0 && page.indexOf('history.replaceState') < page.search(/<script src=|<link /), 'address cleaned first');
   assert.match(page, /name="referrer" content="no-referrer"/); assert.match(page, /noindex/); assert.match(page, /detectSessionInUrl:false/);
 });
+
+test('mobile app: every script and style of the dashboard is in its bundle list', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const build = await readFile(new URL('../mobile/stamup-merchant/scripts/build-web.mjs', import.meta.url), 'utf8');
+  for (const [, name] of (await file('loyalty/dashboard/index.html')).matchAll(/\/loyalty\/assets\/([\w-]+\.(?:js|css))/g)) assert.ok(build.includes(`'${name}'`), `${name} missing from build-web.mjs`);
+});
