@@ -71,7 +71,7 @@
   function overview(){var approved=state.visits.filter(function(x){return x.status==='approved'}).length,pending=state.visits.filter(function(x){return x.status==='pending'}).length,available=state.rewards.filter(function(x){return x.status==='available'}).length;content.innerHTML=head('TABLEAU DE BORD','Bonjour, '+esc(state.profile.business_name),"Voici l'activité de votre programme de fidélité digitale.",'<button class="lp-primary" data-go-card>Configurer ma carte</button>')+'<section class="stats-grid">'+stat('Clients inscrits',state.members.length,'Total du programme')+stat('Visites validées',approved,'Toutes périodes')+stat('Actions en attente',pending,'À traiter')+stat('Récompenses disponibles',available,'Chez vos clients')+'</section><section class="panel"><div class="panel-head"><div><h2>Activité récente</h2><p>Les dernières visites enregistrées.</p></div></div>'+visitsTable(state.visits.slice(0,8))+'</section>';var b=content.querySelector('[data-go-card]');if(b)b.onclick=function(){location.hash='card'}}
   // "Ma carte digitale": the offer on the left, the real card on the right. Stamup prepares and publishes it.
   // Reward ideas: [visits, type, value, text shown on the card].
-  var OFFERS=[[10,'free_product',0,'1 café offert'],[8,'percentage_discount',20,'−20 % sur votre achat'],[10,'free_product',0,'1 pâtisserie offerte'],[10,'fixed_discount',5,'5 € offerts'],[6,'free_product',0,'1 smoothie offert'],[12,'custom',0,'1 cadeau surprise']];
+  var OFFERS=[[10,'free_product',0,'1 café offert'],[8,'percentage_discount',20,'−20 % sur votre achat'],[10,'fixed_discount',5,'5 € offerts']];
   function offerText(points,type,value){
     var amount=new Intl.NumberFormat('fr-FR').format(Number(value)||0);
     return{fixed_discount:amount+' € offerts',percentage_discount:'−'+amount+' % sur votre achat',free_product:'1 produit offert',custom:'Un avantage VIP'}[type];
@@ -274,7 +274,7 @@
     if(sendBtn)sendBtn.onclick=async function(){
       var desc=descEl.value.trim();
       msgEl.textContent='';
-      if(desc.length<10){msgEl.textContent='Ajoutez un peu plus de détails.';descEl.focus();return}
+      if(desc.length<3){msgEl.textContent='Ajoutez un peu plus de détails.';descEl.focus();return}
       buttonBusy(sendBtn,true,'Envoi…');
       var res=await saveCreditFollowup({title:opts.title,category:opts.category,credits_cost:1,description:formatCreditDescription(desc,files)});
       if(res.error){buttonBusy(sendBtn,false,'Envoyer la demande');msgEl.textContent=res.error.message;return}
@@ -381,7 +381,7 @@
       '<section class="cx-board-pane'+(cardStep===1?' is-active':'')+'" data-board-pane="1"'+(cardStep===1?'':' hidden')+'>'+
         guideBox('Quelle récompense choisir ?','Choisissez une offre simple qui donne envie de revenir (café offert, −20 %, 5 €…).',gReward)+
         step(2,'Récompense','Sélectionnez une idée prête ou écrivez la vôtre.')+
-        '<div class="offer-ideas cx-ideas" role="group" aria-label="Idées de récompenses">'+OFFERS.map(function(o,i){return'<button type="button" data-offer="'+i+'"><strong>'+o[3]+'</strong><small>après '+o[0]+' visites</small></button>'}).join('')+'<button type="button" class="cx-own" data-own><strong>Ma propre offre</strong><small>Écrivez ce que vous voulez</small></button></div>'+
+        '<div class="offer-ideas cx-ideas" role="group" aria-label="Idées de récompenses">'+OFFERS.map(function(o,i){return'<button type="button" data-offer="'+i+'"><strong>'+o[3]+'</strong><small>après '+o[0]+' visites</small></button>'}).join('')+'</div>'+
         '<div class="form-grid"><label class="lp-field"><span>Type de récompense</span><select name="reward_type">'+[['free_product','Produit offert'],['percentage_discount','Réduction en pourcentage'],['fixed_discount','Réduction en euros'],['custom','Sur mesure']].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===type?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
         '<label class="lp-field" data-value-field><span data-value-label>Montant</span><input name="reward_value" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(value)+'"></label>'+
         '<label class="lp-field wide"><span>Texte de la récompense</span><input name="reward_description" required minlength="2" maxlength="300" placeholder="Ex. 1 menu du midi offert, 1 brushing offert, −15 % sur la carte…" value="'+esc(v.reward_description||offerText(points,type,value))+'"></label></div>'+
@@ -401,7 +401,7 @@
         guideBox('Comment fonctionne le parrainage ?','Un client partage son lien à un ami. Quand l’ami fait sa première vraie visite en boutique, les deux gagnent 1 tampon.',gRef)+
         step(5,'Parrainage','Vos clients font venir leurs amis.')+
         '<label class="cx-switch"><input type="checkbox" name="referral_enabled"'+(p.referral_enabled===false?'':' checked')+'><span aria-hidden="true"></span><b>Activer le parrainage</b></label><p class="cx-sub">Chaque client reçoit un lien à partager. Quand un ami s’inscrit et fait sa <b>première vraie visite</b>, les deux gagnent 1 tampon.</p>'+paneFoot(4)+'</section>'+
-      '<div class="cx-save"><p>'+(live?icon('check')+'Les changements s’appliquent tout de suite chez vos clients.':'Enregistrez à tout moment depuis n’importe quelle étape.')+'</p><button class="lp-primary green offer-submit" type="submit">'+action+'</button></div><p class="lp-message" role="alert" data-form-message></p></form>';
+      '<div class="cx-save'+(live?'':' is-final')+'" data-card-save'+(live||cardStep===STEPS.length-1?'':' hidden')+'><p>'+(live?icon('check')+'Les changements s’appliquent tout de suite chez vos clients.':'Dernière étape : vérifiez l’aperçu, puis enregistrez votre carte.')+'</p><button class="lp-primary green offer-submit" type="submit">'+action+'</button></div><p class="lp-message" role="alert" data-form-message></p></form>';
     content.innerHTML=head('','Carte de fidélité','Configurez votre carte étape par étape, simplement depuis votre téléphone.')+
       (status?'<section class="panel card-request"><div><span class="badge '+status[0]+'">'+status[1]+'</span><h2>'+status[2]+'</h2><p>'+status[3]+'</p></div>'+(live?'<a class="lp-primary" href="#qr">Voir mon QR code</a>':'')+'</section>':'')+
       '<div class="offer-layout">'+form+'<aside class="phone-preview" aria-label="Aperçu de votre carte sur le téléphone d’un client"><div class="phone"><div class="phone-screen"><div class="phone-bar"><span>9:41</span><svg viewBox="0 0 26 13" aria-hidden="true"><rect x="1" y="1" width="21" height="11" rx="3"/><path d="M24.5 5v3"/><rect x="3.5" y="3.5" width="13" height="6" rx="1" fill="#fff" stroke="none"/></svg></div><div class="phone-url">stamup.app</div><div data-preview></div></div></div><p class="cx-preview-note">Aperçu en direct · '+(live?'vos clients verront ces changements dès l’enregistrement':'la carte de vos clients après sa mise en ligne')+'</p></aside></div>';
@@ -411,6 +411,8 @@
       cardStep=Math.max(0,Math.min(STEPS.length-1,idx));
       f.querySelectorAll('[data-board-tab]').forEach(function(b){var on=Number(b.dataset.boardTab)===cardStep;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on))});
       f.querySelectorAll('[data-board-pane]').forEach(function(pane){var on=Number(pane.dataset.boardPane)===cardStep;pane.hidden=!on;pane.classList.toggle('is-active',on)});
+      // A card not yet online is saved from the last step only.
+      f.querySelector('[data-card-save]').hidden=!live&&cardStep!==STEPS.length-1;msg.textContent='';
     }
     f.setStep=setCardStep;
     f.querySelectorAll('[data-board-tab],[data-board-go]').forEach(function(b){b.onclick=function(){setCardStep(Number(b.dataset.boardTab!=null?b.dataset.boardTab:b.dataset.boardGo))}});
@@ -441,7 +443,6 @@
     f.querySelectorAll('[data-stamp]').forEach(function(b){b.onclick=function(){setPoints(Number(f.elements.points_required.value)+Number(b.dataset.stamp))}});
     f.querySelectorAll('[data-points]').forEach(function(b){b.onclick=function(){setPoints(Number(b.dataset.points))}});
     f.querySelectorAll('[data-offer]').forEach(function(b){b.onclick=function(){var x=OFFERS[b.dataset.offer];f.elements.points_required.value=x[0];f.elements.reward_type.value=x[1];f.elements.reward_value.value=x[2];text.value=x[3];last=auto();dirty=true;draw()}});
-    f.querySelector('[data-own]').onclick=function(){f.elements.reward_type.value='custom';text.value='';last=auto();dirty=true;draw();text.focus()};
     var tierBox=f.querySelector('[data-tiers]'),tierAdd=f.querySelector('[data-tier-add]');
     function tierState(){var rows=tierBox.querySelectorAll('.cx-tier');tierAdd.hidden=rows.length>=3;rows.forEach(function(r){r.querySelector('[data-tier-at]').max=Number(f.elements.points_required.value)-1})}
     tierAdd.onclick=function(){var used=tiersOf(f).map(function(x){return x.at}),n=Number(f.elements.points_required.value),at=Math.max(1,Math.floor(n/2));while(used.indexOf(at)>-1&&at>1)at--;tierBox.insertAdjacentHTML('beforeend',tierRow({at:at}));tierState();tierBox.lastElementChild.querySelector('[data-tier-desc]').focus();dirty=true;draw()};
@@ -463,7 +464,7 @@
       box.classList.remove('is-loading');
     };
     f.tplDesign=function(){return{template:'stamup'}};
-    f.onsubmit=function(ev){ev.preventDefault();sendOffer(f,live,action)};
+    f.onsubmit=function(ev){ev.preventDefault();if(!live&&cardStep<STEPS.length-1){setCardStep(cardStep+1);return}sendOffer(f,live,action)};
     bindAskStamup(f);
   }
   async function sendOffer(f,live,action){

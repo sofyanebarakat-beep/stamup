@@ -663,14 +663,15 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 @media (max-width:900px){.ov-segments{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.cx-save .offer-submit{width:100%}.ov-chart{height:200px;padding-left:28px}.ov-grid{left:28px}.ov-grid em{left:-30px;width:24px}.ov-bars.is-crowded .ov-bar:nth-child(even):not(.is-now)>em{visibility:hidden}.ov-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.ov-tabs button{flex:none;padding:6px 11px}.ov-trend{left:28px;width:calc(100% - 28px)}.ov-grid .ov-guide em{left:-34px;min-width:28px;font-size:9.5px}.ov-bars{gap:3px}.ov-bar>em{font-size:9px}.cx-features{grid-template-columns:minmax(0,1fr)}.cx-section{padding:var(--s4)}.cx-save{flex-direction:column;align-items:stretch;padding:var(--s4)}.cx-save .offer-submit{width:100%}.cx-logo{align-items:flex-start}}
 .cx-save .offer-submit{width:auto;min-width:220px;margin:0}
+.cx-save[hidden]{display:none}
+.cx-save.is-final{flex-direction:column;align-items:stretch}
+.cx-save.is-final .offer-submit{width:100%;min-height:52px;font-size:16px}
 .phone-visits{display:grid;gap:6px;margin-top:12px}
 .phone-visits>b{color:#fff;font-size:12px;font-weight:700}
 .phone-visits span{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:10px;background:#fff;color:var(--text);font-size:11.5px;font-weight:500}
 .phone-visits em{padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:#7A5600;font-size:10.5px;font-style:normal;font-weight:700}
-.cx-ideas{grid-template-columns:repeat(4,minmax(0,1fr))}
-.cx-own{border-style:dashed!important}
-.cx-own.selected,.cx-own:focus-visible{border-style:solid!important}
-@media (max-width:900px){.cx-ideas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cx-ideas{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--s4)}
+
 /* Phone preview in the Stamup card style: cream screen like the customer page. */
 .phone-screen{background:#FBF7EE}
 .phone-screen:after{background:rgba(17,24,39,.35)}
