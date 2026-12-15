@@ -182,6 +182,15 @@ window.StamupGoogle=(function(){
       bind('step',function(v){var n=Number(v),next=gPeriod==='week'?plus(c,7*n):utc(y,m+(gPeriod==='month'?n:6*n),1);gCursor=next>=today||gPeriod!=='week'&&next>=utc(today.getUTCFullYear(),today.getUTCMonth(),1)?null:next});
       var again=focus&&el.querySelector(focus);if(again)again.focus({preventScroll:true});
     }
+    // Number of reviews for each star, counted on the reviews read from Google. A row also filters the list below.
+    function breakdown(s){
+      var by=s.by_rating;if(!by)return'';
+      var read=[1,2,3,4,5].reduce(function(n,i){return n+Number(by[i]||0)},0);if(!read)return'';
+      return'<div class="google-breakdown" role="group" aria-label="Répartition des avis par note">'+[5,4,3,2,1].map(function(i){
+        var n=Number(by[i]||0),share=Math.round(n/read*100),on=filter===String(i);
+        return'<button type="button" data-google-star="'+i+'" aria-pressed="'+on+'"'+(n?'':' disabled')+' aria-label="'+i+' étoile'+(i>1?'s':'')+' : '+number(n)+' avis, '+share+' %"><span>'+i+' <i aria-hidden="true">★</i></span><em><b style="width:'+(n?Math.max(1,n/read*100):0)+'%"></b></em><strong>'+number(n)+'</strong><small>'+share+' %</small></button>';
+      }).join('')+(read<s.total_reviews?'<p class="ws-muted">Répartition calculée sur '+number(read)+' avis lus, sur '+number(s.total_reviews)+' au total.</p>':'')+'</div>';
+    }
     function drawData(){
       if(!area.isConnected)return;
       var f=figures,manual=document.querySelector('[data-google-manual]');
@@ -194,12 +203,14 @@ window.StamupGoogle=(function(){
           card('Total des avis',number(s.total_reviews),'Sur votre fiche')+card('Nouveaux avis',number(s.new_reviews_30d||0),'30 derniers jours')+card('Sans réponse',number(s.unanswered||0),'Avis à traiter sur Google')+'</div>':'')+
         (waitR?'<div class="notice">'+esc(waitR)+'</div>':'')+'</section>'+
         '<section class="google-data"><h2>Statistiques de la fiche</h2><div data-google-stats></div>'+(waitM?'<div class="notice">'+esc(waitM)+'</div>':'')+'</section>'+
-        (known&&s.total_reviews>0?'<section class="panel google-data"><div class="panel-head"><div><h2>Vos avis</h2><p>Du plus récent au plus ancien.</p></div><select data-google-filter aria-label="Filtrer les avis"><option value="">Tous les avis</option><option value="open">Sans réponse</option>'+[5,4,3,2,1].map(function(n){return'<option value="'+n+'">'+n+' étoile'+(n>1?'s':'')+'</option>'}).join('')+'</select></div><div class="google-reviews">'+
+        (known&&s.total_reviews>0?'<section class="panel google-data"><div class="panel-head"><div><h2>Vos avis</h2><p>Du plus récent au plus ancien.</p></div><select data-google-filter aria-label="Filtrer les avis"><option value="">Tous les avis</option><option value="open">Sans réponse</option>'+[5,4,3,2,1].map(function(n){return'<option value="'+n+'">'+n+' étoile'+(n>1?'s':'')+'</option>'}).join('')+'</select></div>'+breakdown(s)+'<div class="google-reviews">'+
           (f.reviews.map(function(x){return'<article><header>'+stars(x.star_rating)+'<b>'+esc(x.is_anonymous||!x.reviewer_name?'Utilisateur Google':x.reviewer_name)+'</b><time>'+new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(x.review_created_at))+'</time></header><p>'+(x.comment?esc(x.comment):'<em>Note sans commentaire</em>')+'</p>'+(x.reply_comment?'<blockquote><b>Votre réponse</b>'+esc(x.reply_comment)+'</blockquote>':'')+'</article>'}).join('')||'<p class="ws-muted">Aucun avis pour ce filtre.</p>')+
           '</div>'+(f.reviews.length&&f.reviews.length%10===0&&!f.end?'<button class="lp-secondary" type="button" data-google-more>Voir plus d’avis</button>':'')+'</section>':'');
       drawStats();
       var select=area.querySelector('[data-google-filter]'),more=area.querySelector('[data-google-more]');
-      if(select){select.value=filter;select.onchange=async function(){filter=select.value;select.disabled=true;var r=await page();if(!r.error){f.reviews=r.data||[];f.end=false}drawData()}}
+      async function choice(value){var old=filter;filter=value;if(select)select.disabled=true;var r=await page();if(r.error)filter=old;else{f.reviews=r.data||[];f.end=false}drawData()}
+      if(select){select.value=filter;select.onchange=function(){choice(select.value)}}
+      area.querySelectorAll('[data-google-star]').forEach(function(b){b.onclick=async function(){var star=b.dataset.googleStar;await choice(filter===star?'':star);var again=area.querySelector('[data-google-star="'+star+'"]');if(again)again.focus({preventScroll:true})}});
       if(more)more.onclick=async function(){more.disabled=true;var r=await page(f.reviews[f.reviews.length-1]);if(r.error){more.disabled=false;return}f.end=!(r.data||[]).length;f.reviews=f.reviews.concat(r.data||[]);drawData()};
     }
     function busy(b,label){box.querySelectorAll('[data-google]').forEach(function(x){x.disabled=true});b.classList.add('is-loading');b.textContent=label}

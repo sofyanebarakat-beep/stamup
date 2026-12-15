@@ -234,3 +234,8 @@ test('Google statistics chart: same chart as Analytics, live history, and a miss
   assert.match(client, /chart:enhanceChart,growth:growthBadge/);
   for (const part of ["call(o.db,'statistics')", 'ov-chart-panel', 'Semaine', '12 mois', 'Pas de données Google', 'Pas encore de données', 'dernier jour connu']) assert.ok(google.includes(part), part);
 });
+
+test('Google star breakdown: counted from the real reviews, says when some are missing, and filters the list', async () => {
+  const google = await file('loyalty/assets/google.js');
+  for (const part of ['by_rating', 'data-google-star', 'Répartition calculée sur', 'aria-pressed']) assert.ok(google.includes(part), part);
+});
