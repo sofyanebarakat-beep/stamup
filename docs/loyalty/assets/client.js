@@ -377,7 +377,8 @@
       if(r2.error){
         var errMsg=String(r2.error.message||'');
         if(/row-level security/i.test(errMsg)){
-          return{error:{message:'L’envoi est bloqué par une règle de sécurité Supabase (RLS client_credit_requests). Activez « Credits » pour ce commerce dans Super Admin ou mettez à jour la règle SQL RLS.'}};
+          if(window.console&&console.warn)console.warn('[Stamup Credits RLS]',errMsg);
+          return{error:{message:'Envoi impossible pour le moment sur ce compte. Contactez l’équipe Stamup ou réessayez dans un instant.'}};
         }
         return{error:r2.error};
       }
@@ -920,7 +921,7 @@
     ['Horaires & contact','website_update','Mettre à jour nos horaires ou téléphone','• Nouveaux horaires : \n• Téléphone / adresse : ','🕒','Ouverture, adresse, téléphone'],
     ['Signaler un bug','bug_fix','Signaler un problème technique','• Ce qui ne fonctionne pas : \n• Sur quel appareil (iPhone, Android, PC) : \n• Page concernée : ','🛠️','Bouton, lien ou affichage']
   ];
-  var creditsTab='ask',creditsFilter='all',creditsFollowId='',creditsFlashId='',creditDraftFiles=[],crDemoTimer=null,crDemoHidden=false;
+  var creditsTab='ask',creditsFilter='all',creditsFollowId='',creditsFlashId='',creditDraftFiles=[];
   function analyzeCreditDraft(title,desc,url,files){
     var text=(title+' '+desc).toLowerCase();
     var suggested='website_update';
@@ -940,7 +941,6 @@
     return{suggested:suggested,hasTitle:hasTitle,hasDetail:hasDetail,hasContext:hasContext,ready:ready,clarify:clarify,tip:tip};
   }
   function creditsView(){
-    if(crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}
     var sum=creditSummary(),total=sum.total,used=sum.used,remaining=sum.remaining,pendingReserved=sum.pendingReserved;
     var reqs=state.creditRequests||[];
     var activeReqs=reqs.filter(function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0});
@@ -952,31 +952,12 @@
     function stageOf(status){return{pending:0,in_progress:1,in_review:2,completed:3}[status]}
     var STAGES=['Reçue','En cours','À vérifier','Terminée'];
 
-    var DEMO_SCENES=[
-      ['1 / 4 · 0s – 2,5s','Écrivez ou parlez avec le micro','Expliquez simplement votre demande (logo, texte, horaires, bug…) à l’écrit ou à la voix.','🎤'],
-      ['2 / 4 · 2,5s – 5s','Ajoutez une photo ou capture (+)','Touchez + pour joindre votre logo, un menu ou une capture d’écran depuis votre téléphone.','📎'],
-      ['3 / 4 · 5s – 7,5s','Vérifiez et confirmez (1 crédit)','Relisez le récapitulatif et voyez votre nouveau solde (ex. 10 → 9 crédits) avant d’envoyer.','✓'],
-      ['4 / 4 · 7,5s – 10s','Suivez en direct dans « Suivi »','Votre demande s’enregistre automatiquement et l’équipe Stamup vous alerte dès que c’est prêt.','📱']
-    ];
-    var demoHtml='<div class="cr-demo-wrap" data-demo-wrap'+(crDemoHidden?' hidden':'')+'>'+
-      '<div class="cr-demo-head"><strong><span class="cr-demo-badge">Vidéo guide · 10 s</span> Comment utiliser vos crédits</strong><div class="cr-demo-actions"><button type="button" class="cr-demo-btn" data-demo-toggle>Pause</button><button type="button" class="cr-demo-btn" data-demo-hide>Masquer</button></div></div>'+
-      '<div class="cr-demo-stage">'+DEMO_SCENES.map(function(s,i){
-        return'<div class="cr-demo-scene'+(i===0?' is-on':'')+'" data-scene="'+i+'"><div class="cr-demo-icon" aria-hidden="true">'+s[3]+'</div><div class="cr-demo-copy"><small>'+s[0]+'</small><b>'+s[1]+'</b><span>'+s[2]+'</span></div></div>';
-      }).join('')+'</div>'+
-      '<div class="cr-demo-bar"><i data-demo-progress style="width:25%"></i></div>'+
-      '<div class="cr-demo-dots"><div class="cr-demo-steps">'+['1. Parler / Écrire','2. Photo +','3. Confirmer','4. Suivi'].map(function(lbl,i){
-        return'<button type="button" class="'+(i===0?'is-on':'')+'" data-demo-step="'+i+'">'+lbl+'</button>';
-      }).join('')+'</div><span data-demo-clock>0:00 / 0:10</span></div>'+
-    '</div>';
-
     var plusSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
     var micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
     var waveSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>';
     var sendSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 
     var askTabHtml='<section class="cr-full-ask" data-cr-pane="ask"'+(creditsTab==='ask'?'':' hidden')+'>'+
-      demoHtml+
-      (crDemoHidden?'<button type="button" class="cr-demo-btn" data-demo-show style="margin-bottom:14px">🎬 Revoir le guide (10 s)</button>':'')+
       '<div class="cr-gpt-wrap">'+
         '<h2 class="cr-gpt-heading">Par où commençons-nous ?</h2>'+
         '<p class="cr-gpt-sub">Écrivez ou parlez à l’équipe Stamup · <strong>'+fmt(remaining)+' crédit'+(remaining>1?'s':'')+' disponible'+(remaining>1?'s':'')+'</strong></p>'+
@@ -986,7 +967,7 @@
           '<div class="cr-gpt-pill" data-gpt-pill>'+
             '<button type="button" class="cr-gpt-plus" data-plus-btn aria-label="Ajouter photo ou option" aria-expanded="false">'+plusSvg+'</button>'+
             '<textarea class="cr-gpt-input" name="description" rows="1" maxlength="4000" placeholder="Demandez à l’équipe Stamup (logo, texte, horaires, problème)…"></textarea>'+
-            '<span class="cr-gpt-tag" data-gpt-tag>1 crédit</span>'+
+            '<span class="cr-gpt-tag">1 crédit</span>'+
             '<button type="button" class="cr-gpt-mic" data-mic-btn title="Dicter à la voix" aria-label="Dicter à la voix">'+micSvg+'</button>'+
             '<button type="button" class="cr-gpt-circle" data-circle-btn title="Parler en audio" aria-label="Parler en audio">'+waveSvg+'</button>'+
           '</div>'+
@@ -995,15 +976,11 @@
             '<button type="button" data-voice-note>🎙️ Enregistrer une note vocale</button>'+
             '<button type="button" data-cr-assist>✨ M’aider à rédiger les détails</button>'+
           '</div>'+
-          '<div class="cr-speed-row" role="group" aria-label="Délai de traitement">'+
-            '<button type="button" class="cr-speed-btn is-on" data-cr-speed="1">Standard · 48h <b>1 crédit</b></button>'+
-            '<button type="button" class="cr-speed-btn" data-cr-speed="2">⚡ Express · Aujourd’hui <b>2 crédits</b></button>'+
-          '</div>'+
           '<div class="cr-gpt-extras">'+
             '<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap"><div class="cr-files-list" data-cr-files></div><small class="ws-muted" data-cr-upmsg></small></div>'+
             '<div class="cr-ai-check" data-cr-check hidden></div>'+
             '<div class="cr-clarify-box" data-cr-clarify hidden></div>'+
-            '<div class="cr-action-cards">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="cr-action-card" data-credit-idea="'+i+'"><span class="cr-action-icon" aria-hidden="true">'+x[4]+'</span><span class="cr-action-body"><strong>'+esc(x[0])+'</strong><small>'+esc(x[5])+'</small></span><em class="cr-action-cost" data-idea-cost>1 crédit</em></button>'}).join('')+'</div>'+
+            '<div class="cr-action-cards">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="cr-action-card" data-credit-idea="'+i+'"><span class="cr-action-icon" aria-hidden="true">'+x[4]+'</span><span class="cr-action-body"><strong>'+esc(x[0])+'</strong><small>'+esc(x[5])+'</small></span><em class="cr-action-cost">1 crédit</em></button>'}).join('')+'</div>'+
             '<p class="lp-message" data-credit-msg role="status" style="text-align:center"></p>'+
           '</div>'+
         '</form>'+
@@ -1117,34 +1094,8 @@
       '</div>'+
       askTabHtml+listTabHtml+followTabHtml;
 
-    // 10-second animated walkthrough guide timer
-    var demoWrap=content.querySelector('[data-demo-wrap]');
-    if(demoWrap&&!crDemoHidden){
-      var demoStep=0,demoPaused=false;
-      function showDemo(idx){
-        demoStep=(idx+4)%4;
-        demoWrap.querySelectorAll('[data-scene]').forEach(function(s){s.classList.toggle('is-on',Number(s.dataset.scene)===demoStep)});
-        demoWrap.querySelectorAll('[data-demo-step]').forEach(function(b){b.classList.toggle('is-on',Number(b.dataset.demoStep)===demoStep)});
-        var bar=demoWrap.querySelector('[data-demo-progress]'),clk=demoWrap.querySelector('[data-demo-clock]');
-        if(bar)bar.style.width=((demoStep+1)*25)+'%';
-        if(clk)clk.textContent='0:0'+Math.min(9,Math.round((demoStep+1)*2.5))+' / 0:10';
-      }
-      crDemoTimer=setInterval(function(){
-        if(!demoWrap.isConnected){clearInterval(crDemoTimer);crDemoTimer=null;return}
-        if(!demoPaused)showDemo(demoStep+1);
-      },2500);
-      demoWrap.querySelectorAll('[data-demo-step]').forEach(function(b){b.onclick=function(){showDemo(Number(b.dataset.demoStep))}});
-      var tog=demoWrap.querySelector('[data-demo-toggle]');
-      if(tog)tog.onclick=function(){demoPaused=!demoPaused;tog.textContent=demoPaused?'Lire':'Pause'};
-      var hid=demoWrap.querySelector('[data-demo-hide]');
-      if(hid)hid.onclick=function(){crDemoHidden=true;if(crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}creditsView()};
-    }
-    var showDemoBtn=content.querySelector('[data-demo-show]');
-    if(showDemoBtn)showDemoBtn.onclick=function(){crDemoHidden=false;creditsView()};
-
     function switchTab(t){
       creditsTab=t;
-      if(t!=='ask'&&crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}
       creditsView();
     }
     content.querySelectorAll('[data-cr-tab]').forEach(function(b){b.onclick=function(){switchTab(b.dataset.crTab)}});
@@ -1163,9 +1114,9 @@
     var pill=form.querySelector('[data-gpt-pill]'),descEl=form.elements.description;
     var checkBox=form.querySelector('[data-cr-check]'),clarifyBox=form.querySelector('[data-cr-clarify]'),filesBox=form.querySelector('[data-cr-files]'),upMsg=form.querySelector('[data-cr-upmsg]');
     var plusBtn=form.querySelector('[data-plus-btn]'),plusMenu=form.querySelector('[data-plus-menu]');
-    var micBtn=form.querySelector('[data-mic-btn]'),circleBtn=form.querySelector('[data-circle-btn]'),gptTag=form.querySelector('[data-gpt-tag]');
+    var micBtn=form.querySelector('[data-mic-btn]'),circleBtn=form.querySelector('[data-circle-btn]');
     var voiceBar=form.querySelector('[data-voice-bar]'),voiceStatus=form.querySelector('[data-voice-status]'),voiceStop=form.querySelector('[data-voice-stop]');
-    var catManual=false,draftTitle='',draftCategory='website_update',draftCost=1,forceClarify=false;
+    var catManual=false,draftTitle='',draftCategory='website_update',forceClarify=false;
 
     plusBtn.onclick=function(ev){
       ev.stopPropagation();
@@ -1185,19 +1136,10 @@
     function syncCircle(){
       var ready=hasContent();
       circleBtn.classList.toggle('is-send',ready&&!voiceActive);
-      circleBtn.title=ready?'Vérifier et envoyer (−'+draftCost+' crédit'+(draftCost>1?'s':'')+')':'Parler en audio';
-      circleBtn.setAttribute('aria-label',ready?'Vérifier et envoyer (−'+draftCost+' crédit'+(draftCost>1?'s':'')+')':'Parler en audio');
+      circleBtn.title=ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio';
+      circleBtn.setAttribute('aria-label',ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio');
       if(!voiceActive)circleBtn.innerHTML=ready?sendSvg:waveSvg;
     }
-    function syncSpeed(){
-      if(gptTag)gptTag.textContent=draftCost===2?'⚡ 2 crédits':'1 crédit';
-      form.querySelectorAll('[data-cr-speed]').forEach(function(b){b.classList.toggle('is-on',Number(b.dataset.crSpeed)===draftCost)});
-      form.querySelectorAll('[data-idea-cost]').forEach(function(el){el.textContent=draftCost===2?'2 crédits':'1 crédit'});
-      syncCircle();
-    }
-    form.querySelectorAll('[data-cr-speed]').forEach(function(b){
-      b.onclick=function(){draftCost=Number(b.dataset.crSpeed)||1;syncSpeed()};
-    });
     content.querySelectorAll('[data-open-topup]').forEach(function(b){b.onclick=openCreditTopupModal});
     content.querySelectorAll('[data-preview-img]').forEach(function(b){
       b.onclick=function(){openCreditPreviewModal(b.dataset.previewImg,b.dataset.previewTitle,b.dataset.previewReq,b.dataset.previewApprove==='1')};
@@ -1225,7 +1167,7 @@
       if(!showCheck){if(clarifyBox)clarifyBox.hidden=true;return}
       var a=analyzeCreditDraft(draftTitle,descEl.value,'',creditDraftFiles);
       if(!catManual&&descEl.value.trim())draftCategory=a.suggested;
-      checkBox.innerHTML='<div class="cr-ai-head"><strong>Vérification avant envoi</strong><span class="cr-ai-badge'+(a.ready?' is-ready':'')+'">'+(a.ready?'Prêt à confirmer ('+draftCost+' crédit'+(draftCost>1?'s':'')+')':'Détails à compléter')+'</span></div>'+
+      checkBox.innerHTML='<div class="cr-ai-head"><strong>Vérification avant envoi</strong><span class="cr-ai-badge'+(a.ready?' is-ready':'')+'">'+(a.ready?'Prêt à confirmer (1 crédit)':'Détails à compléter')+'</span></div>'+
         '<div class="cr-ai-items">'+
           '<span class="'+(a.hasTitle?'is-ok':'')+'">'+(a.hasTitle?'✓':'○')+' Sujet clair</span>'+
           '<span class="'+(a.hasDetail?'is-ok':'')+'">'+(a.hasDetail?'✓':'○')+' Détails ou audio</span>'+
@@ -1375,16 +1317,16 @@
       openCreditConfirmModal({
         title:t,
         category:draftCategory,
-        priority:draftCost===2?'urgent':'normal',
-        credits_cost:draftCost,
+        priority:'normal',
+        credits_cost:1,
         page_url:null,
         description:d||'Note vocale jointe ci-dessous.',
         files:creditDraftFiles,
         editableDetails:false,
         onDone:function(){
-          creditDraftFiles=[];catManual=false;draftTitle='';draftCategory='website_update';draftCost=1;
+          creditDraftFiles=[];catManual=false;draftTitle='';draftCategory='website_update';
           form.reset();
-          toast('Crédit en attente · enregistré dans Suivi ✓');
+          toast('1 crédit en attente · enregistré dans Suivi ✓');
           creditsView();
         }
       });
