@@ -451,6 +451,7 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 
 /* ---------- Push notifications (#push, push.js) ---------- */
 .sbx-nav-new{padding:1px 6px;border-radius:4px;background:var(--brand);color:var(--text);font-size:11px;font-style:normal;font-weight:600}
+.sbx-nav-free{padding:1px 7px;border-radius:999px;background:#DCFCE7;color:#15803D;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;white-space:nowrap}
 .push-stats{margin-bottom:var(--s4)}
 .push-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s4);align-items:start;margin-bottom:var(--s4)}
 .push-form{display:grid;gap:var(--s4);min-width:0}

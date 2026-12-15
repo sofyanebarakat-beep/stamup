@@ -719,7 +719,7 @@ window.StamupAdminWorkspace = (function () {
     var box = ctx.box, db = ctx.db, state = ctx.state;
     var firstClient = (state.profiles && state.profiles[0] && state.profiles[0].id) || '';
     var walletClient = crState.client || firstClient;
-    var bal = (state.creditBalances || []).find(function (b) { return b.client_id === walletClient; }) || { credits_total: 0, credits_used: 0, plan_label: 'Pack Crédits' };
+    var bal = (state.creditBalances || []).find(function (b) { return b.client_id === walletClient; }) || { credits_total: 10, credits_used: 0, plan_label: '10 crédits offerts' };
     var remaining = Math.max(0, (Number(bal.credits_total) || 0) - (Number(bal.credits_used) || 0));
     var shopName = function (id) {
       var s = (state.profiles || []).find(function (p) { return p.id === id; });

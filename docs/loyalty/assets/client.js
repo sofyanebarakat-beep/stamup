@@ -47,7 +47,7 @@
     if(state.members.length){var ids=state.members.map(function(x){return x.id});var rw=await db.from('loyalty_rewards').select('*').in('membership_id',ids).eq('is_test',false).order('unlocked_at',{ascending:false}).limit(500);state.rewards=rw.data||[]}
     document.querySelectorAll('[data-business]').forEach(function(e){e.textContent=state.profile.business_name});var email=session.user.email||'';document.querySelectorAll('[data-user-email]').forEach(function(e){e.textContent=email||'—'});document.querySelectorAll('[data-user-initials]').forEach(function(e){e.textContent=initials(email.split('@')[0].replace(/[._-]+/g,' '))});document.querySelectorAll('[data-initials]').forEach(function(e){e.textContent=initials(state.profile.business_name)});var locationLabel=document.querySelector('[data-location]'),statusLabel=document.querySelector('[data-program-status]'),bell=document.querySelector('[data-notifications]'),pending=state.visits.filter(function(x){return x.status==='pending'}).length+unreadNotifs;if(locationLabel)locationLabel.textContent=[state.profile.city,state.profile.postal_code].filter(Boolean).join(' · ')||'Fidélité digitale';if(statusLabel)statusLabel.textContent=state.program?({active:'Programme actif',configuring:'Configuration en cours',suspended:'Programme suspendu'}[state.program.status]||'À configurer'):'À configurer';if(bell){var count=bell.querySelector('i');count.textContent=pending>9?'9+':pending;count.hidden=!pending;bell.classList.toggle('has-alert',!!pending);document.querySelectorAll('[data-position-alert]').forEach(function(e){e.hidden=state.profile.latitude!=null&&state.profile.longitude!=null});document.querySelectorAll('[data-pending-count]').forEach(function(e){e.textContent=pending>99?'99+':pending;e.hidden=!pending});bell.title=pending?pending+' action'+(pending>1?'s':'')+' en attente':'Aucune action en attente'}
     window.LoyaltyLive.announce(scans());
-    var data=JSON.stringify([state.profile,state.program,state.version,state.designRequest,state.automation,state.members,state.visits,state.riskEvents,state.rewards]),changed=data!==lastData;lastData=data;
+    var data=JSON.stringify([state.profile,state.program,state.version,state.designRequest,state.automation,state.members,state.visits,state.riskEvents,state.rewards,state.creditBalance,state.creditRequests]),changed=data!==lastData;lastData=data;
     document.querySelectorAll('.app-nav [data-route=qr]').forEach(function(a){var locked=!state.program||state.program.status!=='active',lock=a.querySelector('[data-qr-lock]');a.classList.toggle('is-locked',locked);if(lock)lock.toggleAttribute('hidden',!locked)});
     // Posters are only redrawn when the card itself changes, not on each scan.
     var keep=route()==='settings'||route()==='push'||(route()==='qr'&&state.program&&state.program.status==='active'&&posterData===posterKey());
@@ -130,7 +130,12 @@
   }
   function syncCreditsBadge(){
     var reviewCredits=(state.creditRequests||[]).filter(function(x){return x.status==='in_review'}).length;
+    var cs=creditSummary();
     document.querySelectorAll('[data-credits-count]').forEach(function(x){x.textContent=reviewCredits;x.hidden=!reviewCredits});
+    document.querySelectorAll('[data-credits-free]').forEach(function(x){
+      x.textContent=cs.remaining===10&&cs.total===10&&!cs.used&&!cs.pendingReserved?'10 offerts':fmt(cs.remaining)+' restant'+(cs.remaining>1?'s':'');
+      x.hidden=!!reviewCredits;
+    });
   }
   var ASK_HELP={
     logo:{title:'Pas de logo ou besoin d’aide ?',desc:'L’équipe Stamup peut créer, nettoyer ou ajouter votre logo sur la carte pour vous.',reqTitle:'Logo du commerce · Création / ajout sur la carte',category:'content_change',reqDesc:'Demande envoyée depuis Logo du commerce : merci de créer, nettoyer ou intégrer notre logo sur la carte de fidélité.'},
@@ -140,34 +145,184 @@
     protection_setup:{title:'Besoin d’aide pour la sécurité ou la position ?',desc:'L’équipe Stamup peut vérifier vos réglages anti-fraude et la géolocalisation avec vous.',reqTitle:'Protection anti-fraude · Aide à la configuration',category:'other',reqDesc:'Demande envoyée depuis Protection anti-fraude : merci de nous aider à régler la sécurité et la position du commerce.'},
     settings_setup:{title:'Besoin d’aide pour votre fiche ou position ?',desc:'Demandez à l’équipe Stamup de compléter vos informations ou de vérifier votre position.',reqTitle:'Paramètres · Mise à jour fiche commerce',category:'other',reqDesc:'Demande envoyée depuis Paramètres : merci de nous aider à configurer les informations ou la position du commerce.'}
   };
+  function creditSummary(){
+    var bal=state.creditBalance;
+    var total=bal?Math.max(0,Number(bal.credits_total)||0):10;
+    var used=bal?Math.max(0,Number(bal.credits_used)||0):0;
+    var reqs=state.creditRequests||[];
+    var pendingReserved=reqs.reduce(function(acc,r){
+      return acc+((['pending','in_progress','in_review'].indexOf(r.status)>=0&&!r.credits_charged)?(Number(r.credits_cost)||1):0);
+    },0);
+    var remaining=Math.max(0,total-used-pendingReserved);
+    var label=(bal&&bal.plan_label)||'10 crédits offerts';
+    return{total:total,used:used,pendingReserved:pendingReserved,remaining:remaining,label:label};
+  }
+  function splitCreditAttachments(desc){
+    var raw=String(desc||''),idx=raw.indexOf('\n\nPièces jointes :\n');
+    if(idx<0)return{text:raw,files:[]};
+    var text=raw.slice(0,idx),lines=raw.slice(idx+18).split('\n'),files=[];
+    lines.forEach(function(l){
+      var m=/^-\s+(.+?)\s+\|\s+(https?:\/\/\S+)$/.exec(l.trim());
+      if(m)files.push({name:m[1],url:m[2],isImage:/\.(png|jpe?g|webp)(\?|$)/i.test(m[2])});
+    });
+    return{text:text,files:files};
+  }
+  function formatCreditDescription(text,files){
+    var clean=String(text||'').trim();
+    if(!files||!files.length)return clean;
+    return clean+'\n\nPièces jointes :\n'+files.map(function(f){return'- '+f.name+' | '+f.url}).join('\n');
+  }
+  function renderCreditAttachments(files){
+    if(!files||!files.length)return'';
+    return'<div class="cr-task-files">'+files.map(function(f){
+      return'<a class="cr-task-file" href="'+esc(f.url)+'" target="_blank" rel="noopener">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':'📎')+'<span>'+esc(f.name)+'</span></a>';
+    }).join('')+'</div>';
+  }
+  async function uploadCreditFile(file){
+    if(!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(file.type))throw new Error('Format accepté : PNG, JPG, WebP ou PDF.');
+    if(file.size>5*1024*1024)throw new Error('Fichier trop lourd (5 Mo maximum).');
+    var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id);
+    var safe=String(file.name||'fichier').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-50);
+    var path=cid+'/credits/'+Date.now()+'-'+safe;
+    var up=await db.storage.from('butcher-media').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+    if(up.error)throw up.error;
+    return{name:file.name,url:db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl,isImage:/^image\//.test(file.type)};
+  }
+  function openCreditConfirmModal(opts){
+    var old=document.getElementById('ws-credit-confirm');if(old)old.remove();
+    var sum=creditSummary(),afterRem=Math.max(0,sum.remaining-1),files=(opts.files||[]).slice();
+    var editable=!!opts.editableDetails;
+    var catName=(CREDIT_CATS.find(function(x){return x[0]===opts.category})||[])[1]||'Modification';
+    var wrap=document.createElement('div');wrap.id='ws-credit-confirm';
+    wrap.innerHTML='<div class="ws-modal-backdrop" data-cc-close></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:540px"><button type="button" class="ws-close" data-cc-close aria-label="Fermer">×</button><span class="cx-ask-pill">Confirmation avant envoi · 1 crédit</span><h2 style="margin:8px 36px 4px 0">'+esc(opts.title)+'</h2><p class="ws-muted" style="margin:0 0 14px;font-size:13px">Vérifiez vos détails avant d’utiliser 1 crédit.</p>'+
+      '<div class="cr-confirm-box">'+
+        '<div class="cr-credit-impact"><div><small>Crédits actuels</small><b>'+fmt(sum.remaining)+' / '+fmt(sum.total)+'</b></div><div class="is-cost"><small>Cette demande</small><b>−1 crédit (en attente)</b></div><div class="is-after"><small>Solde après envoi</small><b>'+fmt(afterRem)+' crédit'+(afterRem>1?'s':'')+'</b></div></div>'+
+        (editable?
+          '<label class="lp-field"><span>Précisez ce que vous souhaitez *</span><textarea name="cc_desc" rows="4" required minlength="10" maxlength="4000" placeholder="Décrivez précisément votre demande (texte, couleurs, horaires, problème constaté)…">'+esc(opts.description||'')+'</textarea></label>'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label class="cr-tool-btn" style="cursor:pointer">📎 Ajouter photo / capture / logo<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cc-file hidden></label><small class="ws-muted" data-cc-upmsg></small></div>'+
+          '<div class="cr-files-list" data-cc-files></div>'
+        :
+          '<div class="cr-confirm-summary"><div><small class="ws-muted">'+esc(catName)+(opts.priority==='urgent'?' · Urgent':'')+'</small><strong>'+esc(opts.title)+'</strong></div>'+(opts.page_url?'<small class="ws-muted">Page : '+esc(opts.page_url)+'</small>':'')+'<p>'+esc(opts.description)+'</p>'+renderCreditAttachments(files)+'</div>'
+        )+
+        '<div><strong style="display:block;font-size:13px;margin-bottom:8px">Ce qui va se passer après l’envoi :</strong>'+
+          '<ol class="cr-after-steps">'+
+            '<li><i>1</i><div><strong>1 crédit mis en attente</strong>Votre solde passe à <b>'+fmt(afterRem)+'</b> et la demande est enregistrée tout de suite dans <b>Suivi de vos demandes</b>.</div></li>'+
+            '<li><i>2</i><div><strong>Prise en charge par l’équipe Stamup</strong>Nous consultons vos détails et pièces jointes, puis réalisons la modification.</div></li>'+
+            '<li><i>3</i><div><strong>Vérification avant validation</strong>Vous recevez une notification dès que c’est prêt à vérifier. Si la demande est annulée, le crédit n’est pas débité.</div></li>'+
+          '</ol>'+
+        '</div>'+
+        '<p class="lp-message" data-cc-msg role="alert"></p>'+
+        '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="lp-secondary" data-cc-close>Modifier</button><button type="button" class="lp-primary" data-cc-send>Confirmer et envoyer (−1 crédit)</button></div>'+
+      '</div></article>';
+    document.body.appendChild(wrap);
+    function close(){wrap.remove()}
+    wrap.querySelectorAll('[data-cc-close]').forEach(function(b){b.onclick=close});
+    var filesEl=wrap.querySelector('[data-cc-files]'),upMsg=wrap.querySelector('[data-cc-upmsg]');
+    function drawFiles(){
+      if(!filesEl)return;
+      filesEl.innerHTML=files.map(function(f,i){
+        return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':'<span>📎</span>')+'<span>'+esc(f.name)+'</span><button type="button" data-cc-del="'+i+'" aria-label="Retirer">×</button></span>';
+      }).join('');
+      filesEl.querySelectorAll('[data-cc-del]').forEach(function(b){b.onclick=function(){files.splice(Number(b.dataset.ccDel),1);drawFiles()}});
+    }
+    drawFiles();
+    var fileInput=wrap.querySelector('[data-cc-file]');
+    if(fileInput){
+      fileInput.onchange=async function(){
+        var list=[].slice.call(this.files||[]);this.value='';if(!list.length)return;
+        upMsg.textContent='Envoi du fichier…';
+        for(var i=0;i<list.length;i++){
+          try{files.push(await uploadCreditFile(list[i]))}
+          catch(x){upMsg.textContent=x.message}
+        }
+        upMsg.textContent='';drawFiles();
+      };
+    }
+    var sendBtn=wrap.querySelector('[data-cc-send]'),msgEl=wrap.querySelector('[data-cc-msg]');
+    sendBtn.onclick=async function(){
+      var descEl=wrap.querySelector('[name="cc_desc"]');
+      var desc=descEl?descEl.value.trim():String(opts.description||'').trim();
+      msgEl.textContent='';
+      if(desc.length<10){msgEl.textContent='Ajoutez un peu plus de détails (au moins 10 caractères) avant d’envoyer.';if(descEl)descEl.focus();return}
+      sendBtn.disabled=true;sendBtn.textContent='Envoi en cours…';
+      var res=await saveCreditFollowup({
+        title:opts.title,
+        category:opts.category,
+        priority:opts.priority||'normal',
+        page_url:opts.page_url||null,
+        description:formatCreditDescription(desc,files)
+      });
+      if(res.error){
+        sendBtn.disabled=false;sendBtn.textContent='Confirmer et envoyer (−1 crédit)';
+        msgEl.textContent='Erreur : '+res.error.message;
+        return;
+      }
+      close();
+      if(opts.onDone)opts.onDone(res.data);
+    };
+  }
   function askDoneHtml(){
-    return'<span class="cx-ask-done">Demande envoyée ✓</span><a class="small-btn" href="#credits">Voir dans Crédits (1 crédit)</a>';
+    return'<span class="cx-ask-done">Demande enregistrée ✓</span><a class="small-btn" href="#credits" data-go-credits-track>Voir dans Crédits (1 crédit)</a>';
+  }
+  async function saveCreditFollowup(opts){
+    var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id);
+    var payload={
+      client_id:cid,
+      created_by:state.session.user.id,
+      title:opts.title,
+      category:opts.category||'content_change',
+      priority:opts.priority||'normal',
+      page_url:opts.page_url||null,
+      description:opts.description,
+      status:'pending',
+      credits_cost:1,
+      credits_charged:false
+    };
+    var r=await db.from('client_credit_requests').insert(payload).select().maybeSingle();
+    if(r.error){
+      // Fallback insert without select() in case RLS restricts RETURNING on insert
+      var r2=await db.from('client_credit_requests').insert(payload);
+      if(r2.error)return{error:r2.error};
+    }
+    var row=(r.data)||Object.assign({id:'tmp-'+Date.now(),created_at:new Date().toISOString()},payload);
+    var fresh=await db.from('client_credit_requests').select('*').eq('client_id',cid).order('created_at',{ascending:false}).limit(200);
+    if(!fresh.error&&Array.isArray(fresh.data)&&fresh.data.length){
+      state.creditRequests=fresh.data;
+      row=fresh.data[0];
+    }else{
+      state.creditRequests=[row].concat(state.creditRequests||[]);
+    }
+    creditsTab='track';creditsFilter='all';creditsFlashId=row.id;
+    syncNavVisibility();syncCreditsBadge();
+    return{data:row};
   }
   function askStamupBox(key){
     var cfg=ASK_HELP[key];if(!cfg)return'';
+    var sum=creditSummary();
     var existing=(state.creditRequests||[]).find(function(r){return r.title===cfg.reqTitle&&['pending','in_progress','in_review'].indexOf(r.status)>=0});
-    return'<div class="cx-ask-box" data-ask-box="'+esc(key)+'"><div class="cx-ask-copy"><div class="cx-ask-top"><strong>'+esc(cfg.title)+'</strong><span class="cx-ask-pill">1 crédit · Offert à la demande</span></div><p>'+esc(cfg.desc)+'</p></div><div class="cx-ask-actions" data-ask-actions>'+(existing?askDoneHtml():'<button type="button" class="lp-secondary" data-ask-team="'+esc(key)+'">Demander à l’équipe Stamup</button>')+'</div></div>';
+    return'<div class="cx-ask-box" data-ask-box="'+esc(key)+'"><div class="cx-ask-copy"><div class="cx-ask-top"><strong>'+esc(cfg.title)+'</strong><span class="cx-ask-pill">1 crédit · '+fmt(sum.remaining)+' restant'+(sum.remaining>1?'s':'')+'</span></div><p>'+esc(cfg.desc)+'</p></div><div class="cx-ask-actions" data-ask-actions>'+(existing?askDoneHtml():'<button type="button" class="lp-secondary" data-ask-team="'+esc(key)+'">Demander à l’équipe Stamup</button>')+'</div></div>';
   }
   function bindAskStamup(root){
     if(!root)return;
     root.querySelectorAll('[data-ask-team]').forEach(function(btn){
-      btn.onclick=async function(){
+      btn.onclick=function(){
         var key=btn.dataset.askTeam,cfg=ASK_HELP[key];if(!cfg)return;
         var boxEl=btn.closest('[data-ask-box]'),actionsEl=boxEl&&boxEl.querySelector('[data-ask-actions]');
-        btn.disabled=true;btn.textContent='Envoi…';
         var shop=state.profile&&state.profile.business_name?' ('+state.profile.business_name+')':'';
-        var payload={client_id:state.session.user.id,created_by:state.session.user.id,title:cfg.reqTitle,category:cfg.category,priority:'normal',page_url:null,description:cfg.reqDesc+shop,status:'pending',credits_cost:1,credits_charged:false};
-        var r=await db.from('client_credit_requests').insert(payload).select().single();
-        if(r.error){
-          btn.disabled=false;btn.textContent='Demander à l’équipe Stamup';
-          toast('Impossible d’envoyer la demande : '+r.error.message);
-          return;
-        }
-        state.creditRequests=[r.data||Object.assign({id:'tmp-'+Date.now(),created_at:new Date().toISOString()},payload)].concat(state.creditRequests||[]);
-        syncNavVisibility();syncCreditsBadge();
-        if(actionsEl)actionsEl.innerHTML=askDoneHtml();
-        toast('Demande envoyée · visible dans Crédits (1 crédit) ✓');
+        openCreditConfirmModal({
+          title:cfg.reqTitle,
+          category:cfg.category,
+          description:cfg.reqDesc+shop,
+          editableDetails:true,
+          onDone:function(){
+            if(actionsEl)actionsEl.innerHTML=askDoneHtml();
+            toast('1 crédit en attente · enregistré dans Crédits ✓');
+          }
+        });
       };
+    });
+    root.querySelectorAll('[data-go-credits-track]').forEach(function(a){
+      a.onclick=function(){creditsTab='track';creditsFilter='all'};
     });
   }
   function guideBox(title,text,anim,compact){
@@ -460,8 +615,14 @@
         }
         askBtn.textContent='Demande envoyée ✓';
         askMsg.style.color='#15803D';
-        askMsg.textContent=r.data&&r.data.already_requested?'Votre demande est déjà en cours de traitement par l’équipe Stamup ✓':'Demande envoyée à Stamup ✓ Nous allons configurer votre lien d’avis Google pour vous.';
-        toast('Demande envoyée à Stamup ✓');
+        var revTitle='Avis Google · Configuration du lien';
+        var hasRevReq=(state.creditRequests||[]).some(function(x){return x.title===revTitle&&['pending','in_progress','in_review'].indexOf(x.status)>=0});
+        if(!hasRevReq){
+          var shopLabel=state.profile&&state.profile.business_name?' ('+state.profile.business_name+')':'';
+          await saveCreditFollowup({title:revTitle,category:'seo_update',description:'Demande envoyée depuis Avis Google : merci de retrouver et configurer notre lien Google Business Profile.'+shopLabel});
+        }
+        askMsg.innerHTML=(r.data&&r.data.already_requested?'Votre demande est déjà en cours de traitement par l’équipe Stamup ✓':'Demande envoyée à Stamup ✓ Nous allons configurer votre lien d’avis Google pour vous.')+' <a class="small-btn" href="#credits" style="margin-left:6px">Voir dans Crédits (1 crédit)</a>';
+        toast('Enregistré dans Crédits pour le suivi ✓');
       };
     }
     var f=content.querySelector('[data-review-form]');f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('button'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_google_review_enabled:d.has('enabled'),p_google_review_url:d.get('url'),p_review_after_visits:Number(d.get('threshold'))}));if(r.error){m.textContent=r.error.message==='invalid_google_review_url'?'Utilisez le lien Google fourni dans votre fiche d’établissement.':'Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer');return}await load();toast('Paramètres Avis Google enregistrés')};
@@ -529,7 +690,7 @@
     var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
     var key={analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName];
-    if(routeName==='credits'&&((state.creditRequests&&state.creditRequests.length>0)||!!state.creditBalance))return true;
+    if(routeName==='credits')return true;
     return !key||state.features[key]===true;
   }
   function defaultRoute(){
@@ -654,86 +815,250 @@
   var CREDIT_CATS=[['website_update','Modification site web'],['content_change','Texte / Photo / Tarif'],['new_section','Nouvelle section / Promo'],['seo_update','SEO / Google Business'],['bug_fix','Correction / Technique'],['other','Autre demande / Détail']];
   var CREDIT_STATUSES={pending:'En attente',in_progress:'En cours',in_review:'Prêt à vérifier',completed:'Terminée',cancelled:'Annulée'};
   var CREDIT_IDEAS=[
-    ['Modifier un texte / tarif','content_change','Mettre à jour nos tarifs et textes sur la page d’accueil','Merci de mettre à jour les informations suivantes : '],
-    ['Changer une photo / bannière','content_change','Remplacer la photo principale du site','Je souhaite changer l’image de la section suivante : '],
-    ['Ajouter une promotion','new_section','Ajouter une offre promotionnelle sur le site','Merci d’afficher cette promotion sur le site : '],
-    ['Horaires / coordonnées','website_update','Mettre à jour nos horaires d’ouverture','Voici nos nouveaux horaires / coordonnées : '],
-    ['Question / détail','other','Demande d’information sur le site','Bonjour, j’aurais besoin d’un détail concernant : ']
+    ['Logo du commerce','content_change','Créer ou ajouter le logo du commerce','Je souhaite ajouter ou améliorer mon logo sur ma carte de fidélité et mes affiches.\n• Nom du commerce : \n• Couleurs / style souhaité : '],
+    ['Modifier un texte / tarif','content_change','Mettre à jour nos tarifs et textes sur la page d’accueil','• Page concernée : \n• Texte actuel : \n• Nouveau texte souhaité : '],
+    ['Changer une photo / bannière','content_change','Remplacer une photo sur le site','• Section concernée : \n• J’ai joint la nouvelle photo ci-dessous.'],
+    ['Ajouter une promotion','new_section','Ajouter une offre promotionnelle sur le site','• Titre de la promo : \n• Offre exacte : \n• Durée / dates : '],
+    ['Horaires / coordonnées','website_update','Mettre à jour nos horaires ou téléphone','• Nouveaux horaires : \n• Téléphone / adresse : '],
+    ['Signaler un problème','bug_fix','Signaler un problème technique','• Ce qui ne fonctionne pas : \n• Sur quel appareil (iPhone, Android, PC) : \n• Page concernée : ']
   ];
+  var creditsTab='',creditsFilter='all',creditsFlashId='',creditDraftFiles=[];
+  function analyzeCreditDraft(title,desc,url,files){
+    var text=(title+' '+desc).toLowerCase();
+    var suggested='website_update';
+    if(/bug|erreur|marche pas|probl[eè]me|bloque|cass|affiche pas|ne s.ouvre/.test(text))suggested='bug_fix';
+    else if(/google|avis|seo|maps|classement|r[eé]f[eé]rencement/.test(text))suggested='seo_update';
+    else if(/promo|offre|section|nouveaut|banni[eè]re/.test(text))suggested='new_section';
+    else if(/logo|photo|image|texte|tarif|prix|couleur|description/.test(text))suggested='content_change';
+    var hasTitle=title.trim().length>=4;
+    var hasDetail=desc.trim().length>=20;
+    var hasContext=files.length>0||!!url.trim()||/(page|accueil|carte|logo|horaire|téléphone|telephone|bouton|écran|ecran|iphone|android|tarif|section)/i.test(text);
+    var ready=hasTitle&&hasDetail;
+    var tip=!hasTitle&&!hasDetail?'Décrivez votre demande comme dans un message, ou cliquez sur « ✨ M’aider à rédiger ».':!hasTitle?'Ajoutez un titre court pour résumer votre demande.':!hasDetail?'Ajoutez quelques précisions (texte exact, souci constaté ou résultat attendu) avant d’envoyer.':!hasContext?'Conseil : précisez la page concernée ou joignez une capture pour un traitement encore plus rapide.':'Parfait ! Votre demande contient tous les détails pour être traitée dès confirmation.';
+    return{suggested:suggested,hasTitle:hasTitle,hasDetail:hasDetail,hasContext:hasContext,ready:ready,tip:tip};
+  }
   function creditsView(){
-    var bal=state.creditBalance||{credits_total:0,credits_used:0,plan_label:'Pack Crédits'};
-    var total=Number(bal.credits_total)||0,used=Number(bal.credits_used)||0,remaining=Math.max(0,total-used);
+    var sum=creditSummary(),total=sum.total,used=sum.used,remaining=sum.remaining,pendingReserved=sum.pendingReserved;
     var reqs=state.creditRequests||[];
-    var activeCount=reqs.filter(function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0}).length;
+    var activeReqs=reqs.filter(function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0});
+    var activeCount=activeReqs.length;
+    var reviewCount=reqs.filter(function(r){return r.status==='in_review'}).length;
     var doneCount=reqs.filter(function(r){return r.status==='completed'}).length;
+    if(!creditsTab)creditsTab=reqs.length?'track':'new';
     var catName=function(c){var f=CREDIT_CATS.find(function(x){return x[0]===c});return f?f[1]:c};
+    function stageOf(status){return{pending:0,in_progress:1,in_review:2,completed:3}[status]}
+    var STAGES=['Reçue','En cours','À vérifier','Terminée'];
 
-    var listHtml=reqs.length?reqs.map(function(r){
-      return'<article class="ws-task-card" data-req-id="'+esc(r.id)+'">'+
+    var focusReq=activeReqs[0]||reqs[0]||null;
+    var focusStage=focusReq&&stageOf(focusReq.status)!=null?stageOf(focusReq.status):1;
+    var focusTitle=focusReq?focusReq.title:'Logo, carte, affiches ou site web';
+    var focusBadge=focusReq?(CREDIT_STATUSES[focusReq.status]||focusReq.status):'Suivi en direct';
+    var focusToast=focusReq?(focusReq.status==='in_review'?'Prêt à vérifier sur votre espace !':focusReq.status==='completed'?'Mise en ligne terminée ✓':focusReq.status==='in_progress'?'L’équipe Stamup travaille dessus':'1 crédit en attente · Enregistrée'):'Chaque demande est suivie étape par étape';
+
+    var phoneHero='<div class="cr-phone-hero">'+
+      '<div class="cr-phone-info">'+
+        '<span class="cr-live-pill"><i></i>Suivi en direct</span>'+
+        '<h3>'+(focusReq?'Votre demande est bien enregistrée':'Suivez chaque demande depuis votre téléphone')+'</h3>'+
+        '<p>'+(focusReq?'Suivez l’avancement étape par étape et échangez avec votre équipe Stamup directement ici.':'Dès qu’un crédit est envoyé (depuis Logo, Carte, Affiches ou ici), il s’enregistre automatiquement pour le suivi.')+'</p>'+
+      '</div>'+
+      '<div class="cr-phone" aria-hidden="true"><div class="cr-phone-screen">'+
+        '<div class="cr-phone-bar"><span>9:41</span><span class="cr-phone-island"></span><span>5G</span></div>'+
+        '<div class="cr-phone-card">'+
+          '<div class="cr-phone-card-head"><small>'+esc(focusBadge)+'</small><span>'+(focusReq?fmt(focusReq.credits_cost||1)+' crédit':'1 crédit')+'</span></div>'+
+          '<strong>'+esc(focusTitle)+'</strong>'+
+          '<div class="cr-phone-steps">'+['Reçue','En cours','Vérif.','En ligne'].map(function(lbl,i){
+            var cls=i<focusStage?'is-done':i===focusStage?'is-now':'';
+            return'<span class="'+cls+'"><i></i>'+lbl+'</span>';
+          }).join('')+'</div>'+
+        '</div>'+
+        '<div class="cr-phone-toast"><b>★</b><span>'+esc(focusToast)+'</span></div>'+
+      '</div></div>'+
+    '</div>';
+
+    var filtered=reqs.filter(function(r){
+      if(creditsFilter==='active')return['pending','in_progress','in_review'].indexOf(r.status)>=0;
+      if(creditsFilter==='in_review')return r.status==='in_review';
+      if(creditsFilter==='completed')return r.status==='completed';
+      return true;
+    });
+    var filterBar=reqs.length?'<div class="cr-filters" role="tablist" aria-label="Filtrer les demandes">'+
+      [['all','Toutes',reqs.length],['active','En cours',activeCount],['in_review','À vérifier',reviewCount],['completed','Terminées',doneCount]].map(function(f){
+        return'<button type="button" role="tab" class="cr-filter" data-cr-filter="'+f[0]+'" aria-selected="'+(creditsFilter===f[0])+'">'+f[1]+' <b>'+f[2]+'</b></button>';
+      }).join('')+'</div>':'';
+
+    var listHtml=filtered.length?filtered.map(function(r,idx){
+      var st=stageOf(r.status),parsed=splitCreditAttachments(r.description);
+      var timelineHtml=st!=null?'<div class="cr-timeline" aria-label="Progression">'+STAGES.map(function(lbl,i){
+        var cls=i<st||(st===3&&i===3)?'is-done':i===st?'is-now':'';
+        return'<div class="cr-step '+cls+'"><i></i><span>'+(i<st||(st===3&&i===3)?'✓ ':'')+lbl+'</span></div>';
+      }).join('')+'</div>':'';
+      var quickHtml=r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait !</button><button type="button" data-focus-reply="'+esc(r.id)+'">Demander un ajustement</button></div>':'';
+      return'<article class="ws-task-card'+(creditsFlashId===r.id?' is-new-flash':'')+'" style="--i:'+Math.min(idx,8)+'" data-req-id="'+esc(r.id)+'">'+
         '<div class="ws-task-top"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+(r.priority==='urgent'?' · <b style="color:#b91c1c">Urgent</b>':'')+' · '+date(r.created_at)+'</small></div>'+
-        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+(r.status!=='cancelled'&&!r.credits_charged?' · en attente':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
+        timelineHtml+
         (r.page_url?'<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+
-        '<p class="ws-task-desc">'+esc(r.description).replace(/\n/g,'<br>')+'</p>'+
+        '<p class="ws-task-desc">'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+
+        renderCreditAttachments(parsed.files)+
         (r.admin_reply?'<div class="ws-reply-box"><strong>Réponse de votre équipe :</strong><p>'+esc(r.admin_reply).replace(/\n/g,'<br>')+'</p></div>':'')+
         (r.client_feedback?'<p class="ws-muted" style="margin:8px 0 0;font-size:13px"><strong>Votre retour :</strong> '+esc(r.client_feedback)+'</p>':'')+
-        (r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Ajouter une précision ou confirmer la modification…" value="'+esc(r.client_feedback||'')+'"><button class="small-btn" type="submit">Envoyer</button></form>':'')+
+        quickHtml+
+        (r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Ajouter une précision ou confirmer…" value="'+esc(r.client_feedback||'')+'"><button class="small-btn" type="submit">Envoyer</button></form>':'')+
       '</article>';
-    }).join(''):'<div class="empty-state">Aucune demande pour le moment. Utilisez le formulaire à gauche pour demander une modification sur votre site web.</div>';
+    }).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande pour le moment. Envoyez votre première demande pour la suivre en direct ici.')+'</div>';
 
-    content.innerHTML=head('','Credits & Demandes','Demandez à l’équipe Stamup de s’occuper de votre logo, votre carte, vos affiches ou votre site web.')+
-      guideBox('Des crédits pour vous aider à chaque étape','Utilisez « Demander à l’équipe Stamup » depuis Logo, Carte, Affiches, Notifications ou ci-dessous. Chaque demande apparaît ici à 1 crédit (offert à la demande, sans débit immédiat).','<span class="cx-anim-pulse">'+icon('star')+'</span>',true)+
+    var topWallet='<div class="cr-top-wallet" aria-label="Solde crédits"><span>Crédits disponibles :</span><b>'+fmt(remaining)+' / '+fmt(total)+'</b>'+(pendingReserved?'<small>('+fmt(pendingReserved)+' en attente)</small>':'<small>· '+esc(sum.label)+'</small>')+'</div>';
+
+    content.innerHTML=head('','Credits & Demandes','Écrivez votre besoin simplement : nous vérifions les détails avec vous avant d’utiliser 1 crédit.',topWallet)+
       '<section class="stats-grid">'+
-        stat('Crédits disponibles',remaining,esc(bal.plan_label||'Pack Crédits'))+
-        stat('Crédits utilisés',used,'Sur '+fmt(total)+' crédit'+(total>1?'s':''))+
-        stat('Demandes en cours',activeCount,'En attente ou en traitement')+
+        stat('Crédits disponibles',remaining,'Sur '+fmt(total)+' · '+esc(sum.label))+
+        stat('En attente (réservés)',pendingReserved,activeCount+' demande'+(activeCount>1?'s':'')+' active'+(activeCount>1?'s':''))+
+        stat('Crédits validés',used,'Déjà utilisés')+
         stat('Demandes terminées',doneCount,'Mises en ligne')+
       '</section>'+
-      '<div class="ws-two" style="margin-top:16px">'+
-        '<section class="panel"><div class="panel-head"><div><h2>Nouvelle demande</h2><p>Décrivez ce que vous souhaitez modifier sur votre site web.</p></div></div>'+
+      '<div class="cr-mobile-tabs" role="tablist" aria-label="Section crédits">'+
+        '<button type="button" role="tab" data-cr-tab="track" aria-selected="'+(creditsTab==='track')+'">Suivi de vos demandes <span class="cr-tab-pill">'+reqs.length+'</span></button>'+
+        '<button type="button" role="tab" data-cr-tab="new" aria-selected="'+(creditsTab==='new')+'">+ Nouvelle demande</button>'+
+      '</div>'+
+      '<div class="cr-layout">'+
+        '<section class="panel" data-cr-pane="new"'+(creditsTab==='new'?'':' hidden')+'><div class="panel-head"><div><h2>Nouvelle demande</h2><p>Écrivez comme dans un assistant : vérifiez, joignez vos images, puis confirmez (1 crédit).</p></div></div>'+
           '<div class="ws-chips" style="margin-bottom:12px">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="small-btn" data-credit-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
-          '<form data-credit-form><div class="form-grid">'+
-            '<label class="lp-field wide"><span>Titre de la demande *</span><input name="title" required minlength="2" maxlength="180" placeholder="Ex. Mettre à jour les horaires d’été sur la page contact"></label>'+
-            '<label class="lp-field"><span>Catégorie</span><select name="category">'+CREDIT_CATS.map(function(c){return'<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join('')+'</select></label>'+
-            '<label class="lp-field"><span>Priorité</span><select name="priority"><option value="normal">Normale</option><option value="urgent">Urgente</option></select></label>'+
-            '<label class="lp-field wide"><span>Lien de la page concernée (optionnel)</span><input type="url" name="page_url" placeholder="https://votresite.fr/tarifs"></label>'+
-            '<label class="lp-field wide"><span>Détails de votre demande *</span><textarea name="description" rows="4" required minlength="3" maxlength="4000" placeholder="Expliquez clairement les textes, photos ou changements souhaités…"></textarea></label>'+
-          '</div><div class="form-actions"><button class="lp-primary" type="submit">Envoyer ma demande</button></div><p class="lp-message" data-credit-msg role="status"></p></form>'+
+          '<form data-credit-form novalidate>'+
+            '<div class="cr-composer">'+
+              '<input class="cr-composer-title" name="title" required minlength="2" maxlength="180" placeholder="Sujet court (ex. Mettre à jour les horaires / logo)">'+
+              '<textarea class="cr-composer-body" name="description" rows="4" required minlength="3" maxlength="4000" placeholder="Expliquez simplement ce que vous voulez changer ou le problème rencontré…"></textarea>'+
+              '<div class="cr-files-list" data-cr-files></div>'+
+              '<div class="cr-composer-bar">'+
+                '<div class="cr-composer-tools">'+
+                  '<label class="cr-tool-btn" style="cursor:pointer">📎 Photo / fichier<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cr-file hidden></label>'+
+                  '<button type="button" class="cr-tool-btn is-ai" data-cr-assist>✨ M’aider à rédiger</button>'+
+                '</div>'+
+                '<small class="ws-muted" data-cr-upmsg></small>'+
+              '</div>'+
+            '</div>'+
+            '<div class="cr-ai-check" data-cr-check style="margin-top:12px"></div>'+
+            '<div class="form-grid" style="margin-top:12px">'+
+              '<label class="lp-field"><span>Catégorie</span><select name="category">'+CREDIT_CATS.map(function(c){return'<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join('')+'</select></label>'+
+              '<label class="lp-field"><span>Priorité</span><select name="priority"><option value="normal">Normale</option><option value="urgent">Urgente</option></select></label>'+
+              '<label class="lp-field wide"><span>Lien de la page concernée (optionnel)</span><input type="url" name="page_url" placeholder="https://votresite.fr/tarifs"></label>'+
+            '</div>'+
+            '<div class="form-actions"><button class="lp-primary" type="submit">Vérifier &amp; confirmer (−1 crédit) →</button></div>'+
+            '<p class="lp-message" data-credit-msg role="status"></p>'+
+          '</form>'+
         '</section>'+
-        '<section class="panel"><div class="panel-head"><div><h2>Suivi de vos demandes</h2><p>Échangez directement avec votre équipe Stamup.</p></div></div>'+listHtml+'</section>'+
+        '<section class="panel" data-cr-pane="track"'+(creditsTab==='track'?'':' hidden')+'><div class="panel-head"><div><h2>Suivi de vos demandes</h2><p>Suivez l’avancement en direct et échangez avec votre équipe Stamup.</p></div></div>'+phoneHero+filterBar+listHtml+'</section>'+
       '</div>';
 
+    content.querySelectorAll('[data-cr-tab]').forEach(function(b){
+      b.onclick=function(){
+        creditsTab=b.dataset.crTab;
+        content.querySelectorAll('[data-cr-tab]').forEach(function(x){x.setAttribute('aria-selected',String(x.dataset.crTab===creditsTab))});
+        content.querySelectorAll('[data-cr-pane]').forEach(function(p){p.hidden=p.dataset.crPane!==creditsTab});
+      };
+    });
+    content.querySelectorAll('[data-cr-filter]').forEach(function(b){
+      b.onclick=function(){creditsFilter=b.dataset.crFilter;creditsView()};
+    });
+    if(creditsFlashId){
+      var flashEl=content.querySelector('[data-req-id="'+creditsFlashId+'"]');
+      creditsFlashId='';
+      if(flashEl&&window.innerWidth<=640)setTimeout(function(){flashEl.scrollIntoView({behavior:'smooth',block:'nearest'})},120);
+    }
+
     var form=content.querySelector('[data-credit-form]'),msg=content.querySelector('[data-credit-msg]');
+    var checkBox=form.querySelector('[data-cr-check]'),filesBox=form.querySelector('[data-cr-files]'),upMsg=form.querySelector('[data-cr-upmsg]');
+    var catManual=false;
+    form.elements.category.addEventListener('change',function(){catManual=true});
+
+    function drawDraftFiles(){
+      filesBox.innerHTML=creditDraftFiles.map(function(f,i){
+        return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':'<span>📎</span>')+'<span>'+esc(f.name)+'</span><button type="button" data-draft-del="'+i+'" aria-label="Retirer">×</button></span>';
+      }).join('');
+      filesBox.querySelectorAll('[data-draft-del]').forEach(function(b){
+        b.onclick=function(){creditDraftFiles.splice(Number(b.dataset.draftDel),1);drawDraftFiles();refreshCheck()};
+      });
+    }
+    function refreshCheck(){
+      var a=analyzeCreditDraft(form.elements.title.value,form.elements.description.value,form.elements.page_url.value,creditDraftFiles);
+      if(!catManual&&(form.elements.title.value.trim()||form.elements.description.value.trim()))form.elements.category.value=a.suggested;
+      checkBox.innerHTML='<div class="cr-ai-head"><strong>Vérification avant envoi</strong><span class="cr-ai-badge'+(a.ready?' is-ready':'')+'">'+(a.ready?'Prêt à confirmer (1 crédit)':'Détails à compléter')+'</span></div>'+
+        '<div class="cr-ai-items">'+
+          '<span class="'+(a.hasTitle?'is-ok':'')+'">'+(a.hasTitle?'✓':'○')+' Sujet clair</span>'+
+          '<span class="'+(a.hasDetail?'is-ok':'')+'">'+(a.hasDetail?'✓':'○')+' Explication détaillée</span>'+
+          '<span class="'+(a.hasContext?'is-ok':'')+'">'+(a.hasContext?'✓':'💡')+' Page ou capture</span>'+
+        '</div>'+
+        '<small class="ws-muted">'+esc(a.tip)+'</small>';
+    }
+    drawDraftFiles();refreshCheck();
+    form.addEventListener('input',refreshCheck);
+
+    form.querySelector('[data-cr-file]').onchange=async function(){
+      var list=[].slice.call(this.files||[]);this.value='';if(!list.length)return;
+      upMsg.textContent='Envoi en cours…';
+      for(var i=0;i<list.length;i++){
+        try{creditDraftFiles.push(await uploadCreditFile(list[i]))}
+        catch(x){upMsg.textContent=x.message}
+      }
+      upMsg.textContent='';drawDraftFiles();refreshCheck();
+    };
+    form.querySelector('[data-cr-assist]').onclick=function(){
+      var t=form.elements.title.value.trim(),d=form.elements.description.value.trim();
+      var a=analyzeCreditDraft(t,d,form.elements.page_url.value,creditDraftFiles);
+      form.elements.category.value=a.suggested;
+      if(!t&&d){form.elements.title.value=d.split(/[\n.!?]/)[0].trim().slice(0,80)}
+      else if(!t){form.elements.title.value='Demande de modification / assistance'}
+      if(!/•/.test(d)){
+        form.elements.description.value=(d?'• Ce que je souhaite :\n'+d+'\n\n':'• Ce que je souhaite :\n\n')+'• Page ou endroit concerné :\n• Texte, couleur ou résultat attendu :';
+      }
+      refreshCheck();
+      form.elements.description.focus();
+      toast('Modèle structuré ajouté : complétez puis vérifiez avant d’envoyer');
+    };
     content.querySelectorAll('[data-credit-idea]').forEach(function(b){
       b.onclick=function(){
         var idea=CREDIT_IDEAS[Number(b.dataset.creditIdea)];
-        form.elements.category.value=idea[1];
+        form.elements.category.value=idea[1];catManual=true;
         form.elements.title.value=idea[2];
         form.elements.description.value=idea[3];
+        refreshCheck();
         form.elements.description.focus();
       };
     });
-    form.onsubmit=async function(ev){
-      ev.preventDefault();
-      var btn=form.querySelector('[type=submit]'),fd=new FormData(form);
-      btn.disabled=true;btn.textContent='Envoi…';msg.textContent='';
-      var r=await db.from('client_credit_requests').insert({
-        client_id:state.session.user.id,
-        created_by:state.session.user.id,
-        title:String(fd.get('title')||'').trim(),
-        category:String(fd.get('category')||'website_update'),
-        priority:String(fd.get('priority')||'normal'),
-        page_url:String(fd.get('page_url')||'').trim()||null,
-        description:String(fd.get('description')||'').trim(),
-        status:'pending',
-        credits_cost:1,
-        credits_charged:false
+    form.onsubmit=function(ev){
+      ev.preventDefault();msg.textContent='';
+      var title=form.elements.title.value.trim(),desc=form.elements.description.value.trim();
+      if(title.length<4){msg.textContent='Écrivez un sujet court (au moins 4 caractères).';form.elements.title.focus();return}
+      if(desc.length<15){msg.textContent='Ajoutez un peu plus de détails (au moins 15 caractères) ou utilisez « ✨ M’aider à rédiger ».';form.elements.description.focus();return}
+      openCreditConfirmModal({
+        title:title,
+        category:form.elements.category.value,
+        priority:form.elements.priority.value,
+        page_url:form.elements.page_url.value.trim()||null,
+        description:desc,
+        files:creditDraftFiles,
+        editableDetails:false,
+        onDone:function(){
+          creditDraftFiles=[];catManual=false;
+          form.reset();
+          toast('1 crédit en attente · enregistré dans le suivi ✓');
+          creditsView();
+        }
       });
-      btn.disabled=false;btn.textContent='Envoyer ma demande';
-      if(r.error){msg.style.color='#c53939';msg.textContent='Erreur : '+r.error.message;return}
-      form.reset();msg.style.color='#15803D';msg.textContent='Demande envoyée ✓ Notre équipe va la traiter rapidement.';
-      toast('Demande envoyée');
-      await load();
     };
+    content.querySelectorAll('[data-quick-reply]').forEach(function(b){
+      b.onclick=async function(){
+        var rf=content.querySelector('[data-client-reply="'+b.dataset.req+'"]');
+        if(!rf)return;
+        rf.elements.feedback.value=b.dataset.quickReply;
+        rf.dispatchEvent(new Event('submit',{cancelable:true}));
+      };
+    });
+    content.querySelectorAll('[data-focus-reply]').forEach(function(b){
+      b.onclick=function(){
+        var rf=content.querySelector('[data-client-reply="'+b.dataset.focusReply+'"]');
+        if(rf&&rf.elements.feedback){rf.elements.feedback.focus()}
+      };
+    });
     content.querySelectorAll('[data-client-reply]').forEach(function(rf){
       rf.onsubmit=async function(ev){
         ev.preventDefault();
@@ -744,6 +1069,7 @@
         btn.disabled=false;btn.textContent='Envoyer';
         if(r.error){toast('Erreur : '+r.error.message);return}
         toast('Précision envoyée ✓');
+        creditsTab='track';
         await load();
       };
     });
@@ -1265,7 +1591,7 @@
       '<section class="overview-lower"><section class="panel"><div class="panel-head"><div><h2>Activité récente</h2><p>Les derniers passages de vos clients.</p></div><a href="#visits" class="small-btn">Tout voir</a></div>'+visitsTable(state.visits.slice(0,6),'#visits')+'</section>'+
       '<div class="overview-side">'+(done<steps.length?'<section class="panel"><div class="panel-head" style="margin-bottom:0"><div><h2>Configuration</h2><p>'+done+' étape'+(done>1?'s':'')+' sur '+steps.length+' terminée'+(done>1?'s':'')+'</p></div></div><div class="sbx-progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Configuration du programme"><i style="width:'+pct+'%"></i></div><ul class="sbx-steps">'+steps.map(function(x){return'<li class="'+(x[0]?'done':'')+'"><i>'+(x[0]?icon('check'):'')+'</i>'+(x[0]||!x[2]?'<span>'+x[1]+'</span>':'<a href="'+x[2]+'">'+x[1]+'</a>')+(x[3]&&!x[0]?'<em class="sbx-required">Obligatoire</em>':'')+'</li>'}).join('')+'</ul></section>':'')+
       '<section class="panel ov-card-summary"><div class="panel-head"><div><h2>Votre carte</h2></div>'+badge(p.status||'configuring')+'</div><div class="ov-mini-card">'+window.LoyaltyCard.html({business_name:state.profile.business_name,name:p.name||'Ma carte de fidélité',reward_description:v.reward_description||'Votre récompense',terms:'',points_required:v.points_required||10,primary_color:p.primary_color,logo:state.profile.logo_url,placeholder:true,design:p.card_design,extra_rewards:v.extra_rewards},Math.min(3,(v.points_required||10)-1),true)+'</div><a class="health-row" href="#card"><span>Tampons</span><b>'+(v.points_required?v.points_required+' visites':'—')+'</b></a><a class="health-row" href="#card"><span>Récompense</span><b>'+esc(v.reward_description||'—')+'</b></a><a class="lp-secondary ov-edit" href="#card">Modifier tampons, récompense ou logo</a></section>'+
-      (!state.staffMembership?'<section class="panel"><div class="panel-head"><div><h2>Crédits &amp; Aide Stamup</h2><p>Besoin d’un coup de main pour votre logo, carte ou affiches ? Notre équipe s’en charge.</p></div><span class="cx-ask-pill">'+(state.creditBalance?fmt(Math.max(0,(Number(state.creditBalance.credits_total)||0)-(Number(state.creditBalance.credits_used)||0)))+' disponible(s)':'1 crédit offert')+'</span></div><a class="lp-secondary ov-edit" href="'+(featureEnabled('credits')?'#credits':'#card')+'">'+(featureEnabled('credits')?'Voir mes crédits & demandes':'Demander de l’aide depuis Ma carte')+'</a></section>':'')+'</div></section>';
+      (!state.staffMembership?(function(){var cs=creditSummary();return'<section class="panel"><div class="panel-head"><div><h2>Crédits &amp; Aide Stamup</h2><p>Besoin d’un coup de main pour votre logo, carte ou affiches ? Notre équipe s’en charge.</p></div><span class="cx-ask-pill">'+fmt(cs.remaining)+' / '+fmt(cs.total)+' restant'+(cs.remaining>1?'s':'')+(cs.pendingReserved?' · '+fmt(cs.pendingReserved)+' en attente':'')+'</span></div><a class="lp-secondary ov-edit" href="'+(featureEnabled('credits')?'#credits':'#card')+'">'+(featureEnabled('credits')?'Voir mes crédits & demandes':'Demander de l’aide depuis Ma carte')+'</a></section>'}()):'')+'</div></section>';
     bindChart();
     content.querySelector('[data-refresh]').onclick=function(){var b=this;b.disabled=true;load().then(function(){toast('Données actualisées')}).catch(function(x){toast('Actualisation impossible : '+x.message);b.disabled=false})};
   }
