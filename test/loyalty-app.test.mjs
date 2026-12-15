@@ -228,3 +228,9 @@ test('Google reviews and statistics: read through the database rules, hidden wit
   assert.match(google, /o\.adminView&&!own&&shared===false/); assert.match(google, /esc\(x\.comment\)/); assert.match(google, /esc\(x\.reply_comment\)/);
   assert.match(await file('loyalty/assets/client.js'), /data-google-data/);
 });
+
+test('Google statistics chart: same chart as Analytics, live history, and a missing figure is never shown as zero', async () => {
+  const [google, client] = await Promise.all(['loyalty/assets/google.js', 'loyalty/assets/client.js'].map(file));
+  assert.match(client, /chart:enhanceChart,growth:growthBadge/);
+  for (const part of ["call(o.db,'statistics')", 'ov-chart-panel', 'Semaine', '12 mois', 'Pas de données Google', 'Pas encore de données', 'dernier jour connu']) assert.ok(google.includes(part), part);
+});

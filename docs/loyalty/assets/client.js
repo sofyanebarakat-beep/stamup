@@ -610,7 +610,7 @@
       '</section>':'';
     content.innerHTML=head('','Avis Google','Vos avis et les chiffres de votre fiche Google.')+
       '<div data-google-data></div><div data-google-connect></div><div data-google-manual>'+figures+'</div>';
-    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,data:content.querySelector('[data-google-data]'),adminView:adminView,clientId:state.session.user.id});
+    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,data:content.querySelector('[data-google-data]'),chart:enhanceChart,growth:growthBadge,adminView:adminView,clientId:state.session.user.id});
   }
   // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}
@@ -1803,13 +1803,13 @@
     bars.forEach(function(b){b.addEventListener('mouseenter',function(){show(b)});b.addEventListener('focus',function(){show(b)})});
     box.addEventListener('mouseleave',hide);box.addEventListener('focusout',hide);
     // Trend: moving average (3 bars, or 7 days in day views) drawn over the bars, stopping at today.
-    var vals=bars.map(function(b){return b.classList.contains('is-future')?null:(parseFloat(b.querySelector('i').style.height)||0)}),last=-1;vals.forEach(function(v,i){if(v!==null)last=i});
-    if(last>=2&&vals.some(function(v){return v>0})){
+    var vals=bars.map(function(b){return b.classList.contains('is-future')?null:(parseFloat(b.querySelector('i').style.height)||0)}),last=-1,first=vals.findIndex(function(v){return v!==null});vals.forEach(function(v,i){if(v!==null)last=i});
+    if(last-first>=2&&vals.some(function(v){return v>0})){
       var span=n>20?7:3,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ov-trend');svg.setAttribute('aria-hidden','true');chart.appendChild(svg);
       var total=panel.querySelector('.ov-total');if(total&&!total.querySelector('.ov-trend-key'))total.insertAdjacentHTML('beforeend','<span class="ov-trend-key" title="Moyenne mobile sur '+span+(n>20?' jours':' périodes')+'">Tendance</span>');
       var paint=function(){
         if(!svg.isConnected){if(ro)ro.disconnect();return}var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;var p=[];
-        for(var i=0;i<=last;i++){var s=0,c=0;for(var j=Math.max(0,i-span+1);j<=i;j++){s+=vals[j];c++}var br=bars[i].getBoundingClientRect();p.push([br.left+br.width/2-r.left,r.height*(1-Math.min(100,s/c)/100)])}
+        for(var i=first;i<=last;i++){var s=0,c=0;for(var j=Math.max(first,i-span+1);j<=i;j++){s+=vals[j];c++}var br=bars[i].getBoundingClientRect();p.push([br.left+br.width/2-r.left,r.height*(1-Math.min(100,s/c)/100)])}
         var d='M'+p[0][0].toFixed(1)+' '+p[0][1].toFixed(1);for(var k=1;k<p.length;k++){var a=p[k-2]||p[k-1],b0=p[k-1],b1=p[k],c2=p[k+1]||p[k];d+=' C'+(b0[0]+(b1[0]-a[0])/6).toFixed(1)+' '+(b0[1]+(b1[1]-a[1])/6).toFixed(1)+' '+(b1[0]-(c2[0]-b0[0])/6).toFixed(1)+' '+(b1[1]-(c2[1]-b0[1])/6).toFixed(1)+' '+b1[0].toFixed(1)+' '+b1[1].toFixed(1)}
         var e=p[p.length-1];svg.setAttribute('viewBox','0 0 '+r.width.toFixed(1)+' '+r.height.toFixed(1));svg.innerHTML='<path pathLength="1" d="'+d+'"/><circle cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" r="3.5"/>';
       },ro=window.ResizeObserver?new ResizeObserver(paint):null;

@@ -42,7 +42,7 @@ window.StamupGoogle=(function(){
   }
 
   // ---------- Client Dashboard ----------
-  var last=null,lastAt=0,shared=null,own=false,figures=null,filter=''; // own: the opened shop belongs to the Super Admin's own account. shared: the shop lets Stamup see its Google reviews; null while unknown
+  var last=null,lastAt=0,shared=null,own=false,figures=null,filter='',history={},gTab=1,gPeriod='year',gCursor=null; // history: daily statistics read live from Google, kept only while the page is open // own: the opened shop belongs to the Super Admin's own account. shared: the shop lets Stamup see its Google reviews; null while unknown
   // Result brought back by the return page: #reviews?google=connected. Read once.
   function returned(){
     var m=/^#reviews\?google=([a-z0-9_]{1,60})$/.exec(location.hash);if(!m)return null;
@@ -115,7 +115,72 @@ window.StamupGoogle=(function(){
       if(o.adminView&&!own&&shared===false){figures={hidden:true};return drawData()}
       var r=await Promise.all([o.db.rpc('google_reputation_summary'),page(),o.db.from('client_google_metrics_daily').select('metric,metric_date,value').eq('client_id',o.clientId)]);
       figures=r[0].error||r[1].error||r[2].error?{error:true}:{summary:r[0].data||{},reviews:r[1].data||[],metrics:r[2].data||[]};
-      drawData();
+      drawData();if(!figures.error)loadHistory();
+    }
+    // ---------- Statistics chart: same look and controls as Analytics ----------
+    var TABS=[null,['Vues','vue','vues','Votre fiche vue dans la recherche Google et sur Maps.'],['Appels','appel','appels','Clics sur « Appeler » depuis votre fiche.'],['Site web','clic','clics','Clics vers votre site depuis votre fiche.'],['Itinéraires','demande','demandes','Demandes d’itinéraire vers votre commerce.']];
+    function utc(y,m,d){return new Date(Date.UTC(y,m,d))}
+    function iso(d){return d.toISOString().slice(0,10)}
+    function plus(d,n){return utc(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+n)}
+    function french(d,options){options.timeZone='UTC';return new Intl.DateTimeFormat('fr-FR',options).format(d).replace(/^1 /,'1er ')}
+    function upper(v){return v.charAt(0).toUpperCase()+v.slice(1)}
+    async function loadHistory(){
+      var place=main();if(!place||history.id===place.id&&!history.failed)return;
+      history={id:place.id,loading:true};drawStats();
+      var mine=history;
+      try{mine.days=(await call(o.db,'statistics')).days}catch(x){mine.failed=true}
+      mine.loading=false;if(history===mine)drawStats();
+    }
+    // Google unreachable: the last 30 days, saved by Stamup, are still shown.
+    function savedDays(){
+      var by={};figures.metrics.forEach(function(m){var i={CALL_CLICKS:2,WEBSITE_CLICKS:3,BUSINESS_DIRECTION_REQUESTS:4}[m.metric]||1,x=by[m.metric_date]||(by[m.metric_date]=[m.metric_date,0,0,0,0]);x[i]+=Number(m.value)});
+      return Object.keys(by).sort().map(function(k){return by[k]});
+    }
+    function drawStats(focus){
+      var el=area.querySelector('[data-google-stats]');if(!el||!figures||!figures.metrics)return;
+      if(history.loading){el.innerHTML='<section class="panel ov-chart-panel"><p class="ws-muted" role="status">Chargement de vos statistiques Google…</p></section>';return}
+      var days=history.days||savedDays();
+      if(!days.length){el.innerHTML=last.metrics&&last.metrics.error?'':'<p class="ws-muted">Google n’a pas encore de statistiques pour cette fiche.</p>';return}
+      var first=days[0][0],end=days[days.length-1][0],now=new Date(),today=utc(now.getFullYear(),now.getMonth(),now.getDate()),c=gCursor||today,y=c.getUTCFullYear(),m=c.getUTCMonth(),tab=TABS[gTab],from,to,label,buckets=[];
+      // Figures of the days from a to b (b excluded). Empty when Google knows none of them.
+      function sum(a,b){a=iso(a);b=iso(b);var out=null;days.forEach(function(x){if(x[0]>=a&&x[0]<b){out=out||[0,0,0,0,0];for(var i=1;i<5;i++)out[i]+=x[i]}});return out}
+      if(gPeriod==='week'){from=plus(c,-(c.getUTCDay()+6)%7);to=plus(from,7);label='Semaine du '+french(from,{day:'numeric',month:'short'})}
+      else if(gPeriod==='month'){from=utc(y,m,1);to=utc(y,m+1,1);label=upper(french(from,{month:'long',year:'numeric'}))}
+      else{from=utc(y,m-11,1);to=utc(y,m+1,1);label=upper(french(from,{month:'short',year:'numeric'}))+' – '+french(utc(y,m,1),{month:'short',year:'numeric'})}
+      for(var a=from;a<to;){
+        var b=gPeriod==='year'?utc(a.getUTCFullYear(),a.getUTCMonth()+1,1):plus(a,1),d=a.getUTCDate();
+        buckets.push({from:a,to:b,now:a<=today&&today<b,future:iso(a)>end,
+          full:upper(french(a,gPeriod==='year'?{month:'long',year:'numeric'}:{weekday:'long',day:'numeric',month:'long'})),
+          short:gPeriod==='year'?upper(french(a,{month:'short'})):gPeriod==='week'?upper(french(a,{weekday:'short'}))+' '+d:d===1||d%5===0||plus(a,1)>=to&&d!==31?String(d):''});
+        a=b;
+      }
+      // Compared with the same days one period earlier, and only when Google knows all of them.
+      function before(a,b,shift){var stop=iso(b)>end?plus(new Date(end+'T00:00:00Z'),1):b,pa=shift(a),pb=shift(stop);return stop>a&&iso(pa)>=first&&iso(a)>=first?sum(pa,pb):null}
+      function yearBack(d){return utc(d.getUTCFullYear()-1,d.getUTCMonth(),d.getUTCDate())}
+      function back(d){return gPeriod==='week'?plus(d,-7):gPeriod==='month'?utc(d.getUTCFullYear(),d.getUTCMonth()-1,d.getUTCDate()):yearBack(d)}
+      buckets.forEach(function(x){x.sum=sum(x.from,x.to);x.value=x.sum?x.sum[gTab]:0;if(gPeriod==='year'&&x.sum)x.old=before(x.from,x.to,yearBack)});
+      function words(v){return number(v)+' '+tab[v>1?2:1]}
+      var all=sum(from,to)||[0,0,0,0,0],old=before(from,to,back),growth=old&&old[gTab]?Math.round((all[gTab]-old[gTab])/old[gTab]*100):null;
+      var max=Math.max.apply(null,buckets.map(function(x){return x.value})),unit=max<=4?1:max<=8?2:max<=20?5:max<=40?10:Math.ceil(max/4/Math.pow(10,String(Math.ceil(max/4)).length-1)*2)/2*Math.pow(10,String(Math.ceil(max/4)).length-1),top=unit*4;
+      var short=new Intl.NumberFormat('fr-FR',{notation:top>=10000?'compact':'standard'});
+      function tabs(attr,list,on){return list.map(function(x){return'<button type="button" role="tab" aria-selected="'+(x[0]===on)+'" data-g-'+attr+'="'+x[0]+'">'+x[1]+'</button>'}).join('')}
+      el.innerHTML='<section class="panel ov-chart-panel"><div class="panel-head ov-chart-head"><div class="ov-tabs" role="tablist" aria-label="Statistique Google">'+tabs('tab',[1,2,3,4].map(function(i){return[i,TABS[i][0]]}),gTab)+'</div><div class="ws-an-controls"><div class="ov-tabs" role="tablist" aria-label="Période">'+tabs('period',[['week','Semaine'],['month','Mois'],['year','12 mois']],gPeriod)+'</div>'+
+          '<div class="ov-year"><button type="button" data-g-step="-1" aria-label="Période précédente"'+(iso(from)<=first?' disabled':'')+'>‹</button><b>'+esc(label)+'</b><button type="button" data-g-step="1" aria-label="Période suivante"'+(to>today?' disabled':'')+'>›</button></div></div></div>'+
+        '<p class="ov-total"><strong data-value="'+all[gTab]+'">'+number(all[gTab])+'</strong> '+tab[all[gTab]>1?2:1]+' · '+esc(label)+' '+(growth==null||!o.growth?'':o.growth(growth))+'</p>'+
+        '<div class="ov-chart" role="region" aria-label="'+esc(tab[0]+' de votre fiche Google')+'"><div class="ov-grid" aria-hidden="true">'+[4,3,2,1,0].map(function(i){return'<span><em>'+short.format(unit*i)+'</em></span>'}).join('')+'</div><div class="ov-bars" style="--n:'+buckets.length+'">'+
+          buckets.map(function(x,i){
+            var v=x.value,text=x.sum?words(v):'Pas encore de données',part=x.sum&&gPeriod==='year'&&iso(x.to)>end&&iso(x.from)<=end&&iso(plus(x.to,-1))!==end?'Jusqu’au '+french(new Date(end+'T00:00:00Z'),{day:'numeric',month:'long'}):x.sum&&iso(x.from)<first?'Depuis le '+french(new Date(first+'T00:00:00Z'),{day:'numeric',month:'long'}):'';
+            var gap=x.old?v-x.old[gTab]:null,compared=gap==null?'':(gap>0?'+':gap<0?'−':'=')+(gap?' '+number(Math.abs(gap)):'')+' par rapport à '+french(yearBack(x.from),{month:'long',year:'numeric'});
+            if(!x.sum&&!x.future)text='Pas de données Google';
+            return'<button type="button"'+(x.sum?' data-v="'+number(v)+'"':'')+' class="ov-bar'+(v?'':' is-zero')+(x.sum?'':' is-future')+(x.now?' is-now':'')+(gPeriod==='month'?' is-dense':'')+(i<2?' tip-l':i>=buckets.length-2?' tip-r':'')+'" aria-label="'+esc([x.full+' : '+text,part,compared].filter(Boolean).join('. '))+'"><i style="height:'+(v?Math.max(3,v/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(x.full)+'</small><b>'+text+'</b>'+(part?'<span>'+part+'</span>':'')+(compared?'<span>'+compared+'</span>':'')+'</span><em>'+esc(x.short)+'</em></button>';
+          }).join('')+'</div></div>'+
+        '<p class="google-chart-note">'+tab[3]+' Google publie ces chiffres avec quelques jours de retard (dernier jour connu : '+french(new Date(end+'T00:00:00Z'),{day:'numeric',month:'long'})+').'+(history.failed?' Les mois plus anciens n’ont pas pu être lus chez Google : réessayez plus tard.':'')+'</p></section>'+
+        '<div class="stats-grid">'+[1,2,3,4].map(function(i){return card(TABS[i][0],number(all[i]),esc(label))}).join('')+'</div>';
+      if(o.chart)o.chart(el.querySelector('.ov-chart-panel'),'google',gPeriod==='year'?'Ce mois-ci':'Aujourd’hui');
+      function bind(attr,action){el.querySelectorAll('[data-g-'+attr+']').forEach(function(b){b.onclick=function(){var v=b.getAttribute('data-g-'+attr);action(v);drawStats('[data-g-'+attr+'="'+v+'"]')}})}
+      bind('tab',function(v){gTab=Number(v)});bind('period',function(v){gPeriod=v;gCursor=null});
+      bind('step',function(v){var n=Number(v),next=gPeriod==='week'?plus(c,7*n):utc(y,m+(gPeriod==='month'?n:6*n),1);gCursor=next>=today||gPeriod!=='week'&&next>=utc(today.getUTCFullYear(),today.getUTCMonth(),1)?null:next});
+      var again=focus&&el.querySelector(focus);if(again)again.focus({preventScroll:true});
     }
     function drawData(){
       if(!area.isConnected)return;
@@ -123,21 +188,16 @@ window.StamupGoogle=(function(){
       if(manual)manual.hidden=!!(f&&f.summary&&f.summary.total_reviews!=null); // never two ratings on the same page
       if(!f||!main()){area.innerHTML='';return}
       if(f.hidden||f.error){area.innerHTML='<section class="panel google-data"><h2>Avis et statistiques</h2><p class="ws-muted">'+(f.hidden?'Ce commerçant n’a pas activé « Partager mes avis et statistiques Google avec Stamup ». Lui seul les voit, dans son propre espace.':'Les avis et statistiques n’ont pas pu être chargés. Rechargez la page.')+'</p></section>';return}
-      var s=f.summary,known=s.total_reviews!=null,sums={},first='',end='';
-      f.metrics.forEach(function(m){sums[m.metric]=(sums[m.metric]||0)+Number(m.value);if(!first||m.metric_date<first)first=m.metric_date;if(m.metric_date>end)end=m.metric_date});
-      function day(v){return new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(v+'T00:00:00Z')).replace(/^1 /,'1er ')}
-      function total(){var out=null;[].forEach.call(arguments,function(k){if(sums[k]!=null)out=(out||0)+sums[k]});return out==null?'—':number(out)}
-      var views='BUSINESS_IMPRESSIONS_',waitR=reason(last.reviews,'Vos avis'),waitM=reason(last.metrics,'Vos statistiques');
+      var s=f.summary,known=s.total_reviews!=null,waitR=reason(last.reviews,'Vos avis'),waitM=reason(last.metrics,'Vos statistiques');
       area.innerHTML='<section class="google-data"><h2>Réputation</h2>'+(known?'<div class="stats-grid">'+
           card('Note Google',s.average_rating==null?'—':String(Number(s.average_rating).toFixed(1)).replace('.',',')+' <span class="rv-out">/ 5</span>','Donnée par Google')+
           card('Total des avis',number(s.total_reviews),'Sur votre fiche')+card('Nouveaux avis',number(s.new_reviews_30d||0),'30 derniers jours')+card('Sans réponse',number(s.unanswered||0),'Avis à traiter sur Google')+'</div>':'')+
         (waitR?'<div class="notice">'+esc(waitR)+'</div>':'')+'</section>'+
-        '<section class="google-data"><h2>Statistiques de la fiche</h2>'+(f.metrics.length?'<p class="ws-muted">Du '+day(first)+' au '+day(end)+'. Google publie ces chiffres avec quelques jours de retard.</p><div class="stats-grid">'+
-          card('Vues de la fiche',total(views+'DESKTOP_MAPS',views+'DESKTOP_SEARCH',views+'MOBILE_MAPS',views+'MOBILE_SEARCH'),'Recherche Google et Maps')+card('Appels',total('CALL_CLICKS'),'Clics sur « Appeler »')+card('Site web',total('WEBSITE_CLICKS'),'Clics vers votre site')+card('Itinéraires',total('BUSINESS_DIRECTION_REQUESTS'),'Demandes d’itinéraire')+'</div>':waitM?'':'<p class="ws-muted">Google n’a pas encore de statistiques pour cette fiche.</p>')+
-        (waitM?'<div class="notice">'+esc(waitM)+'</div>':'')+'</section>'+
+        '<section class="google-data"><h2>Statistiques de la fiche</h2><div data-google-stats></div>'+(waitM?'<div class="notice">'+esc(waitM)+'</div>':'')+'</section>'+
         (known&&s.total_reviews>0?'<section class="panel google-data"><div class="panel-head"><div><h2>Vos avis</h2><p>Du plus récent au plus ancien.</p></div><select data-google-filter aria-label="Filtrer les avis"><option value="">Tous les avis</option><option value="open">Sans réponse</option>'+[5,4,3,2,1].map(function(n){return'<option value="'+n+'">'+n+' étoile'+(n>1?'s':'')+'</option>'}).join('')+'</select></div><div class="google-reviews">'+
           (f.reviews.map(function(x){return'<article><header>'+stars(x.star_rating)+'<b>'+esc(x.is_anonymous||!x.reviewer_name?'Utilisateur Google':x.reviewer_name)+'</b><time>'+new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(x.review_created_at))+'</time></header><p>'+(x.comment?esc(x.comment):'<em>Note sans commentaire</em>')+'</p>'+(x.reply_comment?'<blockquote><b>Votre réponse</b>'+esc(x.reply_comment)+'</blockquote>':'')+'</article>'}).join('')||'<p class="ws-muted">Aucun avis pour ce filtre.</p>')+
           '</div>'+(f.reviews.length&&f.reviews.length%10===0&&!f.end?'<button class="lp-secondary" type="button" data-google-more>Voir plus d’avis</button>':'')+'</section>':'');
+      drawStats();
       var select=area.querySelector('[data-google-filter]'),more=area.querySelector('[data-google-more]');
       if(select){select.value=filter;select.onchange=async function(){filter=select.value;select.disabled=true;var r=await page();if(!r.error){f.reviews=r.data||[];f.end=false}drawData()}}
       if(more)more.onclick=async function(){more.disabled=true;var r=await page(f.reviews[f.reviews.length-1]);if(r.error){more.disabled=false;return}f.end=!(r.data||[]).length;f.reviews=f.reviews.concat(r.data||[]);drawData()};
@@ -159,18 +219,18 @@ window.StamupGoogle=(function(){
       if(!confirm((last&&last.by_stamup?'Déconnecter votre fiche Google ?':'Déconnecter votre compte Google ?')+'\n\nStamup n’aura plus accès à votre fiche, et les données reçues de Google seront supprimées. Votre QR code, votre lien d’avis et vos réglages restent en place.'))return;
       busy(b,'Déconnexion…');
       try{
-        var managed=last&&last.by_stamup,r=await call(o.db,'disconnect');last={status:'not_connected'};lastAt=Date.now();figures=null;drawData();
+        var managed=last&&last.by_stamup,r=await call(o.db,'disconnect');last={status:'not_connected'};lastAt=Date.now();figures=null;history={};drawData();
         notice=managed?{ok:true,text:'Votre fiche Google est déconnectée.'}:r.google_access==='failed'?{error:true,text:'Votre compte est déconnecté de Stamup, mais Google n’a pas confirmé. Retirez aussi l’accès de Stamup sur myaccount.google.com/connections.'}:{ok:true,text:'Votre compte Google est déconnecté.'};
         draw(last);
       }catch(x){failed(x)}
     }
     async function sync(b){
-      if(b){busy(b,'Vérification…');notice=null}
+      if(b){busy(b,'Vérification…');notice=null;history={}}
       try{last=await call(o.db,'locations');lastAt=Date.now();if(box.isConnected){draw(last);load()}}
       catch(x){
         if(!b||!box.isConnected)return;
         if(x.code!=='sync_too_soon')return failed(x);
-        notice={ok:true,text:'Vos données sont déjà à jour : elles ont été lues il y a moins de 15 minutes.'};draw(last); // not an error
+        notice={ok:true,text:'Vos données sont déjà à jour : elles ont été lues il y a moins de 15 minutes.'};draw(last);loadHistory(); // not an error
       }
     }
     async function choose(b){
