@@ -124,3 +124,19 @@ test('public pages: Stamup organization, legal pages on stamup.app, and a Stamup
   assert.match(await file('confidentialite/index.html'), /id="carte-fidelite"[\s\S]*id="cookies"[\s\S]*id="droits"/);
   assert.match(await file('en/privacy/index.html'), /id="loyalty-card"[\s\S]*id="cookies"[\s\S]*id="rights"/);
 });
+
+test('Sign-up phone field keeps every digit typed one by one', async () => {
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(new URL('../docs/loyalty/assets/auth.js', import.meta.url), 'utf8');
+  const start = js.indexOf('var STRIP_ZERO_CC');
+  const source = js.slice(start, js.indexOf('function updateFieldValid', start));
+  const format = new Function(source + '; return formatLocalPhone;')();
+  const type = (keys, cc) => [...keys].reduce((value, key) => format(value + key, cc), '');
+  for (const cc of ['FR', 'MA', 'BE', 'CH']) {
+    assert.equal(type('612345678', cc), '6 12 34 56 78');
+    assert.equal(type('0612345678', cc), '6 12 34 56 78');
+    assert.equal(format('06 12 34 56 78', cc), '6 12 34 56 78');
+  }
+  assert.equal(type('6123', 'FR'), '6 12 3');
+  assert.equal(type('5551234567', 'US'), '555 123 456 7');
+});

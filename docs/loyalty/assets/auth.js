@@ -289,9 +289,8 @@
     }
     digits = digits.slice(0, 12);
     if (cc === 'FR' || cc === 'MA' || cc === 'BE' || cc === 'CH') {
-      return digits.replace(/^(\d)(\d{2})(\d{2})?(\d{2})?(\d{2})?.*/, function (_, a, b, c, d, e) {
-        return [a, b, c, d, e].filter(Boolean).join(' ');
-      });
+      // 6 12 34 56 78 — a digit waiting for its pair must be kept while typing.
+      return digits.replace(/^(\d)(?=\d)|(\d{2})(?=\d)/g, '$& ');
     }
     return digits.replace(/(\d{3})(?=\d)/g, '$1 ').trim();
   }
