@@ -18,7 +18,7 @@
   }
   var labels={overview:'Vue d’ensemble',card:'Carte de fidélité',customers:'Clients',visits:'Visites',rewards:'Récompenses',qr:'QR code & affiches',reviews:'Avis Google',protection:'Protection anti-fraude',settings:'Paramètres',push:'Notifications push',analytics:'Analytics','seo-geo':'SEO / GEO','social-media':'Social Media','content-calendar':'Content Calendar',credits:'Crédits',ads:'Publicité (Ads)',team:'Équipe',chat:'Messagerie'};
   // Lucide icons used inside the pages.
-  var ICONS={clip:'<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 0 1 5.6 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',pencil:'<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8z"/><path d="m15 5 4 4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',check:'<path d="M20 6 9 17l-5-5"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M16 12h1M12 21v-1"/>',calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',star:'<path d="M11.5 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.16z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'};
+  var ICONS={palette:'<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.4 3.4c.8.9.2 2.6-1.6 2.6z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15 7.5h.01"/>',tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2c0 .5.2 1 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',clip:'<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 0 1 5.6 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',pencil:'<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8z"/><path d="m15 5 4 4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',check:'<path d="M20 6 9 17l-5-5"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M16 12h1M12 21v-1"/>',calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',star:'<path d="M11.5 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.16z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'};
   function icon(name){return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>'}
   function person(m){var n=[m.first_name,m.last_name].filter(Boolean).join(' ')||m.email||'Client';return'<span class="sbx-person"><span aria-hidden="true">'+esc(initials(n.replace(/@.*/,'')))+'</span><strong>'+esc(n)+'</strong></span>'}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -235,7 +235,7 @@
         appBtn.disabled=true;appBtn.textContent='Validation…';
         var r=await db.rpc('client_reply_credit_request',{p_request_id:reqId,p_feedback:CREDIT_APPROVED});
         if(r.error){appBtn.disabled=false;appBtn.textContent='C’est bon, je valide';toast('Erreur : '+r.error.message);return}
-        close();toast('Résultat validé');creditsFollowId=reqId;await load();
+        close();toast('Résultat validé');creditsTab='follow';creditsFollowId=reqId;await load();
       };
     }
   }
@@ -288,7 +288,7 @@
   }
   function openCreditConfirmModal(opts){
     var old=document.getElementById('ws-credit-confirm');if(old)old.remove();
-    var sum=creditSummary(),files=[],lowSolde=sum.remaining<1;
+    var sum=creditSummary(),files=(opts.files||[]).slice(),lowSolde=sum.remaining<1;
     var wrap=document.createElement('div');wrap.id='ws-credit-confirm';
     wrap.innerHTML='<div class="ws-modal-backdrop" data-cc-close></div><article class="ws-modal" role="dialog" aria-modal="true" aria-label="'+esc(opts.title)+'" style="max-width:520px"><button type="button" class="ws-close" data-cc-close aria-label="Fermer">×</button><h2>'+esc(opts.title)+'</h2>'+
       '<div class="cr-confirm-box">'+
@@ -309,6 +309,7 @@
       filesEl.innerHTML=files.map(creditFileChip).join('');
       filesEl.querySelectorAll('[data-file-del]').forEach(function(b){b.onclick=function(){files.splice(Number(b.dataset.fileDel),1);drawFiles()}});
     }
+    drawFiles();
     wrap.querySelector('[data-cc-file]').onchange=async function(){
       var list=[].slice.call(this.files||[]),failed='';this.value='';if(!list.length)return;
       upMsg.textContent='Envoi du fichier…';
@@ -365,7 +366,7 @@
     }else{
       state.creditRequests=[row].concat(state.creditRequests||[]);
     }
-    creditsFilter='all';creditsFollowId=row.id;creditsFlashId=row.id;
+    creditsTab='follow';creditsFilter='all';creditsFollowId=row.id;creditsFlashId=row.id;
     syncNavVisibility();syncCreditsBadge();
     return{data:row};
   }
@@ -394,7 +395,7 @@
       };
     });
     root.querySelectorAll('[data-go-credits-track]').forEach(function(a){
-      a.onclick=function(){creditsFilter='all'};
+      a.onclick=function(){creditsTab='follow';creditsFilter='all'};
     });
   }
   function guideBox(title,text,anim,compact){
@@ -886,176 +887,457 @@
   }
   var CREDIT_CATS=[['website_update','Site web'],['content_change','Texte, photo ou tarif'],['new_section','Promotion ou nouveauté'],['seo_update','Google'],['bug_fix','Problème technique'],['other','Autre demande']];
   var CREDIT_STATUSES={pending:'En attente',in_progress:'En cours',in_review:'Prêt à vérifier',completed:'Terminée',cancelled:'Annulée'};
-  // [label, category, subject example, details example]
-  var CREDIT_TYPES=[
-    ['Texte ou tarif','content_change','Nouveau prix du menu du midi','Le menu du midi passe de 13,50 € à 14 €, sur la page d’accueil et la page tarifs.'],
-    ['Photo','content_change','Changer la photo de la vitrine','Remplacer la photo en haut de la page d’accueil par celle que je joins.'],
-    ['Logo','content_change','Ajouter mon logo sur la carte','Mon logo est joint. J’aimerais le voir sur la carte et sur les affiches.'],
-    ['Horaires, contact','website_update','Horaires des fêtes','Fermé le 25 décembre et le 1er janvier. Ouvert de 8 h à 13 h le 24.'],
-    ['Promotion','new_section','Offre du week-end','−20 % sur tout le magasin, samedi et dimanche prochains.'],
-    ['Problème','bug_fix','Le bouton d’appel ne marche pas','Sur iPhone, rien ne se passe quand on touche « Appeler ».'],
-    ['Autre','other','Ma demande','Expliquez ce qu’il vous faut, avec vos mots.']
+  var CREDIT_IDEAS=[
+    ['Logo du commerce','content_change','Créer ou ajouter le logo du commerce','Je souhaite ajouter ou améliorer mon logo sur ma carte de fidélité et mes affiches.\n• Nom du commerce : \n• Couleurs / style souhaité : ','palette','Créer, nettoyer ou intégrer'],
+    ['Texte ou tarif','content_change','Mettre à jour nos tarifs et textes sur la page d’accueil','• Page concernée : \n• Texte actuel : \n• Nouveau texte souhaité : ','pencil','Modifier prix, offres ou textes'],
+    ['Photo / bannière','content_change','Remplacer une photo sur le site','• Section concernée : \n• J’ai joint la nouvelle photo ci-dessous.','image','Changer un visuel ou bannière'],
+    ['Ajouter une promo','new_section','Ajouter une offre promotionnelle sur le site','• Titre de la promo : \n• Offre exacte : \n• Durée / dates : ','tag','Offre week-end ou saisonnière'],
+    ['Horaires & contact','website_update','Mettre à jour nos horaires ou téléphone','• Nouveaux horaires : \n• Téléphone / adresse : ','clock','Ouverture, adresse, téléphone'],
+    ['Signaler un bug','bug_fix','Signaler un problème technique','• Ce qui ne fonctionne pas : \n• Sur quel appareil (iPhone, Android, PC) : \n• Page concernée : ','alert','Bouton, lien ou affichage']
   ];
-  var creditsFilter='all',creditsFollowId='',creditsFlashId='',creditDraftFiles=[],creditDraft={type:0,title:'',desc:''};
+  var creditsTab='ask',creditsFilter='all',creditsFollowId='',creditsFlashId='',creditDraftFiles=[];
+  function analyzeCreditDraft(title,desc,url,files){
+    var text=(title+' '+desc).toLowerCase();
+    var suggested='website_update';
+    if(/bug|erreur|marche pas|probl[eè]me|bloque|cass|affiche pas|ne s.ouvre/.test(text))suggested='bug_fix';
+    else if(/google|avis|seo|maps|classement|r[eé]f[eé]rencement/.test(text))suggested='seo_update';
+    else if(/promo|offre|section|nouveaut|banni[eè]re/.test(text))suggested='new_section';
+    else if(/logo|photo|image|texte|tarif|prix|couleur|description/.test(text))suggested='content_change';
+    var hasAudio=(files||[]).some(function(f){return f.isAudio});
+    var hasDetail=desc.trim().length>=15||hasAudio;
+    var hasTitle=title.trim().length>=4||desc.trim().length>=10||hasAudio;
+    var hasContext=(files||[]).length>0||!!url.trim()||/(page|accueil|carte|logo|horaire|téléphone|telephone|bouton|écran|ecran|iphone|android|tarif|section|affiche|menu)/i.test(text);
+    var ready=hasTitle&&hasDetail;
+    var clarify=[];
+    if(!hasDetail)clarify.push(['Que voulez-vous faire ?',['Modifier le texte','Changer la photo','Mettre à jour un prix','Créer un logo','Corriger un bug']]);
+    if(!hasContext)clarify.push(['Où faire le changement ?',['Page d’accueil','Carte fidélité','Menu / Tarifs','Horaires & Contact','Affiche QR']]);
+    var tip=!hasDetail?'Complétez en 1 clic ci-dessous ou ajoutez quelques mots / une note vocale.':!hasContext?'Optionnel : précisez l’endroit concerné en 1 clic ci-dessous ou joignez une capture (+).':'Parfait ! Cliquez sur ↑ pour vérifier les détails et confirmer.';
+    return{suggested:suggested,hasTitle:hasTitle,hasDetail:hasDetail,hasContext:hasContext,ready:ready,clarify:clarify,tip:tip};
+  }
   function creditsView(){
-    var sum=creditSummary(),remaining=sum.remaining,reqs=state.creditRequests||[],draft=creditDraft;
-    var isActive=function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0};
+    var sum=creditSummary(),total=sum.total,used=sum.used,remaining=sum.remaining,pendingReserved=sum.pendingReserved;
+    var reqs=state.creditRequests||[];
+    var activeReqs=reqs.filter(function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0});
+    var activeCount=activeReqs.length;
+    var reviewCount=reqs.filter(function(r){return r.status==='in_review'}).length;
+    var doneCount=reqs.filter(function(r){return r.status==='completed'}).length;
+    if(['ask','list','follow'].indexOf(creditsTab)<0)creditsTab='ask';
     var catName=function(c){var f=CREDIT_CATS.find(function(x){return x[0]===c});return f?f[1]:c};
-    var STAGES=['Reçue','En cours','À vérifier','Terminée'],STAGE_OF={pending:0,in_progress:1,in_review:2,completed:3};
+    function stageOf(status){return{pending:0,in_progress:1,in_review:2,completed:3}[status]}
+    var STAGES=['Reçue','En cours','À vérifier','Terminée'];
 
-    // Balance: the monthly credits are shown as the stamps of a loyalty card.
-    var stamps='';for(var i=0;i<Math.min(sum.quota,20);i++)stamps+='<i'+(i<sum.freeLeft?' class="is-left"':'')+'></i>';
-    var notes=[];
-    if(sum.renewsOn)notes.push('De nouveau '+plural(sum.quota,'crédit gratuit','crédits gratuits')+' le <strong>'+sum.renewsOn+'</strong>.');
-    if(sum.extraLeft)notes.push(plural(sum.extraLeft,'crédit supplémentaire','crédits supplémentaires')+', sans date limite.');
-    if(sum.pendingReserved)notes.push(plural(sum.pendingReserved,'crédit réservé','crédits réservés')+' pour vos demandes en attente.');
-    var balance='<section class="panel cr-balance" aria-label="Solde de crédits">'+
-      '<div class="cr-balance-count"><strong>'+fmt(remaining)+'</strong><span>'+(remaining>1?'crédits disponibles':'crédit disponible')+'</span></div>'+
-      '<div class="cr-balance-month"><div class="cr-stamps" role="img" aria-label="'+sum.freeLeft+' crédits gratuits restants sur '+sum.quota+'">'+stamps+'</div><p>'+(notes.join(' ')||'Une demande coûte 1 crédit.')+'</p></div>'+
-      '<button type="button" class="lp-secondary" data-open-topup>Acheter des crédits</button></section>';
+    var stamps='';for(var si=0;si<Math.min(sum.quota,20);si++)stamps+='<i'+(si<sum.freeLeft?' class="is-left"':'')+'></i>';
+    var plusSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    var micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
+    var waveSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>';
+    var sendSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 
-    var t=CREDIT_TYPES[draft.type],canDictate=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
-    var ask='<form class="panel cr-form" data-credit-form novalidate>'+
-      '<div class="panel-head"><div><h2>Nouvelle demande</h2><p>Dites-nous quoi changer, l’équipe Stamup s’en occupe.</p></div></div>'+
-      '<fieldset class="cr-types"><legend>De quoi s’agit-il ?</legend>'+CREDIT_TYPES.map(function(x,n){return'<label><input type="radio" name="type" value="'+n+'"'+(n===draft.type?' checked':'')+'><span>'+esc(x[0])+'</span></label>'}).join('')+'</fieldset>'+
-      '<label class="lp-field"><span>Objet</span><input name="title" maxlength="120" value="'+esc(draft.title)+'" placeholder="Ex. '+esc(t[2])+'"></label>'+
-      '<label class="lp-field"><span>Détails</span><textarea name="description" rows="5" maxlength="3000" placeholder="Ex. '+esc(t[3])+'">'+esc(draft.desc)+'</textarea></label>'+
-      '<div class="cr-attach"><label class="small-btn">'+icon('clip')+'Joindre un fichier<input type="file" class="sbx-sr" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cr-file></label>'+
-        '<button type="button" class="small-btn" data-voice-note>'+icon('mic')+'<span>Note vocale</span></button>'+
-        (canDictate?'<button type="button" class="small-btn" data-dictate><span>Dicter le texte</span></button>':'')+
-        '<small class="ws-muted" data-cr-upmsg role="status"></small></div>'+
-      '<div class="cr-files-list" data-cr-files></div>'+
-      '<p class="lp-message" data-credit-msg role="alert"></p>'+
-      '<div class="cr-send">'+(remaining?
-        '<button type="submit" class="lp-primary">Envoyer la demande</button><small class="ws-muted">1 crédit, rendu si la demande est annulée.</small>':
-        '<button type="button" class="lp-primary" data-open-topup>Acheter des crédits</button><small class="ws-muted">Vous n’avez plus de crédit'+(sum.renewsOn?' avant le '+sum.renewsOn:'')+'.</small>')+'</div>'+
-    '</form>';
+    var askTabHtml='<section class="cr-full-ask" data-cr-pane="ask"'+(creditsTab==='ask'?'':' hidden')+'>'+
+      '<div class="cr-gpt-wrap">'+
+        '<h2 class="cr-gpt-heading">Par où commençons-nous ?</h2>'+
+        '<p class="cr-gpt-sub">Écrivez ou parlez à l’équipe Stamup</p>'+
+        '<div class="cr-wallet"><div class="cr-stamps" role="img" aria-label="'+sum.freeLeft+' crédits gratuits restants sur '+sum.quota+'">'+stamps+'</div><p><strong>'+plural(remaining,'crédit disponible','crédits disponibles')+'</strong>'+(sum.renewsOn?' · '+fmt(sum.quota)+' gratuits de nouveau le '+sum.renewsOn:'')+' · <button type="button" data-open-topup>Acheter des crédits</button></p></div>'+
+        (remaining<=2?'<div class="cr-low-banner"><span>Il vous reste <strong>'+fmt(remaining)+' crédit'+(remaining>1?'s':'')+'</strong>. '+(sum.renewsOn?'Vos '+fmt(sum.quota)+' crédits gratuits reviennent le '+sum.renewsOn+'.':'Ajoutez-en pour continuer.')+'</span><button type="button" class="small-btn" data-open-topup>Acheter des crédits</button></div>':'')+
+        '<form class="cr-gpt-pill-box" data-credit-form novalidate>'+
+          '<div class="cr-voice-bar" data-voice-bar hidden><div style="display:flex;align-items:center;gap:10px"><span class="cr-voice-waves"><i></i><i></i><i></i><i></i><i></i></span><span data-voice-status>Écoute en cours… Parlez maintenant</span></div><button type="button" class="small-btn" data-voice-stop>Terminer</button></div>'+
+          '<div class="cr-gpt-pill" data-gpt-pill>'+
+            '<button type="button" class="cr-gpt-plus" data-plus-btn aria-label="Ajouter photo ou option" aria-expanded="false">'+plusSvg+'</button>'+
+            '<textarea class="cr-gpt-input" name="description" rows="1" maxlength="4000" placeholder="Demandez à l’équipe Stamup (logo, texte, horaires, problème)…"></textarea>'+
+            '<span class="cr-gpt-tag">1 crédit</span>'+
+            '<button type="button" class="cr-gpt-mic" data-mic-btn title="Dicter à la voix" aria-label="Dicter à la voix">'+micSvg+'</button>'+
+            '<button type="button" class="cr-gpt-circle" data-circle-btn title="Parler en audio" aria-label="Parler en audio">'+waveSvg+'</button>'+
+          '</div>'+
+          '<div class="cr-plus-menu" data-plus-menu hidden>'+
+            '<label>'+icon('clip')+'Ajouter photo / logo / capture<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cr-file hidden></label>'+
+            '<button type="button" data-voice-note>'+icon('mic')+'Enregistrer une note vocale</button>'+
+            '<button type="button" data-cr-assist>'+icon('pencil')+'M’aider à rédiger les détails</button>'+
+          '</div>'+
+          '<div class="cr-gpt-extras">'+
+            '<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap"><div class="cr-files-list" data-cr-files></div><small class="ws-muted" data-cr-upmsg></small></div>'+
+            '<div class="cr-ai-check" data-cr-check hidden></div>'+
+            '<div class="cr-clarify-box" data-cr-clarify hidden></div>'+
+            '<div class="cr-action-cards">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="cr-action-card" data-credit-idea="'+i+'"><span class="cr-action-icon" aria-hidden="true">'+icon(x[4])+'</span><span class="cr-action-body"><strong>'+esc(x[0])+'</strong><small>'+esc(x[5])+'</small></span><em class="cr-action-cost">1 crédit</em></button>'}).join('')+'</div>'+
+            '<p class="lp-message" data-credit-msg role="status" style="text-align:center"></p>'+
+          '</div>'+
+        '</form>'+
+      '</div>'+
+    '</section>';
 
-    function row(r){
-      var st=STAGE_OF[r.status],parsed=splitCreditAttachments(r.description),prev=parseAdminReplyPreview(r.admin_reply,''),review=r.status==='in_review';
-      return'<details class="cr-req'+(creditsFlashId===r.id?' is-new':'')+'" data-req-id="'+esc(r.id)+'"'+(creditsFollowId===r.id?' open':'')+'>'+
-        '<summary><span class="cr-req-title"><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+' · '+date(r.created_at)+(r.priority==='urgent'?' · Express':'')+'</small></span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></summary>'+
-        '<div class="cr-req-body">'+
-          (st!=null?'<ol class="cr-stages" aria-label="Avancement">'+STAGES.map(function(l,n){return'<li class="'+(n<st||st===3?'is-done':n===st?'is-now':'')+'"'+(n===st?' aria-current="step"':'')+'>'+l+'</li>'}).join('')+'</ol>':'')+
-          '<p class="cr-req-text">'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+renderCreditAttachments(parsed.files)+
-          (r.page_url?'<p class="ws-muted">Page : <a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+
-          (r.admin_reply?'<div class="cr-answer"><strong>Réponse de Stamup</strong>'+(prev.text?'<p>'+esc(prev.text).replace(/\n/g,'<br>')+'</p>':'')+
-            (prev.imageUrl?'<button type="button" class="cr-shot" data-preview-img="'+esc(prev.imageUrl)+'" data-preview-title="'+esc(r.title)+'" data-preview-req="'+esc(r.id)+'" data-preview-approve="'+(review?'1':'0')+'"><img src="'+esc(prev.imageUrl)+'" alt="Aperçu du résultat"><span>Agrandir</span></button>':'')+
-            (prev.linkUrl?'<a class="small-btn" href="'+esc(prev.linkUrl)+'" target="_blank" rel="noopener">Voir le résultat</a>':'')+'</div>':'')+
-          (r.client_feedback?'<p class="cr-req-text"><strong>Votre retour :</strong> '+esc(r.client_feedback)+'</p>':'')+
-          (review?'<button type="button" class="lp-primary" data-approve="'+esc(r.id)+'">C’est bon, je valide</button>':'')+
-          (r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" aria-label="Votre message" placeholder="'+(review?'Ou demandez un ajustement…':'Ajouter une précision…')+'"><button class="small-btn" type="submit">Envoyer</button></form>':'')+
-          '<small class="ws-muted">'+plural(Number(r.credits_cost!=null?r.credits_cost:1),'crédit','crédits')+(r.status==='cancelled'?' · non débité':r.credits_charged?' · débité':' · réservé')+'</small>'+
-        '</div></details>';
-    }
-    var FILTERS=[['all','Toutes',function(){return true}],['active','En cours',isActive],['done','Terminées',function(r){return!isActive(r)}]];
-    var filter=FILTERS.find(function(f){return f[0]===creditsFilter})||FILTERS[0],shown=reqs.filter(filter[2]);
-    var list='<section class="panel cr-list"><div class="panel-head"><div><h2>Vos demandes</h2></div>'+
-      (reqs.length>3?'<div class="cr-filters" role="group" aria-label="Filtrer les demandes">'+FILTERS.map(function(f){return'<button type="button" data-cr-filter="'+f[0]+'" aria-pressed="'+(f===filter)+'">'+f[1]+' <span>'+reqs.filter(f[2]).length+'</span></button>'}).join('')+'</div>':'')+'</div>'+
-      (shown.length?shown.map(row).join(''):'<p class="cr-none">'+(reqs.length?'Aucune demande ici.':'Aucune demande pour le moment. Vous suivrez ici l’avancement de chacune, de la réception à la mise en ligne.')+'</p>')+'</section>';
-
-    content.innerHTML=head('','Crédits','Confiez vos modifications à l’équipe Stamup.')+balance+'<div class="cr-columns">'+ask+list+'</div>';
-
-    content.querySelectorAll('[data-open-topup]').forEach(function(b){b.onclick=openCreditTopupModal});
-    content.querySelectorAll('[data-cr-filter]').forEach(function(b){b.onclick=function(){creditsFilter=b.dataset.crFilter;stopVoice();creditsView()}});
-    content.querySelectorAll('.cr-req').forEach(function(d){
-      d.addEventListener('toggle',function(){if(d.open)creditsFollowId=d.dataset.reqId;else if(creditsFollowId===d.dataset.reqId)creditsFollowId=''});
+    var filtered=reqs.filter(function(r){
+      if(creditsFilter==='active')return['pending','in_progress','in_review'].indexOf(r.status)>=0;
+      if(creditsFilter==='in_review')return r.status==='in_review';
+      if(creditsFilter==='completed')return r.status==='completed';
+      return true;
     });
-    if(creditsFlashId){
-      var flashEl=content.querySelector('[data-req-id="'+creditsFlashId+'"]');creditsFlashId='';
-      if(flashEl)setTimeout(function(){flashEl.scrollIntoView({behavior:'smooth',block:'nearest'})},120);
+    var filterBar=reqs.length?'<div class="cr-filters" role="tablist" aria-label="Filtrer les demandes">'+
+      [['all','Toutes',reqs.length],['active','En cours',activeCount],['in_review','À vérifier',reviewCount],['completed','Terminées',doneCount]].map(function(f){
+        return'<button type="button" role="tab" class="cr-filter" data-cr-filter="'+f[0]+'" aria-selected="'+(creditsFilter===f[0])+'">'+f[1]+' <b>'+f[2]+'</b></button>';
+      }).join('')+'</div>':'';
+
+    function renderCard(r,idx,withReply){
+      var st=stageOf(r.status),parsed=splitCreditAttachments(r.description);
+      var adminPrev=parseAdminReplyPreview(r.admin_reply,r.page_url);
+      var timelineHtml=st!=null?'<div class="cr-timeline" aria-label="Progression">'+STAGES.map(function(lbl,i){
+        var cls=i<st||(st===3&&i===3)?'is-done':i===st?'is-now':'';
+        return'<div class="cr-step '+cls+'"><i></i><span>'+(i<st||(st===3&&i===3)?'✓ ':'')+lbl+'</span></div>';
+      }).join('')+'</div>':'';
+      var quickHtml=withReply&&r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait !</button><button type="button" data-focus-reply="'+esc(r.id)+'">Demander un ajustement</button></div>':'';
+      var adminMediaHtml=(adminPrev.imageUrl||adminPrev.linkUrl&&r.admin_reply)?'<div class="cr-task-files" style="margin-top:8px">'+(adminPrev.imageUrl?'<button type="button" class="cr-task-file" data-preview-img="'+esc(adminPrev.imageUrl)+'" data-preview-title="'+esc(r.title)+'" data-preview-req="'+esc(r.id)+'" data-preview-approve="'+(r.status==='in_review'?'1':'0')+'"><img src="'+esc(adminPrev.imageUrl)+'" alt=""><span>Voir l’aperçu résultat</span></button>':'')+(adminPrev.linkUrl&&adminPrev.linkUrl!==r.page_url?'<a class="cr-task-file" href="'+esc(adminPrev.linkUrl)+'" target="_blank" rel="noopener"><span>Ouvrir le lien résultat</span></a>':'')+'</div>':'';
+      return'<article class="ws-task-card'+(creditsFlashId===r.id?' is-new-flash':'')+'" style="--i:'+Math.min(idx,8)+'" data-req-id="'+esc(r.id)+'">'+
+        '<div class="ws-task-top"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+(r.priority==='urgent'?' · <b style="color:#b91c1c">Express</b>':'')+' · '+date(r.created_at)+'</small></div>'+
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+(r.status!=='cancelled'&&!r.credits_charged?' · en attente':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
+        timelineHtml+
+        (r.page_url?'<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+
+        '<p class="ws-task-desc">'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+
+        renderCreditAttachments(parsed.files)+
+        (r.admin_reply?'<div class="ws-reply-box"><strong>Réponse de votre équipe :</strong>'+(adminPrev.text?'<p>'+esc(adminPrev.text).replace(/\n/g,'<br>')+'</p>':'')+adminMediaHtml+'</div>':'')+
+        (r.client_feedback?'<p class="ws-muted" style="margin:8px 0 0;font-size:13px"><strong>Votre retour :</strong> '+esc(r.client_feedback)+'</p>':'')+
+        quickHtml+
+        (withReply&&r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Ajouter une précision ou confirmer…" value="'+esc(r.client_feedback||'')+'"><button class="small-btn" type="submit">Envoyer</button></form>':(!withReply?'<div style="margin-top:10px;display:flex;justify-content:flex-end"><button type="button" class="small-btn" data-open-follow="'+esc(r.id)+'">Suivre en direct →</button></div>':''))+
+      '</article>';
     }
+
+    var listTabHtml='<section class="panel" data-cr-pane="list" style="margin-top:14px"'+(creditsTab==='list'?'':' hidden')+'>'+
+      '<div class="panel-head"><div><h2>Demandes envoyées</h2><p>Toutes les demandes que vous avez envoyées à l’équipe Stamup.</p></div><button type="button" class="lp-primary" data-go-ask>+ Nouvelle demande</button></div>'+
+      '<section class="stats-grid" style="margin-bottom:16px">'+
+        stat('Crédits disponibles',remaining,'Sur '+fmt(total)+' · '+(sum.renewsOn?'recharge le '+sum.renewsOn:'crédits'))+
+        stat('En attente (réservés)',pendingReserved,activeCount+' active'+(activeCount>1?'s':''))+
+        stat('Crédits validés',used,'Déjà utilisés')+
+        stat('Demandes terminées',doneCount,'Mises en ligne')+
+      '</section>'+
+      filterBar+
+      (filtered.length?filtered.map(function(r,idx){return renderCard(r,idx,false)}).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
+    '</section>';
+
+    var focusReq=reqs.find(function(r){return r.id===creditsFollowId})||activeReqs[0]||reqs[0]||null;
+    if(focusReq)creditsFollowId=focusReq.id;
+    var focusStage=focusReq&&stageOf(focusReq.status)!=null?stageOf(focusReq.status):1;
+    var focusTitle=focusReq?focusReq.title:'Logo, carte, affiches ou site web';
+    var focusBadge=focusReq?(CREDIT_STATUSES[focusReq.status]||focusReq.status):'Suivi en direct';
+    var focusToast=focusReq?(focusReq.status==='in_review'?'Prêt à vérifier : touchez pour valider !':focusReq.status==='completed'?'Mise en ligne terminée ✓':focusReq.status==='in_progress'?'L’équipe Stamup travaille dessus':'Crédit en attente · Enregistrée'):'Chaque demande est suivie étape par étape';
+    var focusPrev=focusReq?parseAdminReplyPreview(focusReq.admin_reply,focusReq.page_url):{imageUrl:'',linkUrl:''};
+    var phonePreviewHtml='';
+    if(focusReq&&(focusPrev.imageUrl||focusPrev.linkUrl)){
+      phonePreviewHtml='<div class="cr-phone-preview">'+
+        (focusPrev.imageUrl?'<button type="button" class="cr-phone-shot" data-preview-img="'+esc(focusPrev.imageUrl)+'" data-preview-title="'+esc(focusReq.title)+'" data-preview-req="'+esc(focusReq.id)+'" data-preview-approve="'+(focusReq.status==='in_review'?'1':'0')+'"><img src="'+esc(focusPrev.imageUrl)+'" alt="Aperçu résultat"><span>Agrandir l’aperçu</span></button>':'')+
+        (focusPrev.linkUrl?'<a class="cr-phone-link" href="'+esc(focusPrev.linkUrl)+'" target="_blank" rel="noopener">Voir le résultat en ligne</a>':'')+
+      '</div>';
+    }
+    var phoneApproveHtml=focusReq&&focusReq.status==='in_review'?'<button type="button" class="cr-phone-ok" data-phone-approve="'+esc(focusReq.id)+'">✓ Valider &amp; approuver</button>':'';
+
+    var phoneHero='<div class="cr-phone-hero">'+
+      '<div class="cr-phone-info">'+
+        '<span class="cr-live-pill"><i></i>Suivi en direct</span>'+
+        '<h3>'+(focusReq?esc(focusReq.title):'Suivez chaque demande depuis votre téléphone')+'</h3>'+
+        '<p>'+(focusReq?(focusReq.status==='in_review'?'Votre modification est prête ! Vérifiez l’aperçu directement dans le téléphone et validez en 1 clic.':'Suivez l’avancement étape par étape et échangez avec votre équipe Stamup directement ici.'):'Dès qu’une demande est confirmée, suivez ici chaque étape sur téléphone.')+'</p>'+
+      '</div>'+
+      '<div class="cr-phone"><div class="cr-phone-screen">'+
+        '<div class="cr-phone-bar"><span>9:41</span><span class="cr-phone-island"></span><span>5G</span></div>'+
+        '<div class="cr-phone-card">'+
+          '<div class="cr-phone-card-head"><small>'+esc(focusBadge)+'</small><span>'+(focusReq?fmt(focusReq.credits_cost||1)+' crédit'+((focusReq.credits_cost||1)>1?'s':''):'1 crédit')+'</span></div>'+
+          '<strong>'+esc(focusTitle)+'</strong>'+
+          '<div class="cr-phone-steps">'+['Reçue','En cours','Vérif.','En ligne'].map(function(lbl,i){
+            var cls=i<focusStage?'is-done':i===focusStage?'is-now':'';
+            return'<span class="'+cls+'"><i></i>'+lbl+'</span>';
+          }).join('')+'</div>'+
+        '</div>'+
+        phonePreviewHtml+
+        phoneApproveHtml+
+        '<div class="cr-phone-toast"><b>'+icon('bell')+'</b><span>'+esc(focusToast)+'</span></div>'+
+      '</div></div>'+
+    '</div>';
+
+    var followTabHtml='<section data-cr-pane="follow" style="margin-top:14px"'+(creditsTab==='follow'?'':' hidden')+'>'+
+      (reqs.length?
+        '<div class="cr-follow-split">'+
+          '<aside class="panel" style="margin:0"><div class="panel-head"><div><h2>Vos demandes</h2><p>Sélectionnez pour suivre.</p></div></div><div class="cr-follow-list">'+
+            reqs.map(function(r){return'<button type="button" class="cr-follow-item'+(focusReq&&focusReq.id===r.id?' is-on':'')+'" data-pick-follow="'+esc(r.id)+'"><b>'+esc(r.title)+'</b><small>'+esc(CREDIT_STATUSES[r.status]||r.status)+' · '+date(r.created_at)+'</small></button>'}).join('')+
+          '</div></aside>'+
+          '<section class="panel" style="margin:0"><div class="panel-head"><div><h2>Suivi de la demande</h2><p>Animation en direct et échanges avec Stamup.</p></div></div>'+phoneHero+(focusReq?renderCard(focusReq,0,true):'')+'</section>'+
+        '</div>'
+      :
+        '<section class="panel">'+phoneHero+'<div class="empty-state">Aucune demande en cours de suivi.<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Poser une demande</button></div></section>'
+      )+
+    '</section>';
+
+    content.innerHTML=head('','Crédits','Parlez ou écrivez simplement : l’équipe Stamup s’occupe de tout.')+
+      '<div class="cr-main-tabs" role="tablist" aria-label="Navigation crédits">'+
+        '<button type="button" role="tab" data-cr-tab="ask" aria-selected="'+(creditsTab==='ask')+'">Demander</button>'+
+        '<button type="button" role="tab" data-cr-tab="list" aria-selected="'+(creditsTab==='list')+'">Mes demandes <span class="cr-tab-pill">'+reqs.length+'</span></button>'+
+        '<button type="button" role="tab" data-cr-tab="follow" aria-selected="'+(creditsTab==='follow')+'">Suivi en direct</button>'+
+      '</div>'+
+      askTabHtml+listTabHtml+followTabHtml;
+
+    function switchTab(t){
+      creditsTab=t;
+      creditsView();
+    }
+    content.querySelectorAll('[data-cr-tab]').forEach(function(b){b.onclick=function(){switchTab(b.dataset.crTab)}});
+    content.querySelectorAll('[data-go-ask]').forEach(function(b){b.onclick=function(){switchTab('ask')}});
+    content.querySelectorAll('[data-cr-filter]').forEach(function(b){b.onclick=function(){creditsFilter=b.dataset.crFilter;creditsView()}});
+    content.querySelectorAll('[data-open-follow]').forEach(function(b){b.onclick=function(){creditsFollowId=b.dataset.openFollow;switchTab('follow')}});
+    content.querySelectorAll('[data-pick-follow]').forEach(function(b){b.onclick=function(){creditsFollowId=b.dataset.pickFollow;creditsView()}});
+
+    if(creditsFlashId){
+      var flashEl=content.querySelector('[data-req-id="'+creditsFlashId+'"]');
+      creditsFlashId='';
+      if(flashEl&&window.innerWidth<=640)setTimeout(function(){flashEl.scrollIntoView({behavior:'smooth',block:'nearest'})},120);
+    }
+
+    var form=content.querySelector('[data-credit-form]'),msg=content.querySelector('[data-credit-msg]');
+    var pill=form.querySelector('[data-gpt-pill]'),descEl=form.elements.description;
+    var checkBox=form.querySelector('[data-cr-check]'),clarifyBox=form.querySelector('[data-cr-clarify]'),filesBox=form.querySelector('[data-cr-files]'),upMsg=form.querySelector('[data-cr-upmsg]');
+    var plusBtn=form.querySelector('[data-plus-btn]'),plusMenu=form.querySelector('[data-plus-menu]');
+    var micBtn=form.querySelector('[data-mic-btn]'),circleBtn=form.querySelector('[data-circle-btn]');
+    var voiceBar=form.querySelector('[data-voice-bar]'),voiceStatus=form.querySelector('[data-voice-status]'),voiceStop=form.querySelector('[data-voice-stop]');
+    var catManual=false,draftTitle='',draftCategory='website_update',forceClarify=false;
+
+    plusBtn.onclick=function(ev){
+      ev.stopPropagation();
+      var open=plusMenu.hidden;plusMenu.hidden=!open;plusBtn.setAttribute('aria-expanded',String(open));
+    };
+    document.addEventListener('click',function closeMenu(ev){
+      if(!form.isConnected){document.removeEventListener('click',closeMenu);return}
+      if(!plusMenu.hidden&&!ev.target.closest('[data-plus-menu],[data-plus-btn]')){plusMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false')}
+    });
+
+    function autoSize(){
+      descEl.style.height='auto';
+      descEl.style.height=Math.min(160,Math.max(38,descEl.scrollHeight))+'px';
+      pill.classList.toggle('is-multiline',descEl.scrollHeight>48||descEl.value.indexOf('\n')>=0);
+    }
+    function hasContent(){return descEl.value.trim().length>0||creditDraftFiles.length>0}
+    function syncCircle(){
+      var ready=hasContent();
+      circleBtn.classList.toggle('is-send',ready&&!voiceActive);
+      circleBtn.title=ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio';
+      circleBtn.setAttribute('aria-label',ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio');
+      if(!voiceActive)circleBtn.innerHTML=ready?sendSvg:waveSvg;
+    }
+    content.querySelectorAll('[data-open-topup]').forEach(function(b){b.onclick=openCreditTopupModal});
     content.querySelectorAll('[data-preview-img]').forEach(function(b){
       b.onclick=function(){openCreditPreviewModal(b.dataset.previewImg,b.dataset.previewTitle,b.dataset.previewReq,b.dataset.previewApprove==='1')};
     });
-
-    var form=content.querySelector('[data-credit-form]'),msg=form.querySelector('[data-credit-msg]'),titleEl=form.elements.title,descEl=form.elements.description;
-    var filesBox=form.querySelector('[data-cr-files]'),upMsg=form.querySelector('[data-cr-upmsg]'),noteBtn=form.querySelector('[data-voice-note]'),dictBtn=form.querySelector('[data-dictate]');
-    function drawFiles(){
-      filesBox.innerHTML=creditDraftFiles.map(function(f,n){return creditFileChip(f,n)}).join('');
-      filesBox.querySelectorAll('[data-file-del]').forEach(function(b){b.onclick=function(){creditDraftFiles.splice(Number(b.dataset.fileDel),1);drawFiles()}});
-    }
-    drawFiles();
-    form.addEventListener('input',function(){draft.title=titleEl.value;draft.desc=descEl.value;msg.textContent=''});
-    form.querySelectorAll('[name=type]').forEach(function(r){r.onchange=function(){
-      draft.type=Number(r.value);var x=CREDIT_TYPES[draft.type];titleEl.placeholder='Ex. '+x[2];descEl.placeholder='Ex. '+x[3];
-    }});
-    form.querySelector('[data-cr-file]').onchange=async function(){
-      var picked=[].slice.call(this.files||[]),failed='';this.value='';if(!picked.length)return;
-      dirty=true;upMsg.textContent='Envoi du fichier…';
-      for(var n=0;n<picked.length;n++){try{creditDraftFiles.push(await uploadCreditFile(picked[n]))}catch(x){failed=x.message}}
-      upMsg.textContent=failed;drawFiles();
-    };
-
-    // Voice: dictation fills the details; a voice note is recorded and attached to the request.
-    var speech=null,recorder=null,recTimer=null;
-    function stopVoice(){
-      if(recTimer){clearInterval(recTimer);recTimer=null}
-      if(speech){var s=speech;speech=null;try{s.stop()}catch(x){}}
-      if(recorder&&recorder.state!=='inactive')recorder.stop();
-      noteBtn.classList.remove('is-live');noteBtn.querySelector('span').textContent='Note vocale';
-      if(dictBtn){dictBtn.classList.remove('is-live');dictBtn.querySelector('span').textContent='Dicter le texte'}
-    }
-    noteBtn.onclick=async function(){
-      if(recorder&&recorder.state==='recording'){stopVoice();return}
-      stopVoice();
-      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){upMsg.textContent='Micro indisponible sur cet appareil.';return}
-      var stream;
-      try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(x){upMsg.textContent='Autorisez le micro pour enregistrer une note vocale.';return}
-      var chunks=[],sec=0,rec=recorder=new MediaRecorder(stream);
-      dirty=true;upMsg.textContent='';
-      rec.ondataavailable=function(ev){if(ev.data&&ev.data.size)chunks.push(ev.data)};
-      rec.onstop=async function(){
-        stream.getTracks().forEach(function(tr){tr.stop()});
-        if(!chunks.length)return;
-        var mime=(rec.mimeType||'audio/webm').split(';')[0],ext=mime.indexOf('mp4')>=0?'m4a':mime.indexOf('ogg')>=0?'ogg':'webm';
-        upMsg.textContent='Envoi de la note vocale…';
-        try{creditDraftFiles.push(await uploadCreditFile(new File([new Blob(chunks,{type:mime})],'note-vocale-'+Math.max(1,sec)+'s.'+ext,{type:mime})));upMsg.textContent=''}
-        catch(x){upMsg.textContent=x.message}
-        drawFiles();
+    content.querySelectorAll('[data-phone-approve]').forEach(function(b){
+      b.onclick=async function(){
+        b.disabled=true;b.textContent='Validation…';
+        var r=await db.rpc('client_reply_credit_request',{p_request_id:b.dataset.phoneApprove,p_feedback:CREDIT_APPROVED});
+        if(r.error){b.disabled=false;b.textContent='✓ Valider & approuver';toast('Erreur : '+r.error.message);return}
+        toast('Demande validée ✓');creditsTab='follow';await load();
       };
-      rec.start();
-      var label=noteBtn.querySelector('span');label.textContent='Arrêter · 0:00';noteBtn.classList.add('is-live');
-      recTimer=setInterval(function(){
-        if(!form.isConnected){stopVoice();return}
-        sec++;label.textContent='Arrêter · '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');if(sec>=60)stopVoice();
-      },1000);
-    };
-    if(dictBtn)dictBtn.onclick=function(){
-      if(speech){stopVoice();return}
-      stopVoice();
-      var SR=window.SpeechRecognition||window.webkitSpeechRecognition,base=descEl.value.trim(),s=speech=new SR();
-      s.lang='fr-FR';s.interimResults=true;s.continuous=true;
-      s.onresult=function(ev){var txt='';for(var n=0;n<ev.results.length;n++)txt+=ev.results[n][0].transcript;descEl.value=(base?base+' ':'')+txt.trim();draft.desc=descEl.value;dirty=true};
-      s.onerror=function(ev){if(ev.error==='not-allowed'||ev.error==='service-not-allowed')upMsg.textContent='Autorisez le micro pour dicter.'};
-      s.onend=function(){if(speech===s)stopVoice()};
-      try{s.start();dictBtn.classList.add('is-live');dictBtn.querySelector('span').textContent='Arrêter la dictée'}catch(x){stopVoice()}
-    };
-
-    form.onsubmit=async function(ev){
-      ev.preventDefault();
-      if(recorder&&recorder.state==='recording'){stopVoice();msg.textContent='Votre note vocale est en cours d’envoi. Réessayez dans un instant.';return}
-      stopVoice();
-      var title=titleEl.value.trim(),desc=descEl.value.trim(),btn=form.querySelector('[type=submit]');
-      if(!btn)return;
-      if(title.length<3){msg.textContent='Donnez un objet à votre demande.';titleEl.focus();return}
-      if(desc.length<10&&!creditDraftFiles.length){msg.textContent='Ajoutez quelques détails, un fichier ou une note vocale.';descEl.focus();return}
-      buttonBusy(btn,true,'Envoi…');
-      var res=await saveCreditFollowup({title:title,category:CREDIT_TYPES[draft.type][1],credits_cost:1,description:formatCreditDescription(desc||'Voir les pièces jointes.',creditDraftFiles)});
-      if(res.error){buttonBusy(btn,false,'Envoyer la demande');msg.textContent=res.error.message;return}
-      creditDraft={type:0,title:'',desc:''};creditDraftFiles=[];dirty=false;
-      toast('Demande envoyée à Stamup');creditsView();
-    };
-    async function reply(id,text,btn,label){
-      buttonBusy(btn,true,'Envoi…');
-      var r=await db.rpc('client_reply_credit_request',{p_request_id:id,p_feedback:text});
-      buttonBusy(btn,false,label);
-      if(r.error){toast('Erreur : '+r.error.message);return}
-      creditsFollowId=id;toast('Message envoyé');await load();
+    });
+    function drawDraftFiles(){
+      filesBox.innerHTML=creditDraftFiles.map(function(f,i){
+        return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':f.isAudio?icon('mic'):icon('clip'))+'<span>'+esc(f.name)+'</span><button type="button" data-draft-del="'+i+'" aria-label="Retirer">×</button></span>';
+      }).join('');
+      filesBox.querySelectorAll('[data-draft-del]').forEach(function(b){
+        b.onclick=function(){creditDraftFiles.splice(Number(b.dataset.draftDel),1);drawDraftFiles();refreshCheck()};
+      });
     }
-    content.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){reply(b.dataset.approve,CREDIT_APPROVED,b,'C’est bon, je valide')}});
-    content.querySelectorAll('[data-client-reply]').forEach(function(f){
-      f.onsubmit=function(ev){ev.preventDefault();var v=f.elements.feedback.value.trim();if(v)reply(f.dataset.clientReply,v,f.querySelector('button'),'Envoyer')};
+    function refreshCheck(){
+      autoSize();syncCircle();
+      if(hasContent())dirty=true; // a background refresh must not erase the message
+      var showCheck=hasContent()||forceClarify;
+      checkBox.hidden=!showCheck;
+      if(!showCheck){if(clarifyBox)clarifyBox.hidden=true;return}
+      var a=analyzeCreditDraft(draftTitle,descEl.value,'',creditDraftFiles);
+      if(!catManual&&descEl.value.trim())draftCategory=a.suggested;
+      checkBox.innerHTML='<div class="cr-ai-head"><strong>Vérification avant envoi</strong><span class="cr-ai-badge'+(a.ready?' is-ready':'')+'">'+(a.ready?'Prêt à confirmer (1 crédit)':'Détails à compléter')+'</span></div>'+
+        '<div class="cr-ai-items">'+
+          '<span class="'+(a.hasTitle?'is-ok':'')+'">'+(a.hasTitle?'✓':'○')+' Sujet clair</span>'+
+          '<span class="'+(a.hasDetail?'is-ok':'')+'">'+(a.hasDetail?'✓':'○')+' Détails ou audio</span>'+
+          '<span class="'+(a.hasContext?'is-ok':'')+'">'+(a.hasContext?'✓':'○')+' Page ou capture</span>'+
+        '</div>'+
+        '<small class="ws-muted">'+esc(a.tip)+'</small>';
+      if(clarifyBox){
+        var showClarify=a.clarify.length>0&&(forceClarify||descEl.value.trim().length>=2);
+        clarifyBox.hidden=!showClarify;
+        if(showClarify){
+          clarifyBox.innerHTML=a.clarify.map(function(g){
+            return'<div class="cr-clarify-group"><span>'+esc(g[0])+'</span><div>'+g[1].map(function(opt){return'<button type="button" class="cr-clarify-pill" data-clarify-pill="'+esc(opt)+'">+ '+esc(opt)+'</button>'}).join('')+'</div></div>';
+          }).join('');
+          clarifyBox.querySelectorAll('[data-clarify-pill]').forEach(function(p){
+            p.onclick=function(){
+              var cur=descEl.value.trim(),add=p.dataset.clarifyPill;
+              descEl.value=cur?cur+(/[.!?:\n]$/.test(cur)?' ':' · ')+add:add;
+              forceClarify=false;
+              refreshCheck();descEl.focus();
+            };
+          });
+        }
+      }
+    }
+
+    // Voice dictation (SpeechRecognition) + Audio recording fallback (MediaRecorder)
+    var voiceActive=false,speechRec=null,mediaRec=null,mediaStream=null,recChunks=[],recTimer=null,recSec=0;
+    function stopVoice(){
+      voiceActive=false;
+      if(recTimer){clearInterval(recTimer);recTimer=null}
+      if(speechRec){try{speechRec.stop()}catch(x){}speechRec=null}
+      if(mediaRec&&mediaRec.state!=='inactive'){try{mediaRec.stop()}catch(x){}}
+      if(mediaStream){mediaStream.getTracks().forEach(function(t){t.stop()});mediaStream=null}
+      micBtn.classList.remove('is-live');circleBtn.classList.remove('is-live');
+      voiceBar.hidden=true;syncCircle();
+    }
+    async function startAudioRecord(){
+      if(voiceActive){stopVoice();return}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+        toast('Micro indisponible sur cet appareil : écrivez votre demande ci-dessous.');
+        descEl.focus();return;
+      }
+      try{
+        mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});
+        recChunks=[];recSec=0;voiceActive=true;
+        mediaRec=new MediaRecorder(mediaStream);
+        mediaRec.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)recChunks.push(ev.data)};
+        mediaRec.onstop=async function(){
+          if(!recChunks.length)return;
+          var mime=mediaRec.mimeType||'audio/webm',ext=mime.indexOf('mp4')>=0?'m4a':mime.indexOf('ogg')>=0?'ogg':'webm';
+          var blob=new Blob(recChunks,{type:mime});
+          var file=new File([blob],'note-vocale-'+Math.max(1,recSec)+'s.'+ext,{type:mime});
+          upMsg.textContent='Enregistrement de la note vocale…';
+          try{
+            creditDraftFiles.push(await uploadCreditFile(file));
+            if(!descEl.value.trim())descEl.value='Demande envoyée par note vocale ('+Math.max(1,recSec)+'s).';
+            toast('Note vocale ajoutée ✓');
+          }catch(x){toast('Erreur audio : '+x.message)}
+          upMsg.textContent='';drawDraftFiles();refreshCheck();
+        };
+        mediaRec.start();
+        micBtn.classList.add('is-live');circleBtn.classList.add('is-live');
+        voiceBar.hidden=false;voiceStatus.textContent='Enregistrement audio… 0:00';
+        recTimer=setInterval(function(){recSec++;voiceStatus.textContent='Enregistrement audio… 0:'+String(recSec).padStart(2,'0');if(recSec>=60)stopVoice()},1000);
+      }catch(x){
+        stopVoice();
+        toast('Autorisez le micro pour enregistrer votre voix.');
+      }
+    }
+    function startVoiceDictation(){
+      if(voiceActive){stopVoice();return}
+      var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){startAudioRecord();return}
+      try{
+        var base=descEl.value.trim();
+        speechRec=new SR();speechRec.lang='fr-FR';speechRec.interimResults=true;speechRec.continuous=true;
+        voiceActive=true;micBtn.classList.add('is-live');circleBtn.classList.add('is-live');
+        voiceBar.hidden=false;voiceStatus.textContent='Écoute en cours… Parlez maintenant';
+        speechRec.onresult=function(ev){
+          var txt='';for(var i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;
+          descEl.value=(base?base+' ':'')+txt.trim();
+          refreshCheck();
+        };
+        speechRec.onerror=function(ev){
+          var err=ev&&ev.error;
+          stopVoice();
+          if(err==='not-allowed'||err==='service-not-allowed')toast('Autorisez le micro dans votre navigateur pour dicter.');
+          else startAudioRecord();
+        };
+        speechRec.onend=function(){if(voiceActive)stopVoice()};
+        speechRec.start();
+      }catch(x){stopVoice();startAudioRecord()}
+    }
+
+    micBtn.onclick=startVoiceDictation;
+    voiceStop.onclick=stopVoice;
+    form.querySelector('[data-voice-note]').onclick=function(){plusMenu.hidden=true;startAudioRecord()};
+
+    drawDraftFiles();refreshCheck();
+    form.addEventListener('input',function(){if(!descEl.value.trim())draftTitle='';refreshCheck()});
+    descEl.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter'&&!ev.shiftKey&&window.innerWidth>640){ev.preventDefault();form.dispatchEvent(new Event('submit',{cancelable:true}))}
+    });
+
+    form.querySelector('[data-cr-file]').onchange=async function(){
+      plusMenu.hidden=true;
+      var list=[].slice.call(this.files||[]);this.value='';if(!list.length)return;
+      upMsg.textContent='Envoi du fichier…';
+      for(var i=0;i<list.length;i++){
+        try{creditDraftFiles.push(await uploadCreditFile(list[i]))}
+        catch(x){upMsg.textContent=x.message}
+      }
+      upMsg.textContent='';drawDraftFiles();refreshCheck();
+    };
+    form.querySelector('[data-cr-assist]').onclick=function(){
+      plusMenu.hidden=true;
+      var d=descEl.value.trim();
+      var a=analyzeCreditDraft(draftTitle,d,'',creditDraftFiles);
+      draftCategory=a.suggested;
+      if(!draftTitle&&d){draftTitle=d.split(/[\n.!?]/)[0].trim().slice(0,80)}
+      else if(!draftTitle){draftTitle='Demande de modification / assistance'}
+      if(!/•/.test(d)){
+        descEl.value=(d?'• Ce que je souhaite :\n'+d+'\n\n':'• Ce que je souhaite :\n\n')+'• Page ou endroit concerné :\n• Texte, couleur ou résultat attendu :';
+      }
+      refreshCheck();descEl.focus();
+      toast('Modèle structuré ajouté : complétez puis vérifiez');
+    };
+    content.querySelectorAll('[data-credit-idea]').forEach(function(b){
+      b.onclick=function(){
+        var idea=CREDIT_IDEAS[Number(b.dataset.creditIdea)];
+        draftCategory=idea[1];catManual=true;
+        draftTitle=idea[2];descEl.value=idea[3];
+        refreshCheck();descEl.focus();
+      };
+    });
+    function submitPrompt(){
+      msg.textContent='';
+      var d=descEl.value.trim();
+      var t=draftTitle||(d?d.split(/[\n.!?]/)[0].trim().slice(0,72):'');
+      if(!t&&creditDraftFiles.some(function(f){return f.isAudio})){t='Demande par note vocale'}
+      if(t.length<4||(d.length<15&&!creditDraftFiles.some(function(f){return f.isAudio}))){
+        forceClarify=true;refreshCheck();
+        msg.textContent='Votre message est un peu court : choisissez une option ci-dessus ou ajoutez quelques mots / une note vocale.';
+        descEl.focus();return;
+      }
+      forceClarify=false;
+      openCreditConfirmModal({
+        title:t,
+        category:draftCategory,
+        priority:'normal',
+        credits_cost:1,
+        page_url:null,
+        description:d||'Note vocale jointe ci-dessous.',
+        files:creditDraftFiles,
+        onDone:function(){
+          creditDraftFiles=[];catManual=false;draftTitle='';draftCategory='website_update';
+          form.reset();dirty=false;
+          toast('Demande envoyée à Stamup');
+          creditsView();
+        }
+      });
+    }
+    circleBtn.onclick=function(){
+      if(voiceActive){stopVoice();return}
+      if(hasContent())submitPrompt();
+      else startVoiceDictation();
+    };
+    form.onsubmit=function(ev){ev.preventDefault();submitPrompt()};
+    content.querySelectorAll('[data-quick-reply]').forEach(function(b){
+      b.onclick=async function(){
+        var rf=content.querySelector('[data-client-reply="'+b.dataset.req+'"]');
+        if(!rf)return;
+        rf.elements.feedback.value=b.dataset.quickReply;
+        rf.dispatchEvent(new Event('submit',{cancelable:true}));
+      };
+    });
+    content.querySelectorAll('[data-focus-reply]').forEach(function(b){
+      b.onclick=function(){
+        var rf=content.querySelector('[data-client-reply="'+b.dataset.focusReply+'"]');
+        if(rf&&rf.elements.feedback){rf.elements.feedback.focus()}
+      };
+    });
+    content.querySelectorAll('[data-client-reply]').forEach(function(rf){
+      rf.onsubmit=async function(ev){
+        ev.preventDefault();
+        var btn=rf.querySelector('button'),val=rf.elements.feedback.value.trim();
+        if(!val)return;
+        btn.disabled=true;btn.textContent='…';
+        var r=await db.rpc('client_reply_credit_request',{p_request_id:rf.dataset.clientReply,p_feedback:val});
+        btn.disabled=false;btn.textContent='Envoyer';
+        if(r.error){toast('Erreur : '+r.error.message);return}
+        toast('Précision envoyée ✓');
+        creditsTab='follow';
+        await load();
+      };
     });
   }
   var adsTab='spend',adsPeriod='year',adsPlatform='',adsCursor=new Date(),adsSelected=-1;
@@ -1592,7 +1874,7 @@
     ['pointerdown','keydown','scroll'].forEach(function(t){document.addEventListener(t,function(){lastUse=Date.now()},{passive:true,capture:true})});
     function busy(){
       var el=document.activeElement;
-      return dirty||creditDraft.title||creditDraft.desc||creditDraftFiles.length||document.querySelector('.ws-modal,dialog[open],.is-live,.is-loading')||(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.value);
+      return dirty||creditDraftFiles.length||document.querySelector('.ws-modal,dialog[open],.is-live,.is-loading')||(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.value);
     }
     function apply(idle){
       if(!newer||busy()||(!document.hidden&&!idle&&Date.now()-lastUse<60000))return;
