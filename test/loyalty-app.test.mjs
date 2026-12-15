@@ -122,6 +122,8 @@ test('public pages: Stamup organization, legal pages on stamup.app, and a Stamup
   assert.doesNotMatch(notFound, /location\.replace\("https:\/\/www\.sbmarketing\.fr/, '404 no longer sends visitors to sbmarketing.fr');
   assert.match(await file('loyalty/assets/card.js'), /\/confidentialite\/#carte-fidelite/);
   assert.match(await file('confidentialite/index.html'), /id="carte-fidelite"[\s\S]*id="cookies"[\s\S]*id="droits"/);
+  // Address given to the app stores.
+  assert.match(await file('privacy-policy/index.html'), /rel="canonical" href="https:\/\/stamup\.app\/en\/privacy\/"[\s\S]*id="app"[\s\S]*id="rights"/);
   assert.match(await file('en/privacy/index.html'), /id="loyalty-card"[\s\S]*id="cookies"[\s\S]*id="rights"/);
 });
 
@@ -171,7 +173,8 @@ test('Google connection: shown in Avis Google and Super Admin, and the return pa
   const [client, workspace, google, page] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/admin-workspace.js', 'loyalty/assets/google.js', 'loyalty/google/callback/index.html'].map(file));
   assert.match(client, /StamupGoogle\.mount/); assert.match(workspace, /StamupGoogle\.admin/);
   for (const path of ['loyalty/dashboard/index.html', 'loyalty/admin/index.html']) assert.match(await file(path), /google\.js\?v=\d+/, path);
-  for (const label of ['Connecter mon compte Google', 'Reconnecter Google', 'Déconnecter Google', 'Configuration requise']) assert.ok(google.includes(label), label);
+  for (const label of ['Connecter mon compte Google', 'Reconnecter Google', 'Déconnecter Google', 'Configuration requise', 'En attente de Google', 'Droits insuffisants', 'Dernière synchronisation']) assert.ok(google.includes(label), label);
+  assert.match(google, /save_my_google_locations/); assert.match(google, /admin_google_locations/);
   assert.doesNotMatch(google, /refresh_token|access_token|code_verifier|client_secret/);
   assert.ok(page.indexOf('history.replaceState') > 0 && page.indexOf('history.replaceState') < page.search(/<script src=|<link /), 'address cleaned first');
   assert.match(page, /name="referrer" content="no-referrer"/); assert.match(page, /noindex/); assert.match(page, /detectSessionInUrl:false/);

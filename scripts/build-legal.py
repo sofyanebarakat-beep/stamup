@@ -5,6 +5,8 @@
 - docs/confidentialite/index.html and docs/en/privacy/index.html: privacy policy (merchants, loyalty card
   customers, cookies, processors, rights). Anchors used elsewhere: #carte-fidelite / #loyalty-card (card page),
   #cookies (cookie banner, footers), #droits / #rights.
+- docs/privacy-policy/index.html: the English privacy policy again, at the address given to the app stores
+  (canonical: /en/privacy/, so it is not in the sitemap).
 - docs/404.html: GitHub Pages serves it for any unknown address (status 404). It still opens short card links
   (/carte/<shop>) and sends the old SB Marketing legal addresses to these pages.
 
@@ -92,8 +94,11 @@ PRIVACY = {
             ("responsable", "Responsable du traitement", f"""<p>Stamup est un service de <b>{COMPANY}</b> (société immatriculée en Angleterre et au pays de Galles, n° {COMPANY_NO}), joignable à <a href="mailto:{EMAIL}">{EMAIL}</a>. Voir aussi les <a href="/mentions-legales/">mentions légales</a>.</p>
 <p>Nous ne vendons jamais vos données et ne les utilisons pas pour de la publicité.</p>"""),
             ("commercants", "Commerçants : votre compte Stamup", """<p>Quand vous inscrivez votre commerce, nous utilisons :</p>
-<ul><li>le nom de votre commerce, votre adresse e-mail, votre numéro de téléphone et votre ville ;</li><li>votre mot de passe, enregistré chiffré : personne ne peut le lire ;</li><li>les réglages de votre carte (récompense, nombre de visites, logo, couleurs) et l’historique d’utilisation.</li></ul>
+<ul><li>le nom de votre commerce, votre adresse e-mail, votre numéro de téléphone et votre ville ;</li><li>votre mot de passe, enregistré chiffré : personne ne peut le lire ;</li><li>les réglages de votre carte (récompense, nombre de visites, logo, couleurs) et l’historique d’utilisation ;</li><li>les demandes et messages que vous nous envoyez, avec leurs fichiers joints.</li></ul>
 <p>Ces données servent à créer et faire fonctionner votre compte, vous contacter au sujet du service et vous aider. <b>Base légale :</b> exécution du contrat.</p>"""),
+            ("application", "L’application Stamup pour les commerçants", """<p>L’application Android et iOS donne accès au même compte que le site et utilise les mêmes données. Elle peut aussi demander :</p>
+<ul><li><b>Les notifications</b> : si vous les acceptez, nous enregistrons l’identifiant technique de votre appareil et son système (Android ou iOS) pour vous prévenir d’une visite à valider ou d’une récompense débloquée ;</li><li><b>La position</b> : uniquement quand vous touchez le bouton prévu, pour trouver votre ville à l’inscription ou enregistrer l’emplacement de votre commerce. Cette position est conservée avec votre compte. L’application ne suit jamais votre position en arrière-plan.</li></ul>
+<p>Vous pouvez refuser ou retirer ces autorisations dans les réglages de votre téléphone : le reste de l’application continue de fonctionner. L’application ne contient aucune publicité. <b>Base légale :</b> consentement.</p>"""),
             ("carte-fidelite", "Clients : la carte de fidélité", """<p>Cette partie concerne les clients qui créent une carte en scannant le QR code d’un commerce. Stamup fournit et gère le service pour ce commerce.</p>
 <h3>Données de votre carte</h3>
 <ul><li>Nom complet et adresse e-mail ; numéro de téléphone (facultatif).</li><li>Si vous activez les notifications : l’adresse technique d’envoi fournie par votre navigateur, pour recevoir les offres du commerce. Vous pouvez les désactiver à tout moment depuis votre carte ou les réglages du téléphone.</li><li>Visites, points et récompenses, ainsi que les scans refusés.</li></ul>
@@ -109,11 +114,12 @@ PRIVACY = {
 <p>Les polices de caractères du site sont chargées depuis Google Fonts : votre adresse IP est alors transmise à Google. Si nous ajoutons un jour une mesure d’audience, elle ne sera activée qu’avec votre accord, via un bandeau, et cette page sera mise à jour.</p>
 <p>Vous pouvez effacer ces données à tout moment depuis les réglages de votre navigateur.</p>"""),
             ("sous-traitants", "Prestataires", """<p>Nous faisons appel à ces prestataires, uniquement pour faire fonctionner le service :</p>
-<ul><li><b>Supabase</b> : base de données et comptes, hébergés dans l’Union européenne (Irlande) ;</li><li><b>Resend</b> : envoi des e-mails du service (États-Unis) ;</li><li><b>GitHub</b> : hébergement du site (États-Unis) ;</li><li><b>Google</b> : polices de caractères et Google Wallet si vous l’utilisez (États-Unis) ;</li><li>les services de notification de votre navigateur (Google, Apple, Mozilla) si vous activez les notifications.</li></ul>
+<ul><li><b>Supabase</b> : base de données et comptes, hébergés dans l’Union européenne (Irlande) ;</li><li><b>Resend</b> : envoi des e-mails du service (États-Unis) ;</li><li><b>GitHub</b> : hébergement du site (États-Unis) ;</li><li><b>Google</b> : polices de caractères et Google Wallet si vous l’utilisez (États-Unis) ;</li><li><b>BigDataCloud</b> : retrouve votre ville à partir de votre position, si vous utilisez ce bouton à l’inscription ;</li><li>les services de notification de votre navigateur ou de votre téléphone (Google, Apple, Mozilla) si vous activez les notifications.</li></ul>
 <p>Les transferts hors de l’Union européenne sont encadrés par des garanties prévues par le RGPD (clauses contractuelles types ou décision d’adéquation).</p>"""),
             ("conservation", "Durée de conservation", """<ul><li>Compte commerçant : pendant la durée du compte, puis 5 ans (obligations légales et litiges) ;</li><li>Données d’une carte de fidélité : tant que la carte existe. Vous pouvez demander leur suppression à tout moment ;</li><li>Empreinte anti-abus : 48 heures maximum ;</li><li>Échanges avec nous par e-mail : 3 ans après le dernier contact.</li></ul>"""),
             ("droits", "Vos droits", f"""<p>Conformément au RGPD, vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur portabilité, la limitation du traitement ou vous y opposer. Vous pouvez aussi retirer votre consentement à tout moment.</p>
 <p>Écrivez-nous à <a href="mailto:{EMAIL}">{EMAIL}</a> en précisant votre nom, l’adresse e-mail liée à votre compte ou à votre carte, le commerce concerné et votre demande. Nous répondons sous <b>30 jours</b>. Nous pouvons vous demander de justifier de votre identité. Les clients peuvent aussi s’adresser directement au commerce.</p>
+<p><b>Supprimer votre compte ou votre carte :</b> envoyez « Supprimer mes données » à la même adresse, depuis l’e-mail de votre compte ou de votre carte.</p>
 <p>Vous pouvez introduire une réclamation auprès de la <a href="https://www.cnil.fr" rel="noopener">CNIL</a> en France ou de l’<a href="https://ico.org.uk" rel="noopener">ICO</a> au Royaume-Uni.</p>"""),
             ("contact", "Nous contacter", f"""<p>Pour toute question sur cette politique : <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
         ],
@@ -128,8 +134,11 @@ PRIVACY = {
             ("controller", "Data controller", f"""<p>Stamup is a service of <b>{COMPANY}</b> (a company registered in England and Wales, no. {COMPANY_NO}), reachable at <a href="mailto:{EMAIL}">{EMAIL}</a>. See also our <a href="/en/legal-notice/">legal notice</a>.</p>
 <p>We never sell your data and never use it for advertising.</p>"""),
             ("merchants", "Merchants: your Stamup account", """<p>When you register your business, we use:</p>
-<ul><li>your business name, email address, phone number and city;</li><li>your password, stored encrypted: nobody can read it;</li><li>your card settings (reward, number of visits, logo, colours) and usage history.</li></ul>
+<ul><li>your business name, email address, phone number and city;</li><li>your password, stored encrypted: nobody can read it;</li><li>your card settings (reward, number of visits, logo, colours) and usage history;</li><li>the requests and messages you send us, with their attachments.</li></ul>
 <p>This data is used to create and run your account, contact you about the service and help you. <b>Legal basis:</b> performance of the contract.</p>"""),
+            ("app", "The Stamup app for merchants", """<p>The Android and iOS app opens the same account as the website and uses the same data. It can also ask for:</p>
+<ul><li><b>Notifications</b>: if you accept them, we store your device’s technical identifier and its system (Android or iOS) to tell you about a visit to approve or an unlocked reward;</li><li><b>Location</b>: only when you tap the button for it, to find your city at sign-up or to save where your business is. That position is kept with your account. The app never tracks your location in the background.</li></ul>
+<p>You can refuse or withdraw these permissions in your phone settings: the rest of the app keeps working. The app contains no advertising. <b>Legal basis:</b> consent.</p>"""),
             ("loyalty-card", "Customers: the loyalty card", """<p>This part is for customers who create a card by scanning a business’s QR code. Stamup provides and runs the service for that business.</p>
 <h3>Your card data</h3>
 <ul><li>Full name and email address; phone number (optional).</li><li>If you turn on notifications: the technical delivery address provided by your browser, to receive the business’s offers. You can turn them off at any time from your card or your phone settings.</li><li>Visits, points and rewards, and refused scans.</li></ul>
@@ -145,11 +154,12 @@ PRIVACY = {
 <p>The website’s fonts are loaded from Google Fonts, so your IP address is sent to Google. If we ever add audience measurement, it will only run with your consent, through a banner, and this page will be updated.</p>
 <p>You can delete this data at any time in your browser settings.</p>"""),
             ("processors", "Service providers", """<p>We use these providers, only to run the service:</p>
-<ul><li><b>Supabase</b>: database and accounts, hosted in the European Union (Ireland);</li><li><b>Resend</b>: sending the service’s emails (United States);</li><li><b>GitHub</b>: website hosting (United States);</li><li><b>Google</b>: fonts, and Google Wallet if you use it (United States);</li><li>your browser’s notification services (Google, Apple, Mozilla) if you turn on notifications.</li></ul>
+<ul><li><b>Supabase</b>: database and accounts, hosted in the European Union (Ireland);</li><li><b>Resend</b>: sending the service’s emails (United States);</li><li><b>GitHub</b>: website hosting (United States);</li><li><b>Google</b>: fonts, and Google Wallet if you use it (United States);</li><li><b>BigDataCloud</b>: finds your city from your location, if you use that button at sign-up;</li><li>the notification services of your browser or phone (Google, Apple, Mozilla) if you turn on notifications.</li></ul>
 <p>Transfers outside the European Union are covered by GDPR safeguards (standard contractual clauses or adequacy decisions).</p>"""),
             ("retention", "How long we keep data", """<ul><li>Merchant account: for the life of the account, then 5 years (legal obligations and disputes);</li><li>Loyalty card data: as long as the card exists. You can ask for deletion at any time;</li><li>Anti-abuse fingerprint: 48 hours at most;</li><li>Emails with us: 3 years after the last contact.</li></ul>"""),
             ("rights", "Your rights", f"""<p>Under the GDPR, you can ask to access, correct, delete or port your data, to restrict its processing or to object to it. You can also withdraw your consent at any time.</p>
 <p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a> with your name, the email address linked to your account or card, the business concerned and your request. We reply within <b>30 days</b>. We may ask you to prove your identity. Customers can also contact the business directly.</p>
+<p><b>Delete your account or card:</b> send “Delete my data” to the same address, from the email linked to your account or card.</p>
 <p>You can complain to the <a href="https://ico.org.uk" rel="noopener">ICO</a> in the United Kingdom or to the data protection authority of your country (in France, the <a href="https://www.cnil.fr" rel="noopener">CNIL</a>).</p>"""),
             ("contact", "Contact us", f"""<p>For any question about this policy: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
         ],
@@ -284,6 +294,7 @@ def main():
     for lang in ("fr", "en"):
         for kind, doc in (("notice", NOTICE[lang]), ("privacy", PRIVACY[lang])):
             blog.write(os.path.join(DOCS, URLS[lang][kind].strip("/"), "index.html"), legal_page(lang, doc, kind))
+    blog.write(os.path.join(DOCS, "privacy-policy", "index.html"), legal_page("en", PRIVACY["en"], "privacy"))
     blog.write(os.path.join(DOCS, "404.html"), not_found())
 
 

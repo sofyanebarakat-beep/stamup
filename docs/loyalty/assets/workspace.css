@@ -319,3 +319,5 @@ a.cr-task-file:hover{background:#F2EFE6}
 
 .google-panel .notice{margin:0 0 12px}.google-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.google-panel>.ws-muted{margin:12px 0 0;font-size:13px}
 .google-panel{margin-bottom:0}
+.google-choice{margin:14px 0}.google-panel>.health-row+.ws-muted{margin:12px 0}.google-choice label{display:block;margin-bottom:6px;font-weight:600;font-size:14px}.google-choice>div{display:flex;flex-wrap:wrap;gap:8px}.google-choice select{flex:1 1 220px;min-width:0;max-width:100%;padding:10px 12px;border:1px solid #DDD8CA;border-radius:10px;background:#fff;font:inherit}
+td .google-actions{margin-top:0}
