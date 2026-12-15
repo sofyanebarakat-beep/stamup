@@ -6,6 +6,7 @@
   // so the admin is not signed out in the others.
   var access=new URLSearchParams(location.hash.slice(1)),accessToken=access.get('access'),viewKey='sb_loyalty_admin_view',adminView=false;
   try{if(accessToken){if(access.get('admin')==='1')sessionStorage.setItem(viewKey,'1');else sessionStorage.removeItem(viewKey)}adminView=sessionStorage.getItem(viewKey)==='1'}catch(x){}
+  var linkError=access.get('error_code')?'#error_code='+access.get('error_code'):''; // expired e-mail link: the login page explains it
   if(accessToken)history.replaceState(null,'',location.pathname);
   var db=window.supabase.createClient(config.url,config.key,{auth:adminView?{persistSession:true,detectSessionInUrl:false,storage:window.sessionStorage,storageKey:'sb-loyalty-admin-view'}:{persistSession:true,detectSessionInUrl:true}});
   async function start(){
@@ -30,7 +31,7 @@
   // quiet: refresh in the background, without animation and without touching a form being filled in.
   async function load(quiet){
     quiet=quiet===true;
-    var session=(await db.auth.getSession()).data.session;if(!session){location.replace('/loyalty/');return}state.session=session;
+    var session=(await db.auth.getSession()).data.session;if(!session){location.replace('/loyalty/'+linkError);return}state.session=session;
     var uid=session.user.id;
     var staffRes=await db.from('client_staff_members').select('*').eq('staff_user_id',uid).eq('status','active').maybeSingle();
     state.staffMembership=(!staffRes.error&&staffRes.data)||null;
@@ -52,6 +53,7 @@
     // Posters are only redrawn when the card itself changes, not on each scan.
     var keep=route()==='settings'||route()==='push'||(route()==='qr'&&state.program&&state.program.status==='active'&&posterData===posterKey());
     if(!quiet||(changed&&!dirty&&!keep))render(quiet);
+    repairMissingCard();
   }
   function head(k,title,sub,action){return'<header class="view-head"><div><h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(action?'<div class="view-head-actions">'+action+'</div>':'')+'</header>'}
   function stat(label,value,hint,href){var tag=href?'a':'article';return'<'+tag+' class="stat-card"'+(href?' href="'+href+'"':'')+'><small>'+label+'</small><strong>'+fmt(value)+'</strong><span>'+hint+'</span></'+tag+'>'}
@@ -1619,18 +1621,79 @@
     ['Photographe / Photo studio','photographe photo studio','camera',5,'percentage_discount',15,'−15 % sur une séance'],
     ['Réparation téléphone / Phone repair','reparation telephone phone repair informatique','phone',5,'percentage_discount',15,'−15 % sur une réparation']
   ];
-  function matchBizPreset(text){
-    var q=norm(text||'').trim();
-    if(!q)return null;
-    return BIZ_PRESETS.find(function(p){return norm(p[0]).indexOf(q)>=0||q.indexOf(norm(p[0].split('/')[0].trim()))>=0||norm(p[1]).split(' ').some(function(w){return w.length>2&&q.indexOf(w)>=0})})||null;
+  // Best preset for a typed or picked activity: exact name first, then the closest words (one typo allowed).
+  var BIZ_STOP=/^(shop|store|salon|room|studio|auto|les|des|and|mon|ma)$/;
+  function bizWords(v){return norm(v).split(/[^a-z0-9]+/).filter(function(w){return w.length>2&&!BIZ_STOP.test(w)})}
+  function oneTypo(a,b){
+    if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
+    var i=0,x=a.length,y=b.length;while(i<x&&i<y&&a[i]===b[i])i++;while(x>i&&y>i&&a[x-1]===b[y-1]){x--;y--}
+    return x-i<=1&&y-i<=1;
   }
+  function wordScore(q,w){
+    if(q===w)return 4;
+    if(Math.min(q.length,w.length)>=4&&(q.indexOf(w)===0||w.indexOf(q)===0))return 3;
+    return oneTypo(q,w)||(q.length>5&&w.length>5&&q.slice(0,5)===w.slice(0,5))?2:0;
+  }
+  function matchBizPreset(text){
+    var full=norm(text).trim(),words=bizWords(text),best=null,top=0;
+    var exact=BIZ_PRESETS.find(function(p){return norm(p[0])===full});if(exact)return exact;
+    BIZ_PRESETS.forEach(function(p){
+      var name=bizWords(p[0]),more=bizWords(p[1]),score=0;
+      words.forEach(function(q,n){
+        var a=Math.max.apply(null,[0].concat(name.map(function(w){return wordScore(q,w)}))),b=Math.max.apply(null,[0].concat(more.map(function(w){return wordScore(q,w)})));
+        var got=Math.max(a?a+.5:0,b);if(got)score+=got+(n?0:.1);
+      });
+      if(score>top){top=score;best=p}
+    });
+    return best;
+  }
+  // First card of a shop, filled in from its activity. Returns false when it could not be created.
+  var presetCardTried=false;
+  async function createPresetCard(bizType){
+    presetCardTried=true;
+    var preset=matchBizPreset(bizType),shop=state.profile&&state.profile.business_name;
+    try{
+      var r=await db.rpc('merchant_save_loyalty_card',{
+        p_name:(shop?'Carte '+shop:'Ma carte fidélité').slice(0,80),
+        p_points_required:preset?preset[3]:10,
+        p_reward_type:preset?preset[4]:'fixed_discount',
+        p_reward_value:preset?preset[5]:5,
+        p_reward_description:preset?preset[6]:'5 € offerts',
+        p_terms:'',
+        p_primary_color:'#F1CA4B',
+        p_logo_url:null,
+        p_design:{template:'stamup',stamp_icon:preset?preset[2]:'star'},
+        p_extra_rewards:[],
+        p_referral_enabled:false
+      });
+      if(r.error)throw r.error;
+      return true;
+    }catch(x){console.warn('Carte non créée',x);return false}
+  }
+  function ownsShop(){return!state.staffMembership&&state.features.loyalty!==false}
+  // Shops that chose their activity while the welcome window was broken have no card: create it once.
+  async function repairMissingCard(){
+    var meta=(state.session.user||{}).user_metadata||{};
+    if(presetCardTried||adminView||!ownsShop()||state.program||!meta.business_type||meta.must_change_password||document.getElementById('ws-pw-modal'))return;
+    if(await createPresetCard(meta.business_type))await load(true);
+  }
+  function passwordError(x){
+    var code=x&&x.code||'',text=String(x&&x.message||'');
+    if(code==='weak_password'||/weak|easy to guess|at least|should contain/i.test(text))return'Ce mot de passe est trop simple. Ajoutez des lettres, des chiffres et un symbole.';
+    if(/fetch|network|load failed/i.test(text))return'Connexion internet interrompue. Réessayez.';
+    if(/session|jwt|reauth/i.test(text+code))return'Votre session a expiré. Reconnectez-vous avec un lien envoyé par e-mail.';
+    return'Le mot de passe n’a pas pu être enregistré. Réessayez. ('+text+')';
+  }
+  var PW_RESET='stamup_new_password',passwordSaved=false; // PW_RESET is set by the login page after « Mot de passe oublié »
   function checkFirstLoginPassword(){
-    if(adminView||document.getElementById('ws-pw-modal'))return;
-    var u=state.session&&state.session.user;if(!u||!u.user_metadata||!u.user_metadata.must_change_password)return;
-    var needsBiz=!u.user_metadata.business_type&&!state.program;
+    if(adminView||passwordSaved||document.getElementById('ws-pw-modal'))return;
+    var u=state.session&&state.session.user,reset=false;if(!u)return;
+    try{reset=sessionStorage.getItem(PW_RESET)==='1'}catch(x){}
+    var meta=u.user_metadata||{},first=!!meta.must_change_password;if(!first&&!reset)return;
+    var needsBiz=first&&ownsShop()&&!meta.business_type&&!state.program;
     var wrap=document.createElement('div');wrap.id='ws-pw-modal';
     var bizBlock=needsBiz?'<div class="lp-field" style="margin-bottom:14px"><span>Votre activité (recherchez ou écrivez librement) *</span><input name="business_type" required maxlength="100" autocomplete="off" placeholder="Ex. Café, Boulangerie, Coiffeur, Bakery, Barber…"><div class="ws-biz-chips" data-biz-chips></div><small class="ws-muted" data-biz-preview style="margin-top:4px;display:block">Votre carte fidélité sera pré-configurée automatiquement selon votre activité.</small></div>':'';
-    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:500px"><h2>Bienvenue sur Stamup</h2><p class="ws-muted">'+(needsBiz?'Sélectionnez votre activité puis créez votre mot de passe une seule fois : votre session restera enregistrée automatiquement.':'Définissez votre mot de passe une seule fois : votre session restera enregistrée automatiquement sur cet appareil.')+'</p><form data-pw-form>'+bizBlock+'<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label><button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
+    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:500px"><h2>'+(first?'Bienvenue sur Stamup':'Nouveau mot de passe')+'</h2><p class="ws-muted">'+(needsBiz?'Sélectionnez votre activité puis créez votre mot de passe une seule fois : votre session restera enregistrée automatiquement.':first?'Définissez votre mot de passe une seule fois : votre session restera enregistrée automatiquement sur cet appareil.':'Choisissez le mot de passe que vous utiliserez pour vous connecter.')+'</p><form data-pw-form>'+bizBlock+'<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label><button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
     document.body.appendChild(wrap);
     var f=wrap.querySelector('[data-pw-form]'),m=f.querySelector('.lp-message');
     if(needsBiz){
@@ -1653,34 +1716,21 @@
     }
     f.onsubmit=async function(ev){
       ev.preventDefault();m.textContent='';var pw1=f.elements.pw1.value,pw2=f.elements.pw2.value;
-      var bizType=needsBiz?String(f.elements.business_type.value||'').trim():(u.user_metadata.business_type||'');
+      var bizType=needsBiz?String(f.elements.business_type.value||'').trim():(meta.business_type||'');
       if(needsBiz&&bizType.length<2){m.textContent='Indiquez votre activité.';f.elements.business_type.focus();return}
       if(pw1.length<8){m.textContent='Utilisez au moins 8 caractères.';return}
       if(pw1!==pw2){m.textContent='Les deux mots de passe ne correspondent pas.';return}
-      var btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Configuration…';
-      var r;
-      try{r=await db.auth.updateUser({password:pw1,data:{must_change_password:false,business_type:bizType||undefined}})}catch(x){r={error:x}}
-      if(r.error){m.textContent='Erreur : '+r.error.message;btn.disabled=false;btn.textContent='Enregistrer et continuer';return}
-      var cardReady=true;
-      if(needsBiz&&!state.program){
-        var preset=matchBizPreset(bizType);
-        var shopTitle=(state.profile&&state.profile.business_name)?'Carte '+state.profile.business_name:'Ma carte fidélité';
-        // The password is saved: a problem with the card must not keep this window open.
-        // (Supabase queries have no .catch(), only await inside try works.)
-        try{var card=await db.rpc('merchant_save_loyalty_card',{
-          p_name:shopTitle.slice(0,80),
-          p_points_required:preset?preset[3]:10,
-          p_reward_type:preset?preset[4]:'fixed_discount',
-          p_reward_value:preset?preset[5]:5,
-          p_reward_description:preset?preset[6]:'5 € offerts',
-          p_terms:'',
-          p_primary_color:'#F1CA4B',
-          p_logo_url:null,
-          p_design:{template:'stamup',stamp_icon:preset?preset[2]:'star'},
-          p_extra_rewards:[],
-          p_referral_enabled:false
-        });if(card.error)throw card.error}catch(x){cardReady=false;console.warn('Carte non créée',x)}
-      }
+      var btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;btn.textContent='Configuration…';
+      var data={must_change_password:false,business_type:bizType||undefined},r;
+      try{
+        r=await db.auth.updateUser({password:pw1,data:data});
+        // Second try after a cut: the password is already this one, only the rest is missing.
+        if(r.error&&(r.error.code==='same_password'||/different from the old/i.test(r.error.message||'')))r=await db.auth.updateUser({data:data});
+      }catch(x){r={error:x}}
+      if(r.error){m.textContent=passwordError(r.error);btn.disabled=false;btn.textContent='Enregistrer et continuer';return}
+      passwordSaved=true;try{sessionStorage.removeItem(PW_RESET)}catch(x){}
+      // The password is saved: a problem with the card must not keep this window open.
+      var cardReady=!needsBiz||!!state.program||await createPresetCard(bizType);
       wrap.remove();toast(!cardReady?'Mot de passe enregistré. Créez votre carte dans « Carte de fidélité ».':needsBiz?'Espace et carte fidélité prêts ✓':'Mot de passe enregistré ✓');
       try{await load()}catch(x){location.reload()}
     };

@@ -48,6 +48,8 @@
       resetSent: 'Lien de réinitialisation envoyé par e-mail.',
       resetErr: 'Impossible d’envoyer le lien pour le moment.',
       regErr: 'Inscription impossible pour le moment.',
+      linkExpired: 'Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessus.',
+      regCreated: 'Votre compte est créé. Cliquez sur « Recevoir un lien de connexion par e-mail » pour l’ouvrir.',
     },
     en: {
       tabLogin: 'Sign in',
@@ -89,6 +91,8 @@
       resetSent: 'Password reset link sent by email.',
       resetErr: 'Could not send reset link right now.',
       regErr: 'Could not complete registration right now.',
+      linkExpired: 'This link has expired or was already used. Request a new one above.',
+      regCreated: 'Your account is created. Use “sign-in link by email” to open it.',
     },
   };
 
@@ -476,6 +480,14 @@
     return;
   }
 
+  // Back from an e-mail link: read the address before Supabase clears it.
+  var linkParams = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  var recovering = linkParams.get('type') === 'recovery';
+  var linkFailed = !!linkParams.get('error_code') || !!linkParams.get('error');
+  // Inside the mobile app the page address is not a public one: e-mail links open the website.
+  var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  var publicSite = native ? 'https://stamup.app' : location.origin;
+
   var client = window.supabase.createClient(config.url, config.key, {
     auth: { persistSession: true, detectSessionInUrl: true },
   });
@@ -487,6 +499,12 @@
   }
 
   async function enter() {
+    // « Mot de passe oublié » : the dashboard opens with the window that sets the new password.
+    if (recovering) {
+      try { sessionStorage.setItem('stamup_new_password', '1'); } catch (e) {}
+      location.replace('/loyalty/dashboard/');
+      return;
+    }
     var role = await client.rpc('is_platform_admin');
     location.replace(role.data === true ? '/loyalty/admin/' : '/loyalty/dashboard/');
   }
@@ -522,7 +540,8 @@
 
   // Already signed in? Go straight to dashboard automatically!
   client.auth.getSession().then(function (result) {
-    if (result.data && result.data.session) enter();
+    if (result.data && result.data.session && !(linkFailed && recovering)) enter();
+    else if (linkFailed) show(message, I18N[curLang].linkExpired);
   });
 
   if (form) {
@@ -561,7 +580,7 @@
         email: email,
         options: {
           shouldCreateUser: false,
-          emailRedirectTo: location.origin + '/loyalty/dashboard/',
+          emailRedirectTo: publicSite + '/loyalty/dashboard/',
         },
       });
       magicBtn.disabled = false;
@@ -580,7 +599,7 @@
       }
       resetBtn.disabled = true;
       var result = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: location.origin + '/loyalty/',
+        redirectTo: publicSite + '/loyalty/',
       });
       resetBtn.disabled = false;
       show(
@@ -638,9 +657,12 @@
       button.textContent = I18N[curLang].regOpen;
       var otp = await client.auth.verifyOtp({ token_hash: payload.hashed_token, type: 'magiclink' });
       if (otp.error) {
-        show(regMessage, I18N[curLang].regErr);
+        // The account exists at this point: signing up again would say « already registered ».
         button.disabled = false;
         button.textContent = I18N[curLang].regBtn;
+        setTab('login');
+        form.elements.email.value = String(data.get('email') || '').trim().toLowerCase();
+        show(message, I18N[curLang].regCreated, true);
         return;
       }
       enter();

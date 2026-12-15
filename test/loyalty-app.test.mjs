@@ -151,3 +151,16 @@ test('Supabase queries are never chained with .catch(), which they do not have',
     }
   }
 });
+
+test('Welcome window: each activity gets its own card', async () => {
+  const js = await file('loyalty/assets/client.js');
+  const norm = js.match(/  function norm\(.*\n/)[0];
+  const source = js.slice(js.indexOf('  var BIZ_PRESETS'), js.indexOf('  // First card of a shop'));
+  const { BIZ_PRESETS, match } = new Function(`${norm}${source};return { BIZ_PRESETS, match: matchBizPreset }`)();
+  for (const preset of BIZ_PRESETS) assert.equal(match(preset[0]), preset, preset[0]);
+  const reward = text => (match(text) || [])[0];
+  assert.match(reward('Salon de coiffure'), /^Coiffeur/);
+  assert.match(reward('Barbershop'), /^Barbier/);
+  assert.match(reward('coufee'), /^Café/);
+  assert.equal(reward('Tatouage'), undefined);
+});
