@@ -93,6 +93,9 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/confidentialite/"/>
   </url>
   <url>
+    <loc>https://stamup.app/terms/</loc>
+  </url>
+  <url>
     <loc>https://stamup.app/blog/</loc>
     <lastmod>2026-12-15</lastmod>
   </url>

@@ -51,6 +51,7 @@ repo (`supabase/`).
 - `/mentions-legales/`, `/confidentialite/` (FR) and `/en/legal-notice/`, `/en/privacy/` (EN; the Spanish,
   Italian and German footers link to these). Texts are in `scripts/build-legal.py`; rebuild with `npm run legal`.
   Update the privacy policy whenever the app collects new data or uses a new provider (e.g. analytics).
+- `/terms/`: terms of service (English). Texts are in `scripts/build-terms.py`; also rebuilt by `npm run legal`.
 - `docs/404.html` is built by the same script: a Stamup "page not found" page. It still opens short card links
   (`/carte/<shop>`) and sends the old SB Marketing legal addresses to the new pages.
 
