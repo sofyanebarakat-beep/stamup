@@ -82,6 +82,18 @@ test('reviews, ads, team and support chat are wired in the client and super admi
   }
 });
 
+test('manual clients discover inactive modules and can request activation', async () => {
+  const [clientJs, css] = await Promise.all([
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/dashboard.css'),
+  ]);
+  for (const token of ['created_by_admin', 'featureActive', 'activationView', 'feature_activation_requested', 'Tous les services Stamup']) {
+    assert.ok(clientJs.includes(token), `missing ${token} in client activation flow`);
+  }
+  assert.match(css, /feature-discovery-card/);
+  assert.match(css, /is-feature-locked/);
+});
+
 test('public pages: one canonical on stamup.app, and the sitemap lists only indexable pages', async () => {
   const sitemap = await file('sitemap.xml');
   for (const [, loc] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {

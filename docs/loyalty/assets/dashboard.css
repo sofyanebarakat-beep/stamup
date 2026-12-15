@@ -940,3 +940,28 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .ov-credits{color:var(--text-2)}
 .ov-credits strong{margin-right:4px;color:var(--text);font:600 24px/1 "Plus Jakarta Sans",Inter,sans-serif}
 .ov-credits small{display:block;margin-top:4px;font-size:12px}
+
+/* Discoverable modules for clients created manually by the Super Admin. */
+.app-nav a.is-feature-locked{opacity:.72}
+.app-nav a.is-feature-locked:after{content:"+";display:grid;place-items:center;width:18px;height:18px;margin-left:auto;border:1px solid currentColor;border-radius:50%;font-size:13px;font-weight:700}
+.feature-discovery{margin-top:var(--s6)}
+.feature-discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.feature-discovery-card{display:flex;gap:14px;min-height:180px;padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.feature-discovery-card:hover{transform:translateY(-2px);border-color:#D7B643;box-shadow:0 12px 30px rgba(34,31,24,.08)}
+.feature-discovery-card>span{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:#FFF8DF;color:#9B7611}
+.feature-discovery-card.is-active>span{background:#EAF7EF;color:#15803D}
+.feature-discovery-card .i{width:21px;height:21px}
+.feature-discovery-card div{display:flex;min-width:0;flex-direction:column}
+.feature-discovery-card small,.feature-activation small{color:#9B7611;font-size:10px;font-weight:800;letter-spacing:.08em}
+.feature-discovery-card.is-active small{color:#15803D}
+.feature-discovery-card h3{margin:5px 0 7px;font-size:17px}
+.feature-discovery-card p{margin:0;color:var(--text-2);font-size:13px;line-height:1.45}
+.feature-discovery-card b{margin-top:auto;padding-top:14px;font-size:13px}
+.feature-activation{display:flex;align-items:flex-start;gap:22px;max-width:760px;padding:28px}
+.feature-activation-icon{display:grid;place-items:center;width:62px;height:62px;flex:none;border-radius:18px;background:#FFF8DF;color:#9B7611}
+.feature-activation-icon .i{width:30px;height:30px}
+.feature-activation h2{margin:5px 0 8px}
+.feature-activation p{max-width:600px;color:var(--text-2);line-height:1.55}
+.feature-activation .lp-message{min-height:20px;margin-top:10px}
+@media(max-width:900px){.feature-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.feature-discovery-grid{grid-template-columns:1fr}.feature-discovery-card{min-height:150px}.feature-activation{flex-direction:column;padding:20px}}

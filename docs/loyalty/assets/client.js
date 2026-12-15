@@ -133,6 +133,7 @@
     document.querySelectorAll('.app-nav [data-route]').forEach(function(a){
       var ok=featureEnabled(a.dataset.route);
       a.hidden=!ok;
+      a.classList.toggle('is-feature-locked',manualClient()&&!!featureKey(a.dataset.route)&&!featureActive(a.dataset.route));
       if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
     });
     var reviewLock=document.querySelector('[data-reviews-lock]');if(reviewLock)reviewLock.toggleAttribute('hidden',state.features.google_reviews===true);
@@ -673,9 +674,36 @@
     }
     var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
-    var key={analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName];
+    var key=featureKey(routeName);
+    if(manualClient()&&key)return true;
     if(routeName==='credits'||routeName==='reviews')return true; // without the module, Avis Google offers to ask for it
     return !key||state.features[key]===true;
+  }
+  function featureKey(routeName){return{analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
+  function featureActive(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
+  function manualClient(){return!state.staffMembership&&!!(state.session&&state.session.user&&state.session.user.user_metadata&&state.session.user.user_metadata.created_by_admin===true)}
+  var featureCopy={
+    analytics:['Analytics','Suivez les visiteurs, les pages vues et les sources de trafic de votre site.'],
+    'seo-geo':['SEO / GEO','Suivez votre visibilité locale, vos positions et les actions recommandées.'],
+    'social-media':['Social Media','Retrouvez les performances et contenus de vos réseaux sociaux.'],
+    'content-calendar':['Content Calendar','Validez vos publications et suivez votre calendrier éditorial.'],
+    credits:['Crédits','Demandez simplement des modifications à l’équipe Stamup.'],
+    reviews:['Avis Google','Centralisez votre réputation et les performances de votre fiche Google.'],
+    ads:['Publicité (Ads)','Suivez vos campagnes Google Ads et Meta Ads.'],
+    team:['Équipe','Ajoutez les membres de votre équipe avec les bons accès.'],
+    chat:['Messagerie','Échangez directement avec l’équipe Stamup.']
+  };
+  function activationView(routeName){
+    var copy=featureCopy[routeName]||[labels[routeName],'Découvrez ce module Stamup.'];
+    content.innerHTML=head('','Activer '+esc(copy[0]),esc(copy[1]))+
+      '<section class="panel feature-activation"><span class="feature-activation-icon">'+icon('star')+'</span><div><small>MODULE DISPONIBLE SUR DEMANDE</small><h2>'+esc(copy[0])+'</h2><p>Cette fonctionnalité n’est pas encore active dans votre espace. Envoyez une demande : le Super Admin Stamup sera prévenu immédiatement.</p><button class="lp-primary" type="button" data-request-feature>Demander l’activation</button><p class="lp-message" data-feature-message></p></div></section>';
+    var button=content.querySelector('[data-request-feature]'),message=content.querySelector('[data-feature-message]');
+    button.onclick=async function(){
+      buttonBusy(button,true,'Envoi…');message.textContent='';
+      var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:featureKey(routeName)}});
+      if(r.error||!r.data||!r.data.ok){buttonBusy(button,false,"Demander l’activation");message.style.color='#c53939';message.textContent='Demande impossible. Réessayez ou écrivez à contact@sbmarketing.fr.';return}
+      message.style.color='#15803D';message.textContent=r.data.active?'Le module est déjà actif. Actualisez la page.':'Demande envoyée ✓ Le Super Admin Stamup a été prévenu.';button.textContent=r.data.active?'Actualiser':'Demande envoyée';button.disabled=true;
+    };
   }
   function defaultRoute(){
     if(state.staffMembership)return state.staffMembership.role==='manager'?'overview':'visits';
@@ -1885,9 +1913,14 @@
   }
   function dashboardExtras(routeName){
     content.querySelectorAll('.empty-state').forEach(function(empty){if(empty.querySelector('.empty-icon'))return;var art=document.createElement('span');art.className='empty-icon';art.innerHTML=icon('inbox');empty.prepend(art)});
-    if(routeName!=='overview')return;var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
+    if(routeName!=='overview')return;
+    if(manualClient()){
+      var modules=Object.keys(featureCopy).map(function(routeName){var copy=featureCopy[routeName],active=featureActive(routeName);return'<a class="feature-discovery-card'+(active?' is-active':'')+'" href="#'+routeName+'"><span>'+icon(active?'check':'star')+'</span><div><small>'+(active?'ACTIF':'À ACTIVER')+'</small><h3>'+esc(copy[0])+'</h3><p>'+esc(copy[1])+'</p><b>'+(active?'Ouvrir':'Demander l’activation')+' →</b></div></a>'}).join('');
+      content.insertAdjacentHTML('beforeend','<section class="feature-discovery"><div class="ov-section-title"><h2>Tous les services Stamup</h2><p>Découvrez chaque module. Si un service n’est pas actif, demandez son activation en un clic.</p></div><div class="feature-discovery-grid">'+modules+'</div></section>');
+    }
+    var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }
-  function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,reviews:reviews,protection:protection,settings:settings,push:pushView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
+  function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,reviews:reviews,protection:protection,settings:settings,push:pushView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
   // A tab left open keeps the code it was opened with: reload it when a newer dashboard is published,
   // but never while the shop is typing, recording, reading a window or has just used the page.
   function watchVersion(){
