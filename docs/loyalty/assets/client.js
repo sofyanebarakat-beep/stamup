@@ -608,9 +608,9 @@
         '<article class="stat-card"><small>Nouveaux avis du mois</small><strong>'+fmt(newMonth)+'</strong><span>'+(prevNew?(growthPct>=0?'+':'')+growthPct+' % par rapport au mois précédent':'Premier rapport')+'</span></article>'+
         '<article class="stat-card"><small>Taux de réponse</small><strong>'+(latest.response_rate==null?'—':respRate+' %')+'</strong><span>Avis auxquels vous avez répondu</span></article>'+
       '</section>':'';
-    content.innerHTML=head('','Avis Google','Gérez la connexion à votre fiche Google.')+
-      '<div data-google-connect></div>'+figures;
-    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView,clientId:state.session.user.id});
+    content.innerHTML=head('','Avis Google','Vos avis et les chiffres de votre fiche Google.')+
+      '<div data-google-data></div><div data-google-connect></div><div data-google-manual>'+figures+'</div>';
+    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,data:content.querySelector('[data-google-data]'),adminView:adminView,clientId:state.session.user.id});
   }
   // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}

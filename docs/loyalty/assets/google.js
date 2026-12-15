@@ -42,7 +42,7 @@ window.StamupGoogle=(function(){
   }
 
   // ---------- Client Dashboard ----------
-  var last=null,lastAt=0,shared=null; // shared: the shop lets Stamup see its Google reviews; null while unknown
+  var last=null,lastAt=0,shared=null,figures=null,filter=''; // shared: the shop lets Stamup see its Google reviews; null while unknown
   // Result brought back by the return page: #reviews?google=connected. Read once.
   function returned(){
     var m=/^#reviews\?google=([a-z0-9_]{1,60})$/.exec(location.hash);if(!m)return null;
@@ -59,12 +59,12 @@ window.StamupGoogle=(function(){
         error:['rejected','Indisponible','Impossible de vérifier la connexion à Google pour le moment.','<button class="lp-secondary" type="button" data-google="retry">Réessayer</button>'],
         configuration_required:['configuring','Configuration requise',message('configuration_required'),'<button class="lp-primary" type="button" disabled>Connecter mon compte Google</button>'],
         not_connected:['','Non connecté','Connectez le compte Google qui gère la fiche de votre commerce. Vous choisissez le compte sur la page de Google : Stamup ne voit jamais votre mot de passe.',button('connect','Connecter mon compte Google','lp-primary')],
-        connected:['active','Connecté','Votre compte Google est relié à Stamup. L’affichage automatique de vos avis et statistiques arrive prochainement.',button('sync','Actualiser','lp-secondary')+button('connect','Reconnecter Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')],
+        connected:['active','Connecté','Votre compte Google est relié à Stamup. Vos avis et statistiques sont mis à jour une fois par jour.',button('sync','Actualiser','lp-secondary')+button('connect','Reconnecter Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')],
         reconnect_required:['rejected','Autorisation expirée','Google n’accepte plus l’accès de Stamup : il a expiré ou a été retiré. Reconnectez le même compte pour continuer.',button('connect','Reconnecter Google','lp-primary')+button('disconnect','Déconnecter Google','google-quiet')]
       }[s]||null;
       if(!view)return draw({status:'error'});
       var managed=!!state.by_stamup;
-      if(managed&&s==='connected')view=['active','Connecté','L’équipe Stamup a relié votre fiche avec son propre compte Google. Vous n’avez rien à faire. L’affichage automatique de vos avis et statistiques arrive prochainement.',button('sync','Actualiser','lp-secondary')+button('connect','Utiliser mon compte Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')];
+      if(managed&&s==='connected')view=['active','Connecté','L’équipe Stamup a relié votre fiche avec son propre compte Google. Vous n’avez rien à faire. Vos avis et statistiques sont mis à jour une fois par jour.',button('sync','Actualiser','lp-secondary')+button('connect','Utiliser mon compte Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')];
       if(managed&&s==='reconnect_required')view=['pending','À renouveler','L’équipe Stamup doit renouveler son accès à votre fiche Google. Vous pouvez aussi connecter votre propre compte.',button('connect','Utiliser mon compte Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')];
       var account=s==='connected'||s==='reconnect_required',problem=s==='connected'?syncError(state.sync_error):null;
       if(problem)view=[problem[0],problem[1],managed&&problem[0]==='rejected'?'La lecture de votre fiche Google a échoué. L’équipe Stamup gère cette connexion : écrivez à contact@sbmarketing.fr si cela dure.':problem[2],view[3]];
@@ -73,7 +73,7 @@ window.StamupGoogle=(function(){
         (notice?'<div class="notice'+(notice.error?' error':'')+'" role="'+(notice.error?'alert':'status')+'">'+esc(notice.text)+'</div>':'')+
         (account?facts(state):'')+(s==='not_connected'?'<ol class="google-steps"><li><b>Connectez</b> le compte Google de votre fiche</li><li><b>Choisissez</b> votre établissement</li><li><b>Suivez</b> l’état de la connexion ici</li></ol>':'')+
         (s==='connected'&&state.last_error_code&&!problem?'<p class="ws-muted">Google ne répond pas correctement en ce moment. L’équipe Stamup est informée, vous n’avez rien à faire.</p>':'')+
-        (s==='connected'&&shared!=null?'<label class="switch-field google-share"><input type="checkbox" data-google-share'+(shared?' checked':'')+(o.adminView?' disabled':'')+'><span></span><b>Partager mes avis et statistiques Google avec Stamup</b><small>Quand ils s’afficheront ici, notre équipe pourra les voir pour vous conseiller. Vous pouvez changer d’avis à tout moment.</small></label>':'')+
+        (s==='connected'&&shared!=null?'<label class="switch-field google-share"><input type="checkbox" data-google-share'+(shared?' checked':'')+(o.adminView?' disabled':'')+'><span></span><b>Partager mes avis et statistiques Google avec Stamup</b><small>Notre équipe pourra les voir pour vous conseiller. Vous pouvez changer d’avis à tout moment.</small></label>':'')+
         (view[3]?'<div class="google-actions">'+view[3]+'</div>':'')+
         (blocked&&s!=='loading'&&s!=='error'?'<p class="ws-muted">'+blocked+'</p>':'')+'<p class="lp-message" role="alert" data-google-message></p></section>';
       box.querySelectorAll('[data-google]').forEach(function(b){b.onclick=function(){({connect:connect,disconnect:disconnect,retry:refresh,sync:sync,choose:choose})[b.dataset.google](b)}});
@@ -94,6 +94,54 @@ window.StamupGoogle=(function(){
       if(list.length>1&&!managed&&state.status==='connected')html+='<div class="google-choice"><label for="google-place">'+(main?'Changer d’établissement':'Quel établissement souhaitez-vous suivre ?')+'</label><div><select id="google-place" data-google-place>'+(main?'':'<option value="">Choisir…</option>')+list.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+button('choose','Enregistrer','lp-primary')+'</div></div>';
       return html;
     }
+    // ---------- Reviews and statistics of the chosen business ----------
+    var area=o.data||document.createElement('div');
+    function main(){return last&&last.status==='connected'&&(last.locations||[]).filter(function(l){return l.is_primary})[0]}
+    function number(v){return new Intl.NumberFormat('fr-FR').format(v)}
+    function card(label,value,more){return'<article class="stat-card"><small>'+label+'</small><strong>'+value+'</strong><span>'+more+'</span></article>'}
+    function stars(n){return'<span class="google-stars" role="img" aria-label="'+n+' sur 5">'+'★★★★★'.slice(0,n)+'<i>'+'★★★★★'.slice(n)+'</i></span>'}
+    // Why a part is empty. The shop has nothing to do; the opened shop space also shows the technical reason.
+    function reason(job,what){
+      var code=job&&job.error;
+      if(!code)return job&&job.synced_at?'':'Lecture en cours chez Google. Revenez dans quelques minutes.';
+      var text=code==='google_unavailable'||code==='google_rate_limited'?'Google ne répond pas pour le moment. Une nouvelle lecture aura lieu automatiquement.':code==='permission_denied'?'Google ne donne pas accès à ces données pour cette fiche. Vérifiez qu’elle est validée et que le compte relié en est administrateur.':what+' apparaîtront ici dès que Google aura ouvert cet accès à Stamup. Vous n’avez rien à faire.';
+      return text+(o.adminView?' (Super Admin : '+((syncError(code)||[])[3]||code)+')':'');
+    }
+    function page(before){
+      return o.db.rpc('google_reviews_page',{p_limit:10,p_ratings:/^[1-5]$/.test(filter)?[Number(filter)]:null,p_has_reply:filter==='open'?false:null,p_before:before?before.review_created_at:null,p_before_id:before?before.id:null});
+    }
+    async function load(){
+      if(!main()){figures=null;return drawData()}
+      if(o.adminView&&shared===false){figures={hidden:true};return drawData()}
+      var r=await Promise.all([o.db.rpc('google_reputation_summary'),page(),o.db.from('client_google_metrics_daily').select('metric,metric_date,value').eq('client_id',o.clientId)]);
+      figures=r[0].error||r[1].error||r[2].error?{error:true}:{summary:r[0].data||{},reviews:r[1].data||[],metrics:r[2].data||[]};
+      drawData();
+    }
+    function drawData(){
+      if(!area.isConnected)return;
+      var f=figures,manual=document.querySelector('[data-google-manual]');
+      if(manual)manual.hidden=!!(f&&f.summary&&f.summary.total_reviews!=null); // never two ratings on the same page
+      if(!f||!main()){area.innerHTML='';return}
+      if(f.hidden||f.error){area.innerHTML='<section class="panel google-data"><h2>Avis et statistiques</h2><p class="ws-muted">'+(f.hidden?'Ce commerçant n’a pas activé « Partager mes avis et statistiques Google avec Stamup ». Lui seul les voit, dans son propre espace.':'Les avis et statistiques n’ont pas pu être chargés. Rechargez la page.')+'</p></section>';return}
+      var s=f.summary,known=s.total_reviews!=null,sums={},first='',end='';
+      f.metrics.forEach(function(m){sums[m.metric]=(sums[m.metric]||0)+Number(m.value);if(!first||m.metric_date<first)first=m.metric_date;if(m.metric_date>end)end=m.metric_date});
+      function day(v){return new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(v+'T00:00:00Z')).replace(/^1 /,'1er ')}
+      function total(){var out=null;[].forEach.call(arguments,function(k){if(sums[k]!=null)out=(out||0)+sums[k]});return out==null?'—':number(out)}
+      var views='BUSINESS_IMPRESSIONS_',waitR=reason(last.reviews,'Vos avis'),waitM=reason(last.metrics,'Vos statistiques');
+      area.innerHTML='<section class="google-data"><h2>Réputation</h2>'+(known?'<div class="stats-grid">'+
+          card('Note Google',s.average_rating==null?'—':String(Number(s.average_rating).toFixed(1)).replace('.',',')+' <span class="rv-out">/ 5</span>','Donnée par Google')+
+          card('Total des avis',number(s.total_reviews),'Sur votre fiche')+card('Nouveaux avis',number(s.new_reviews_30d||0),'30 derniers jours')+card('Sans réponse',number(s.unanswered||0),'Avis à traiter sur Google')+'</div>':'')+
+        (waitR?'<div class="notice">'+esc(waitR)+'</div>':'')+'</section>'+
+        '<section class="google-data"><h2>Statistiques de la fiche</h2>'+(f.metrics.length?'<p class="ws-muted">Du '+day(first)+' au '+day(end)+'. Google publie ces chiffres avec quelques jours de retard.</p><div class="stats-grid">'+
+          card('Vues de la fiche',total(views+'DESKTOP_MAPS',views+'DESKTOP_SEARCH',views+'MOBILE_MAPS',views+'MOBILE_SEARCH'),'Recherche Google et Maps')+card('Appels',total('CALL_CLICKS'),'Clics sur « Appeler »')+card('Site web',total('WEBSITE_CLICKS'),'Clics vers votre site')+card('Itinéraires',total('BUSINESS_DIRECTION_REQUESTS'),'Demandes d’itinéraire')+'</div>':waitM?'':'<p class="ws-muted">Google n’a pas encore de statistiques pour cette fiche.</p>')+
+        (waitM?'<div class="notice">'+esc(waitM)+'</div>':'')+'</section>'+
+        (known&&s.total_reviews>0?'<section class="panel google-data"><div class="panel-head"><div><h2>Vos avis</h2><p>Du plus récent au plus ancien.</p></div><select data-google-filter aria-label="Filtrer les avis"><option value="">Tous les avis</option><option value="open">Sans réponse</option>'+[5,4,3,2,1].map(function(n){return'<option value="'+n+'">'+n+' étoile'+(n>1?'s':'')+'</option>'}).join('')+'</select></div><div class="google-reviews">'+
+          (f.reviews.map(function(x){return'<article><header>'+stars(x.star_rating)+'<b>'+esc(x.is_anonymous||!x.reviewer_name?'Utilisateur Google':x.reviewer_name)+'</b><time>'+new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(x.review_created_at))+'</time></header><p>'+(x.comment?esc(x.comment):'<em>Note sans commentaire</em>')+'</p>'+(x.reply_comment?'<blockquote><b>Votre réponse</b>'+esc(x.reply_comment)+'</blockquote>':'')+'</article>'}).join('')||'<p class="ws-muted">Aucun avis pour ce filtre.</p>')+
+          '</div>'+(f.reviews.length&&f.reviews.length%10===0&&!f.end?'<button class="lp-secondary" type="button" data-google-more>Voir plus d’avis</button>':'')+'</section>':'');
+      var select=area.querySelector('[data-google-filter]'),more=area.querySelector('[data-google-more]');
+      if(select){select.value=filter;select.onchange=async function(){filter=select.value;select.disabled=true;var r=await page();if(!r.error){f.reviews=r.data||[];f.end=false}drawData()}}
+      if(more)more.onclick=async function(){more.disabled=true;var r=await page(f.reviews[f.reviews.length-1]);if(r.error){more.disabled=false;return}f.end=!(r.data||[]).length;f.reviews=f.reviews.concat(r.data||[]);drawData()};
+    }
     function busy(b,label){box.querySelectorAll('[data-google]').forEach(function(x){x.disabled=true});b.classList.add('is-loading');b.textContent=label}
     function failed(x){
       if(x.code==='configuration_required'){last={status:x.code};return draw(last)}
@@ -111,14 +159,19 @@ window.StamupGoogle=(function(){
       if(!confirm((last&&last.by_stamup?'Déconnecter votre fiche Google ?':'Déconnecter votre compte Google ?')+'\n\nStamup n’aura plus accès à votre fiche, et les données reçues de Google seront supprimées. Votre QR code, votre lien d’avis et vos réglages restent en place.'))return;
       busy(b,'Déconnexion…');
       try{
-        var managed=last&&last.by_stamup,r=await call(o.db,'disconnect');last={status:'not_connected'};lastAt=Date.now();
+        var managed=last&&last.by_stamup,r=await call(o.db,'disconnect');last={status:'not_connected'};lastAt=Date.now();figures=null;drawData();
         notice=managed?{ok:true,text:'Votre fiche Google est déconnectée.'}:r.google_access==='failed'?{error:true,text:'Votre compte est déconnecté de Stamup, mais Google n’a pas confirmé. Retirez aussi l’accès de Stamup sur myaccount.google.com/connections.'}:{ok:true,text:'Votre compte Google est déconnecté.'};
         draw(last);
       }catch(x){failed(x)}
     }
     async function sync(b){
-      if(b)busy(b,'Vérification…');notice=null;
-      try{last=await call(o.db,'locations');lastAt=Date.now();if(box.isConnected)draw(last)}catch(x){if(b&&box.isConnected)failed(x)}
+      if(b){busy(b,'Vérification…');notice=null}
+      try{last=await call(o.db,'locations');lastAt=Date.now();if(box.isConnected){draw(last);load()}}
+      catch(x){
+        if(!b||!box.isConnected)return;
+        if(x.code!=='sync_too_soon')return failed(x);
+        notice={ok:true,text:'Vos données sont déjà à jour : elles ont été lues il y a moins de 15 minutes.'};draw(last); // not an error
+      }
     }
     async function choose(b){
       var id=box.querySelector('[data-google-place]').value;
@@ -128,17 +181,18 @@ window.StamupGoogle=(function(){
       busy(b,'Enregistrement…');
       var r=await o.db.rpc('save_my_google_locations',{p_selected:[id],p_primary:id});
       if(r.error){draw(last);box.querySelector('[data-google-message]').textContent=r.error.message==='location_already_used'?ADMIN.location_already_used:'Votre choix n’a pas été enregistré. Actualisez la page, puis réessayez.';return}
-      last.locations.forEach(function(l){l.is_primary=l.is_selected=l.id===id});notice={ok:true,text:'Établissement enregistré.'};draw(last);
+      last.locations.forEach(function(l){l.is_primary=l.is_selected=l.id===id});notice={ok:true,text:'Établissement enregistré.'};last.reviews=last.metrics=null;figures=null;draw(last);load();sync();
     }
     async function refresh(){
       if(!last)draw({status:'loading'});
       try{last=await call(o.db,'connection-status');lastAt=Date.now()}catch(x){last=x.code==='configuration_required'?{status:x.code}:null;if(box.isConnected)draw(last||{status:'error'});return}
       if(last.status==='connected'){var c=await o.db.from('client_google_connections').select('share_with_stamup').eq('client_id',o.clientId).maybeSingle();shared=c.error||!c.data?null:c.data.share_with_stamup}
-      if(box.isConnected)draw(last);
-      // Just connected: read the businesses once, without waiting for the hourly job.
-      if(last.status==='connected'&&!last.synced_at&&!last.sync_error&&!o.adminView&&box.isConnected)sync();
+      if(box.isConnected){draw(last);load()}
+      // Just connected, or business just chosen: read once, without waiting for the hourly job.
+      var unread=main()&&last.reviews&&!last.reviews.synced_at&&!last.reviews.error;
+      if(last.status==='connected'&&(unread||!last.synced_at&&!last.sync_error)&&box.isConnected)sync();
     }
-    if(last)draw(last);
+    if(last){draw(last);drawData()}
     if(!last||Date.now()-lastAt>60000)refresh(); // the page is redrawn at each scan: ask the server once a minute at most
   }
 
@@ -147,7 +201,7 @@ window.StamupGoogle=(function(){
   var ERRORS={invalid_grant:'Accès expiré ou retiré par le client',scope_missing:'Autorisation incomplète',google_unavailable:'Google ne répondait pas',invalid_client:'Identifiants Google de Stamup refusés',unauthorized_client:'Identifiants Google de Stamup refusés'};
   var ADMIN={connected_by_shop:'Ce client a déjà connecté son propre compte Google. Sa connexion est gardée.',feature_not_enabled:'Le module Avis Google n’est pas activé pour ce client.',
     location_already_used:'Cet établissement est déjà suivi pour un autre client. Vérifiez votre choix.',location_not_found:'Cet établissement n’est plus dans la liste. Synchronisez, puis réessayez.',
-    invalid_state:'Cette demande de connexion a expiré. Cliquez à nouveau sur « Connecter avec mon compte ».',cancelled:'Connexion annulée. Rien n’a été modifié.',sync_too_soon:'Déjà synchronisé il y a moins de 15 minutes.',configuration_required:'Les réglages Google de Supabase sont incomplets.',google_not_connected:'Ce client n’a plus de compte Google connecté.',google_access_not_active:'La connexion de ce client n’est plus active.'};
+    invalid_state:'Cette demande de connexion a expiré. Cliquez à nouveau sur « Connecter avec mon compte ».',cancelled:'Connexion annulée. Rien n’a été modifié.',sync_too_soon:'Déjà à jour : synchronisé il y a moins de 15 minutes.',configuration_required:'Les réglages Google de Supabase sont incomplets.',google_not_connected:'Ce client n’a plus de compte Google connecté.',google_access_not_active:'La connexion de ce client n’est plus active.'};
   // Left by the return page when the Super Admin comes back from Google. Read once.
   function adminReturned(){
     try{var x=JSON.parse(sessionStorage.getItem('stamup_google_result'));sessionStorage.removeItem('stamup_google_result');return x}catch(e){return null}
@@ -170,7 +224,7 @@ window.StamupGoogle=(function(){
       (r[2].error?'<div class="notice">Les établissements ne peuvent pas être affichés : la dernière mise à jour de la base de données Google n’est pas installée.</div>':'')+
       (rows.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th><th>Module payant</th><th>Connexion Google</th><th>Établissement</th><th>Dernière synchronisation</th><th>Erreur</th><th>Actions</th></tr></thead><tbody>'+rows.map(function(x){
         var s=STATES[x.connection_status]||STATES.not_connected,on=x.connection_status==='connected',d=details[x.client_id]||{locations:[]},main=d.locations.filter(function(l){return l.is_primary})[0];
-        var managed=!!d.by_stamup,error=x.last_error_code?ERRORS[x.last_error_code]||x.last_error_code:on&&d.sync_error?syncError(d.sync_error)[3]:'';
+        var managed=!!d.by_stamup,error=x.last_error_code?ERRORS[x.last_error_code]||x.last_error_code:on&&d.sync_error?syncError(d.sync_error)[3]:on?[['Avis',d.reviews],['Statistiques',d.metrics]].filter(function(j){return j[1]&&j[1].error}).map(function(j){return j[0]+' : '+syncError(j[1].error)[3]}).join(' · '):'';
         var shop=esc(x.business_name||'Commerce'),action=function(a,label,kind){return'<button class="small-btn'+(kind||'')+'" type="button" data-google-admin="'+a+'" data-id="'+esc(x.client_id)+'" data-name="'+shop+'">'+label+'</button>'};
         var actions=(on&&x.module_enabled?action('locations','Synchroniser'):'')+(x.module_enabled&&x.connection_status!=='revoke_pending'&&(!on||managed)?action('connect',managed?'Reconnecter':'Connecter avec mon compte'):'')+(!on&&!managed&&x.module_enabled&&x.connection_status!=='revoke_pending'?action('invite','Demander au client'):'')+(on||x.connection_status==='reconnect_required'?action('disconnect','Déconnecter',' danger'):'');
         return'<tr><td><strong>'+esc(x.business_name||'Commerce')+'</strong></td><td><span class="badge '+(x.module_enabled?'active':'suspended')+'">'+(x.module_enabled?'Activé':'Désactivé')+'</span></td><td><span class="badge '+s[0]+'">'+s[1]+'</span>'+(x.connected_at?'<br><small>'+(managed?'par Stamup'+(d.account_email?' ('+esc(d.account_email)+')':''):'par le client')+', le '+esc(date(x.connected_at))+'</small>':'')+'</td><td>'+(on&&x.module_enabled&&d.locations.length?
@@ -203,6 +257,7 @@ window.StamupGoogle=(function(){
         if(!confirm('Relier « '+place+' » à « '+b.dataset.name+' » ?\n\nVérifiez bien : ce client verra les avis et statistiques de cette fiche. Si vous changez d’établissement, les données déjà reçues pour l’ancien sont supprimées.'))return;
         b.disabled=true;
         var saved=await db.rpc('admin_save_google_location',{p_client_id:b.dataset.id,p_location_id:select.value});
+        if(!saved.error)await call(db,'locations',{client_id:b.dataset.id}).catch(function(){}); // first reading of its reviews and statistics
         await admin(box,db);say(saved.error?ADMIN[saved.error.message]||'Le choix n’a pas été enregistré. Réessayez.':'« '+place+' » est relié à '+b.dataset.name+'.');
         return;
       }

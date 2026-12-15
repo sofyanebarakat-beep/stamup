@@ -221,3 +221,10 @@ test('Google connected by Stamup: the Super Admin chooses the business, and the 
   assert.match(page, /stamup_google_admin[\s\S]*\/loyalty\/admin\/#features[\s\S]*\/loyalty\/dashboard\/#reviews/);
   assert.doesNotMatch(page, /setItem\([^)]*(answer|code|state)/, 'Google’s answer is never stored');
 });
+
+test('Google reviews and statistics: read through the database rules, hidden without the shop’s agreement, and never filled with invented figures', async () => {
+  const google = await file('loyalty/assets/google.js');
+  for (const part of ['google_reputation_summary', 'google_reviews_page', 'client_google_metrics_daily', 'Statistiques de la fiche', 'Sans réponse']) assert.ok(google.includes(part), part);
+  assert.match(google, /o\.adminView&&shared===false/); assert.match(google, /esc\(x\.comment\)/); assert.match(google, /esc\(x\.reply_comment\)/);
+  assert.match(await file('loyalty/assets/client.js'), /data-google-data/);
+});
