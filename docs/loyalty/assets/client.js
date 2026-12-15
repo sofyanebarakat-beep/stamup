@@ -163,7 +163,11 @@
     var text=raw.slice(0,idx),lines=raw.slice(idx+18).split('\n'),files=[];
     lines.forEach(function(l){
       var m=/^-\s+(.+?)\s+\|\s+(https?:\/\/\S+)$/.exec(l.trim());
-      if(m)files.push({name:m[1],url:m[2],isImage:/\.(png|jpe?g|webp)(\?|$)/i.test(m[2])});
+      if(m){
+        var url=m[2],name=m[1];
+        var isAudio=/\.(webm|m4a|mp3|ogg|wav)(\?|$)/i.test(url)||/note\s*vocale|audio/i.test(name);
+        files.push({name:name,url:url,isAudio:isAudio,isImage:!isAudio&&/\.(png|jpe?g|webp)(\?|$)/i.test(url)});
+      }
     });
     return{text:text,files:files};
   }
@@ -175,18 +179,19 @@
   function renderCreditAttachments(files){
     if(!files||!files.length)return'';
     return'<div class="cr-task-files">'+files.map(function(f){
+      if(f.isAudio)return'<div class="cr-task-file" style="flex-wrap:wrap"><span>🎙️ '+esc(f.name)+'</span><audio class="cr-audio-player" controls src="'+esc(f.url)+'"></audio></div>';
       return'<a class="cr-task-file" href="'+esc(f.url)+'" target="_blank" rel="noopener">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':'📎')+'<span>'+esc(f.name)+'</span></a>';
     }).join('')+'</div>';
   }
   async function uploadCreditFile(file){
-    if(!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(file.type))throw new Error('Format accepté : PNG, JPG, WebP ou PDF.');
-    if(file.size>5*1024*1024)throw new Error('Fichier trop lourd (5 Mo maximum).');
+    if(!/^(image\/(png|jpeg|webp)|application\/pdf|audio\/(webm|mp4|mpeg|ogg|wav|x-m4a))/.test(file.type))throw new Error('Format accepté : PNG, JPG, WebP, PDF ou audio.');
+    if(file.size>8*1024*1024)throw new Error('Fichier trop lourd (8 Mo maximum).');
     var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id);
     var safe=String(file.name||'fichier').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-50);
     var path=cid+'/credits/'+Date.now()+'-'+safe;
-    var up=await db.storage.from('butcher-media').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+    var up=await db.storage.from('butcher-media').upload(path,file,{contentType:file.type||'application/octet-stream',cacheControl:'31536000',upsert:false});
     if(up.error)throw up.error;
-    return{name:file.name,url:db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl,isImage:/^image\//.test(file.type)};
+    return{name:file.name,url:db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl,isImage:/^image\//.test(file.type),isAudio:/^audio\//.test(file.type)};
   }
   function openCreditConfirmModal(opts){
     var old=document.getElementById('ws-credit-confirm');if(old)old.remove();
@@ -292,7 +297,7 @@
     }else{
       state.creditRequests=[row].concat(state.creditRequests||[]);
     }
-    creditsTab='track';creditsFilter='all';creditsFlashId=row.id;
+    creditsTab='follow';creditsFilter='all';creditsFollowId=row.id;creditsFlashId=row.id;
     syncNavVisibility();syncCreditsBadge();
     return{data:row};
   }
@@ -322,7 +327,7 @@
       };
     });
     root.querySelectorAll('[data-go-credits-track]').forEach(function(a){
-      a.onclick=function(){creditsTab='track';creditsFilter='all'};
+      a.onclick=function(){creditsTab='follow';creditsFilter='all'};
     });
   }
   function guideBox(title,text,anim,compact){
@@ -822,7 +827,7 @@
     ['Horaires / coordonnées','website_update','Mettre à jour nos horaires ou téléphone','• Nouveaux horaires : \n• Téléphone / adresse : '],
     ['Signaler un problème','bug_fix','Signaler un problème technique','• Ce qui ne fonctionne pas : \n• Sur quel appareil (iPhone, Android, PC) : \n• Page concernée : ']
   ];
-  var creditsTab='',creditsFilter='all',creditsFlashId='',creditDraftFiles=[];
+  var creditsTab='ask',creditsFilter='all',creditsFollowId='',creditsFlashId='',creditDraftFiles=[],crDemoTimer=null,crDemoHidden=false;
   function analyzeCreditDraft(title,desc,url,files){
     var text=(title+' '+desc).toLowerCase();
     var suggested='website_update';
@@ -830,26 +835,134 @@
     else if(/google|avis|seo|maps|classement|r[eé]f[eé]rencement/.test(text))suggested='seo_update';
     else if(/promo|offre|section|nouveaut|banni[eè]re/.test(text))suggested='new_section';
     else if(/logo|photo|image|texte|tarif|prix|couleur|description/.test(text))suggested='content_change';
-    var hasTitle=title.trim().length>=4;
-    var hasDetail=desc.trim().length>=20;
-    var hasContext=files.length>0||!!url.trim()||/(page|accueil|carte|logo|horaire|téléphone|telephone|bouton|écran|ecran|iphone|android|tarif|section)/i.test(text);
+    var hasAudio=(files||[]).some(function(f){return f.isAudio});
+    var hasDetail=desc.trim().length>=15||hasAudio;
+    var hasTitle=title.trim().length>=4||desc.trim().length>=10||hasAudio;
+    var hasContext=(files||[]).length>0||!!url.trim()||/(page|accueil|carte|logo|horaire|téléphone|telephone|bouton|écran|ecran|iphone|android|tarif|section)/i.test(text);
     var ready=hasTitle&&hasDetail;
-    var tip=!hasTitle&&!hasDetail?'Décrivez votre demande comme dans un message, ou cliquez sur « ✨ M’aider à rédiger ».':!hasTitle?'Ajoutez un titre court pour résumer votre demande.':!hasDetail?'Ajoutez quelques précisions (texte exact, souci constaté ou résultat attendu) avant d’envoyer.':!hasContext?'Conseil : précisez la page concernée ou joignez une capture pour un traitement encore plus rapide.':'Parfait ! Votre demande contient tous les détails pour être traitée dès confirmation.';
+    var tip=!hasDetail?'Écrivez ou parlez avec le micro 🎤, ou cliquez sur une idée ci-dessous.':!hasContext?'Conseil : précisez l’endroit concerné ou ajoutez une photo avec + pour aller encore plus vite.':'Parfait ! Cliquez sur ↑ pour vérifier tous les détails et confirmer (1 crédit).';
     return{suggested:suggested,hasTitle:hasTitle,hasDetail:hasDetail,hasContext:hasContext,ready:ready,tip:tip};
   }
   function creditsView(){
+    if(crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}
     var sum=creditSummary(),total=sum.total,used=sum.used,remaining=sum.remaining,pendingReserved=sum.pendingReserved;
     var reqs=state.creditRequests||[];
     var activeReqs=reqs.filter(function(r){return['pending','in_progress','in_review'].indexOf(r.status)>=0});
     var activeCount=activeReqs.length;
     var reviewCount=reqs.filter(function(r){return r.status==='in_review'}).length;
     var doneCount=reqs.filter(function(r){return r.status==='completed'}).length;
-    if(!creditsTab)creditsTab=reqs.length?'track':'new';
+    if(['ask','list','follow'].indexOf(creditsTab)<0)creditsTab='ask';
     var catName=function(c){var f=CREDIT_CATS.find(function(x){return x[0]===c});return f?f[1]:c};
     function stageOf(status){return{pending:0,in_progress:1,in_review:2,completed:3}[status]}
     var STAGES=['Reçue','En cours','À vérifier','Terminée'];
 
-    var focusReq=activeReqs[0]||reqs[0]||null;
+    var DEMO_SCENES=[
+      ['1 / 4 · 0s – 2,5s','Écrivez ou parlez avec le micro','Expliquez simplement votre demande (logo, texte, horaires, bug…) à l’écrit ou à la voix.','🎤'],
+      ['2 / 4 · 2,5s – 5s','Ajoutez une photo ou capture (+)','Touchez + pour joindre votre logo, un menu ou une capture d’écran depuis votre téléphone.','📎'],
+      ['3 / 4 · 5s – 7,5s','Vérifiez et confirmez (1 crédit)','Relisez le récapitulatif et voyez votre nouveau solde (ex. 10 → 9 crédits) avant d’envoyer.','✓'],
+      ['4 / 4 · 7,5s – 10s','Suivez en direct dans « Suivi »','Votre demande s’enregistre automatiquement et l’équipe Stamup vous alerte dès que c’est prêt.','📱']
+    ];
+    var demoHtml='<div class="cr-demo-wrap" data-demo-wrap'+(crDemoHidden?' hidden':'')+'>'+
+      '<div class="cr-demo-head"><strong><span class="cr-demo-badge">Vidéo guide · 10 s</span> Comment utiliser vos crédits</strong><div class="cr-demo-actions"><button type="button" class="cr-demo-btn" data-demo-toggle>Pause</button><button type="button" class="cr-demo-btn" data-demo-hide>Masquer</button></div></div>'+
+      '<div class="cr-demo-stage">'+DEMO_SCENES.map(function(s,i){
+        return'<div class="cr-demo-scene'+(i===0?' is-on':'')+'" data-scene="'+i+'"><div class="cr-demo-icon" aria-hidden="true">'+s[3]+'</div><div class="cr-demo-copy"><small>'+s[0]+'</small><b>'+s[1]+'</b><span>'+s[2]+'</span></div></div>';
+      }).join('')+'</div>'+
+      '<div class="cr-demo-bar"><i data-demo-progress style="width:25%"></i></div>'+
+      '<div class="cr-demo-dots"><div class="cr-demo-steps">'+['1. Parler / Écrire','2. Photo +','3. Confirmer','4. Suivi'].map(function(lbl,i){
+        return'<button type="button" class="'+(i===0?'is-on':'')+'" data-demo-step="'+i+'">'+lbl+'</button>';
+      }).join('')+'</div><span data-demo-clock>0:00 / 0:10</span></div>'+
+    '</div>';
+
+    var plusSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    var micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
+    var waveSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>';
+    var sendSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+
+    var askTabHtml='<section class="cr-full-ask" data-cr-pane="ask"'+(creditsTab==='ask'?'':' hidden')+'>'+
+      demoHtml+
+      (crDemoHidden?'<button type="button" class="cr-demo-btn" data-demo-show style="margin-bottom:14px">🎬 Revoir le guide (10 s)</button>':'')+
+      '<div class="cr-gpt-wrap">'+
+        '<h2 class="cr-gpt-heading">Par où commençons-nous ?</h2>'+
+        '<p class="cr-gpt-sub">Écrivez ou parlez à l’équipe Stamup · <strong>'+fmt(remaining)+' crédit'+(remaining>1?'s':'')+' disponible'+(remaining>1?'s':'')+'</strong></p>'+
+        '<form class="cr-gpt-pill-box" data-credit-form novalidate>'+
+          '<div class="cr-voice-bar" data-voice-bar hidden><div style="display:flex;align-items:center;gap:10px"><span class="cr-voice-waves"><i></i><i></i><i></i><i></i><i></i></span><span data-voice-status>Écoute en cours… Parlez maintenant</span></div><button type="button" class="small-btn" data-voice-stop>Terminer</button></div>'+
+          '<div class="cr-gpt-pill" data-gpt-pill>'+
+            '<button type="button" class="cr-gpt-plus" data-plus-btn aria-label="Ajouter photo ou option" aria-expanded="false">'+plusSvg+'</button>'+
+            '<textarea class="cr-gpt-input" name="description" rows="1" maxlength="4000" placeholder="Demandez à l’équipe Stamup (logo, texte, horaires, problème)…"></textarea>'+
+            '<span class="cr-gpt-tag">1 crédit</span>'+
+            '<button type="button" class="cr-gpt-mic" data-mic-btn title="Dicter à la voix" aria-label="Dicter à la voix">'+micSvg+'</button>'+
+            '<button type="button" class="cr-gpt-circle" data-circle-btn title="Parler en audio" aria-label="Parler en audio">'+waveSvg+'</button>'+
+          '</div>'+
+          '<div class="cr-plus-menu" data-plus-menu hidden>'+
+            '<label>📷 Ajouter photo / logo / capture<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cr-file hidden></label>'+
+            '<button type="button" data-voice-note>🎙️ Enregistrer une note vocale</button>'+
+            '<button type="button" data-cr-assist>✨ M’aider à rédiger les détails</button>'+
+            '<button type="button" data-toggle-opts>⚙ Sujet, catégorie &amp; page</button>'+
+          '</div>'+
+          '<div class="cr-gpt-extras" style="margin-top:12px">'+
+            '<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap"><div class="cr-files-list" data-cr-files></div><small class="ws-muted" data-cr-upmsg></small></div>'+
+            '<div class="cr-ai-check" data-cr-check hidden></div>'+
+            '<div class="cr-gpt-chips">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="cr-gpt-chip" data-credit-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
+            '<details class="cr-gpt-opts" data-gpt-opts><summary>⚙ Préciser le sujet, la catégorie ou le lien de la page (optionnel)</summary>'+
+              '<div class="form-grid">'+
+                '<label class="lp-field wide"><span>Sujet court</span><input name="title" maxlength="180" placeholder="Ex. Changer le logo ou mettre à jour les horaires"></label>'+
+                '<label class="lp-field"><span>Catégorie</span><select name="category">'+CREDIT_CATS.map(function(c){return'<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join('')+'</select></label>'+
+                '<label class="lp-field"><span>Priorité</span><select name="priority"><option value="normal">Normale</option><option value="urgent">Urgente</option></select></label>'+
+                '<label class="lp-field wide"><span>Lien de la page concernée</span><input type="url" name="page_url" placeholder="https://votresite.fr/tarifs"></label>'+
+              '</div>'+
+            '</details>'+
+            '<p class="lp-message" data-credit-msg role="status" style="text-align:center"></p>'+
+          '</div>'+
+        '</form>'+
+      '</div>'+
+    '</section>';
+
+    var filtered=reqs.filter(function(r){
+      if(creditsFilter==='active')return['pending','in_progress','in_review'].indexOf(r.status)>=0;
+      if(creditsFilter==='in_review')return r.status==='in_review';
+      if(creditsFilter==='completed')return r.status==='completed';
+      return true;
+    });
+    var filterBar=reqs.length?'<div class="cr-filters" role="tablist" aria-label="Filtrer les demandes">'+
+      [['all','Toutes',reqs.length],['active','En cours',activeCount],['in_review','À vérifier',reviewCount],['completed','Terminées',doneCount]].map(function(f){
+        return'<button type="button" role="tab" class="cr-filter" data-cr-filter="'+f[0]+'" aria-selected="'+(creditsFilter===f[0])+'">'+f[1]+' <b>'+f[2]+'</b></button>';
+      }).join('')+'</div>':'';
+
+    function renderCard(r,idx,withReply){
+      var st=stageOf(r.status),parsed=splitCreditAttachments(r.description);
+      var timelineHtml=st!=null?'<div class="cr-timeline" aria-label="Progression">'+STAGES.map(function(lbl,i){
+        var cls=i<st||(st===3&&i===3)?'is-done':i===st?'is-now':'';
+        return'<div class="cr-step '+cls+'"><i></i><span>'+(i<st||(st===3&&i===3)?'✓ ':'')+lbl+'</span></div>';
+      }).join('')+'</div>':'';
+      var quickHtml=withReply&&r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait !</button><button type="button" data-focus-reply="'+esc(r.id)+'">Demander un ajustement</button></div>':'';
+      return'<article class="ws-task-card'+(creditsFlashId===r.id?' is-new-flash':'')+'" style="--i:'+Math.min(idx,8)+'" data-req-id="'+esc(r.id)+'">'+
+        '<div class="ws-task-top"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+(r.priority==='urgent'?' · <b style="color:#b91c1c">Urgent</b>':'')+' · '+date(r.created_at)+'</small></div>'+
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+(r.status!=='cancelled'&&!r.credits_charged?' · en attente':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
+        timelineHtml+
+        (r.page_url?'<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+
+        '<p class="ws-task-desc">'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+
+        renderCreditAttachments(parsed.files)+
+        (r.admin_reply?'<div class="ws-reply-box"><strong>Réponse de votre équipe :</strong><p>'+esc(r.admin_reply).replace(/\n/g,'<br>')+'</p></div>':'')+
+        (r.client_feedback?'<p class="ws-muted" style="margin:8px 0 0;font-size:13px"><strong>Votre retour :</strong> '+esc(r.client_feedback)+'</p>':'')+
+        quickHtml+
+        (withReply&&r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Ajouter une précision ou confirmer…" value="'+esc(r.client_feedback||'')+'"><button class="small-btn" type="submit">Envoyer</button></form>':(!withReply?'<div style="margin-top:10px;display:flex;justify-content:flex-end"><button type="button" class="small-btn" data-open-follow="'+esc(r.id)+'">Suivre en direct →</button></div>':''))+
+      '</article>';
+    }
+
+    var listTabHtml='<section class="panel" data-cr-pane="list" style="margin-top:14px"'+(creditsTab==='list'?'':' hidden')+'>'+
+      '<div class="panel-head"><div><h2>Demandes envoyées</h2><p>Toutes les demandes que vous avez envoyées à l’équipe Stamup.</p></div><button type="button" class="lp-primary" data-go-ask>+ Nouvelle demande</button></div>'+
+      '<section class="stats-grid" style="margin-bottom:16px">'+
+        stat('Crédits disponibles',remaining,'Sur '+fmt(total)+' · '+esc(sum.label))+
+        stat('En attente (réservés)',pendingReserved,activeCount+' active'+(activeCount>1?'s':''))+
+        stat('Crédits validés',used,'Déjà utilisés')+
+        stat('Demandes terminées',doneCount,'Mises en ligne')+
+      '</section>'+
+      filterBar+
+      (filtered.length?filtered.map(function(r,idx){return renderCard(r,idx,false)}).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
+    '</section>';
+
+    var focusReq=reqs.find(function(r){return r.id===creditsFollowId})||activeReqs[0]||reqs[0]||null;
+    if(focusReq)creditsFollowId=focusReq.id;
     var focusStage=focusReq&&stageOf(focusReq.status)!=null?stageOf(focusReq.status):1;
     var focusTitle=focusReq?focusReq.title:'Logo, carte, affiches ou site web';
     var focusBadge=focusReq?(CREDIT_STATUSES[focusReq.status]||focusReq.status):'Suivi en direct';
@@ -858,8 +971,8 @@
     var phoneHero='<div class="cr-phone-hero">'+
       '<div class="cr-phone-info">'+
         '<span class="cr-live-pill"><i></i>Suivi en direct</span>'+
-        '<h3>'+(focusReq?'Votre demande est bien enregistrée':'Suivez chaque demande depuis votre téléphone')+'</h3>'+
-        '<p>'+(focusReq?'Suivez l’avancement étape par étape et échangez avec votre équipe Stamup directement ici.':'Dès qu’un crédit est envoyé (depuis Logo, Carte, Affiches ou ici), il s’enregistre automatiquement pour le suivi.')+'</p>'+
+        '<h3>'+(focusReq?esc(focusReq.title):'Suivez chaque demande depuis votre téléphone')+'</h3>'+
+        '<p>'+(focusReq?'Suivez l’avancement étape par étape et échangez avec votre équipe Stamup directement ici.':'Dès qu’une demande est confirmée, suivez ici chaque étape sur téléphone.')+'</p>'+
       '</div>'+
       '<div class="cr-phone" aria-hidden="true"><div class="cr-phone-screen">'+
         '<div class="cr-phone-bar"><span>9:41</span><span class="cr-phone-island"></span><span>5G</span></div>'+
@@ -875,90 +988,65 @@
       '</div></div>'+
     '</div>';
 
-    var filtered=reqs.filter(function(r){
-      if(creditsFilter==='active')return['pending','in_progress','in_review'].indexOf(r.status)>=0;
-      if(creditsFilter==='in_review')return r.status==='in_review';
-      if(creditsFilter==='completed')return r.status==='completed';
-      return true;
-    });
-    var filterBar=reqs.length?'<div class="cr-filters" role="tablist" aria-label="Filtrer les demandes">'+
-      [['all','Toutes',reqs.length],['active','En cours',activeCount],['in_review','À vérifier',reviewCount],['completed','Terminées',doneCount]].map(function(f){
-        return'<button type="button" role="tab" class="cr-filter" data-cr-filter="'+f[0]+'" aria-selected="'+(creditsFilter===f[0])+'">'+f[1]+' <b>'+f[2]+'</b></button>';
-      }).join('')+'</div>':'';
+    var followTabHtml='<section data-cr-pane="follow" style="margin-top:14px"'+(creditsTab==='follow'?'':' hidden')+'>'+
+      (reqs.length?
+        '<div class="cr-follow-split">'+
+          '<aside class="panel" style="margin:0"><div class="panel-head"><div><h2>Vos demandes</h2><p>Sélectionnez pour suivre.</p></div></div><div class="cr-follow-list">'+
+            reqs.map(function(r){return'<button type="button" class="cr-follow-item'+(focusReq&&focusReq.id===r.id?' is-on':'')+'" data-pick-follow="'+esc(r.id)+'"><b>'+esc(r.title)+'</b><small>'+esc(CREDIT_STATUSES[r.status]||r.status)+' · '+date(r.created_at)+'</small></button>'}).join('')+
+          '</div></aside>'+
+          '<section class="panel" style="margin:0"><div class="panel-head"><div><h2>Suivi de la demande</h2><p>Animation en direct et échanges avec Stamup.</p></div></div>'+phoneHero+(focusReq?renderCard(focusReq,0,true):'')+'</section>'+
+        '</div>'
+      :
+        '<section class="panel">'+phoneHero+'<div class="empty-state">Aucune demande en cours de suivi.<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Poser une demande</button></div></section>'
+      )+
+    '</section>';
 
-    var listHtml=filtered.length?filtered.map(function(r,idx){
-      var st=stageOf(r.status),parsed=splitCreditAttachments(r.description);
-      var timelineHtml=st!=null?'<div class="cr-timeline" aria-label="Progression">'+STAGES.map(function(lbl,i){
-        var cls=i<st||(st===3&&i===3)?'is-done':i===st?'is-now':'';
-        return'<div class="cr-step '+cls+'"><i></i><span>'+(i<st||(st===3&&i===3)?'✓ ':'')+lbl+'</span></div>';
-      }).join('')+'</div>':'';
-      var quickHtml=r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait !</button><button type="button" data-focus-reply="'+esc(r.id)+'">Demander un ajustement</button></div>':'';
-      return'<article class="ws-task-card'+(creditsFlashId===r.id?' is-new-flash':'')+'" style="--i:'+Math.min(idx,8)+'" data-req-id="'+esc(r.id)+'">'+
-        '<div class="ws-task-top"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+(r.priority==='urgent'?' · <b style="color:#b91c1c">Urgent</b>':'')+' · '+date(r.created_at)+'</small></div>'+
-        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+(r.status!=='cancelled'&&!r.credits_charged?' · en attente':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
-        timelineHtml+
-        (r.page_url?'<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+
-        '<p class="ws-task-desc">'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+
-        renderCreditAttachments(parsed.files)+
-        (r.admin_reply?'<div class="ws-reply-box"><strong>Réponse de votre équipe :</strong><p>'+esc(r.admin_reply).replace(/\n/g,'<br>')+'</p></div>':'')+
-        (r.client_feedback?'<p class="ws-muted" style="margin:8px 0 0;font-size:13px"><strong>Votre retour :</strong> '+esc(r.client_feedback)+'</p>':'')+
-        quickHtml+
-        (r.status!=='cancelled'?'<form class="ws-inline-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Ajouter une précision ou confirmer…" value="'+esc(r.client_feedback||'')+'"><button class="small-btn" type="submit">Envoyer</button></form>':'')+
-      '</article>';
-    }).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande pour le moment. Envoyez votre première demande pour la suivre en direct ici.')+'</div>';
+    var topWallet='<div class="cr-top-wallet" aria-label="Solde crédits"><span>Crédits :</span><b>'+fmt(remaining)+' / '+fmt(total)+'</b>'+(pendingReserved?'<small>('+fmt(pendingReserved)+' en attente)</small>':'<small>· '+esc(sum.label)+'</small>')+'</div>';
 
-    var topWallet='<div class="cr-top-wallet" aria-label="Solde crédits"><span>Crédits disponibles :</span><b>'+fmt(remaining)+' / '+fmt(total)+'</b>'+(pendingReserved?'<small>('+fmt(pendingReserved)+' en attente)</small>':'<small>· '+esc(sum.label)+'</small>')+'</div>';
-
-    content.innerHTML=head('','Credits & Demandes','Écrivez votre besoin simplement : nous vérifions les détails avec vous avant d’utiliser 1 crédit.',topWallet)+
-      '<section class="stats-grid">'+
-        stat('Crédits disponibles',remaining,'Sur '+fmt(total)+' · '+esc(sum.label))+
-        stat('En attente (réservés)',pendingReserved,activeCount+' demande'+(activeCount>1?'s':'')+' active'+(activeCount>1?'s':''))+
-        stat('Crédits validés',used,'Déjà utilisés')+
-        stat('Demandes terminées',doneCount,'Mises en ligne')+
-      '</section>'+
-      '<div class="cr-mobile-tabs" role="tablist" aria-label="Section crédits">'+
-        '<button type="button" role="tab" data-cr-tab="track" aria-selected="'+(creditsTab==='track')+'">Suivi de vos demandes <span class="cr-tab-pill">'+reqs.length+'</span></button>'+
-        '<button type="button" role="tab" data-cr-tab="new" aria-selected="'+(creditsTab==='new')+'">+ Nouvelle demande</button>'+
+    content.innerHTML=head('','Credits & Assistant Stamup','Parlez ou écrivez simplement : notre équipe s’occupe de tout (10 crédits offerts).',topWallet)+
+      '<div class="cr-main-tabs" role="tablist" aria-label="Navigation crédits">'+
+        '<button type="button" role="tab" data-cr-tab="ask" aria-selected="'+(creditsTab==='ask')+'">✨ Demander</button>'+
+        '<button type="button" role="tab" data-cr-tab="list" aria-selected="'+(creditsTab==='list')+'">Mes demandes <span class="cr-tab-pill">'+reqs.length+'</span></button>'+
+        '<button type="button" role="tab" data-cr-tab="follow" aria-selected="'+(creditsTab==='follow')+'">📱 Suivi en direct</button>'+
       '</div>'+
-      '<div class="cr-layout">'+
-        '<section class="panel" data-cr-pane="new"'+(creditsTab==='new'?'':' hidden')+'><div class="panel-head"><div><h2>Nouvelle demande</h2><p>Écrivez comme dans un assistant : vérifiez, joignez vos images, puis confirmez (1 crédit).</p></div></div>'+
-          '<div class="ws-chips" style="margin-bottom:12px">'+CREDIT_IDEAS.map(function(x,i){return'<button type="button" class="small-btn" data-credit-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
-          '<form data-credit-form novalidate>'+
-            '<div class="cr-composer">'+
-              '<input class="cr-composer-title" name="title" required minlength="2" maxlength="180" placeholder="Sujet court (ex. Mettre à jour les horaires / logo)">'+
-              '<textarea class="cr-composer-body" name="description" rows="4" required minlength="3" maxlength="4000" placeholder="Expliquez simplement ce que vous voulez changer ou le problème rencontré…"></textarea>'+
-              '<div class="cr-files-list" data-cr-files></div>'+
-              '<div class="cr-composer-bar">'+
-                '<div class="cr-composer-tools">'+
-                  '<label class="cr-tool-btn" style="cursor:pointer">📎 Photo / fichier<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple data-cr-file hidden></label>'+
-                  '<button type="button" class="cr-tool-btn is-ai" data-cr-assist>✨ M’aider à rédiger</button>'+
-                '</div>'+
-                '<small class="ws-muted" data-cr-upmsg></small>'+
-              '</div>'+
-            '</div>'+
-            '<div class="cr-ai-check" data-cr-check style="margin-top:12px"></div>'+
-            '<div class="form-grid" style="margin-top:12px">'+
-              '<label class="lp-field"><span>Catégorie</span><select name="category">'+CREDIT_CATS.map(function(c){return'<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join('')+'</select></label>'+
-              '<label class="lp-field"><span>Priorité</span><select name="priority"><option value="normal">Normale</option><option value="urgent">Urgente</option></select></label>'+
-              '<label class="lp-field wide"><span>Lien de la page concernée (optionnel)</span><input type="url" name="page_url" placeholder="https://votresite.fr/tarifs"></label>'+
-            '</div>'+
-            '<div class="form-actions"><button class="lp-primary" type="submit">Vérifier &amp; confirmer (−1 crédit) →</button></div>'+
-            '<p class="lp-message" data-credit-msg role="status"></p>'+
-          '</form>'+
-        '</section>'+
-        '<section class="panel" data-cr-pane="track"'+(creditsTab==='track'?'':' hidden')+'><div class="panel-head"><div><h2>Suivi de vos demandes</h2><p>Suivez l’avancement en direct et échangez avec votre équipe Stamup.</p></div></div>'+phoneHero+filterBar+listHtml+'</section>'+
-      '</div>';
+      askTabHtml+listTabHtml+followTabHtml;
 
-    content.querySelectorAll('[data-cr-tab]').forEach(function(b){
-      b.onclick=function(){
-        creditsTab=b.dataset.crTab;
-        content.querySelectorAll('[data-cr-tab]').forEach(function(x){x.setAttribute('aria-selected',String(x.dataset.crTab===creditsTab))});
-        content.querySelectorAll('[data-cr-pane]').forEach(function(p){p.hidden=p.dataset.crPane!==creditsTab});
-      };
-    });
-    content.querySelectorAll('[data-cr-filter]').forEach(function(b){
-      b.onclick=function(){creditsFilter=b.dataset.crFilter;creditsView()};
-    });
+    // 10-second animated walkthrough guide timer
+    var demoWrap=content.querySelector('[data-demo-wrap]');
+    if(demoWrap&&!crDemoHidden){
+      var demoStep=0,demoPaused=false;
+      function showDemo(idx){
+        demoStep=(idx+4)%4;
+        demoWrap.querySelectorAll('[data-scene]').forEach(function(s){s.classList.toggle('is-on',Number(s.dataset.scene)===demoStep)});
+        demoWrap.querySelectorAll('[data-demo-step]').forEach(function(b){b.classList.toggle('is-on',Number(b.dataset.demoStep)===demoStep)});
+        var bar=demoWrap.querySelector('[data-demo-progress]'),clk=demoWrap.querySelector('[data-demo-clock]');
+        if(bar)bar.style.width=((demoStep+1)*25)+'%';
+        if(clk)clk.textContent='0:0'+Math.min(9,Math.round((demoStep+1)*2.5))+' / 0:10';
+      }
+      crDemoTimer=setInterval(function(){
+        if(!demoWrap.isConnected){clearInterval(crDemoTimer);crDemoTimer=null;return}
+        if(!demoPaused)showDemo(demoStep+1);
+      },2500);
+      demoWrap.querySelectorAll('[data-demo-step]').forEach(function(b){b.onclick=function(){showDemo(Number(b.dataset.demoStep))}});
+      var tog=demoWrap.querySelector('[data-demo-toggle]');
+      if(tog)tog.onclick=function(){demoPaused=!demoPaused;tog.textContent=demoPaused?'Lire':'Pause'};
+      var hid=demoWrap.querySelector('[data-demo-hide]');
+      if(hid)hid.onclick=function(){crDemoHidden=true;if(crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}creditsView()};
+    }
+    var showDemoBtn=content.querySelector('[data-demo-show]');
+    if(showDemoBtn)showDemoBtn.onclick=function(){crDemoHidden=false;creditsView()};
+
+    function switchTab(t){
+      creditsTab=t;
+      if(t!=='ask'&&crDemoTimer){clearInterval(crDemoTimer);crDemoTimer=null}
+      creditsView();
+    }
+    content.querySelectorAll('[data-cr-tab]').forEach(function(b){b.onclick=function(){switchTab(b.dataset.crTab)}});
+    content.querySelectorAll('[data-go-ask]').forEach(function(b){b.onclick=function(){switchTab('ask')}});
+    content.querySelectorAll('[data-cr-filter]').forEach(function(b){b.onclick=function(){creditsFilter=b.dataset.crFilter;creditsView()}});
+    content.querySelectorAll('[data-open-follow]').forEach(function(b){b.onclick=function(){creditsFollowId=b.dataset.openFollow;switchTab('follow')}});
+    content.querySelectorAll('[data-pick-follow]').forEach(function(b){b.onclick=function(){creditsFollowId=b.dataset.pickFollow;creditsView()}});
+
     if(creditsFlashId){
       var flashEl=content.querySelector('[data-req-id="'+creditsFlashId+'"]');
       creditsFlashId='';
@@ -966,35 +1054,144 @@
     }
 
     var form=content.querySelector('[data-credit-form]'),msg=content.querySelector('[data-credit-msg]');
+    var pill=form.querySelector('[data-gpt-pill]'),descEl=form.elements.description,titleEl=form.elements.title;
     var checkBox=form.querySelector('[data-cr-check]'),filesBox=form.querySelector('[data-cr-files]'),upMsg=form.querySelector('[data-cr-upmsg]');
+    var plusBtn=form.querySelector('[data-plus-btn]'),plusMenu=form.querySelector('[data-plus-menu]');
+    var micBtn=form.querySelector('[data-mic-btn]'),circleBtn=form.querySelector('[data-circle-btn]');
+    var voiceBar=form.querySelector('[data-voice-bar]'),voiceStatus=form.querySelector('[data-voice-status]'),voiceStop=form.querySelector('[data-voice-stop]');
     var catManual=false;
     form.elements.category.addEventListener('change',function(){catManual=true});
 
+    plusBtn.onclick=function(ev){
+      ev.stopPropagation();
+      var open=plusMenu.hidden;plusMenu.hidden=!open;plusBtn.setAttribute('aria-expanded',String(open));
+    };
+    document.addEventListener('click',function closeMenu(ev){
+      if(!form.isConnected){document.removeEventListener('click',closeMenu);return}
+      if(!plusMenu.hidden&&!ev.target.closest('[data-plus-menu],[data-plus-btn]')){plusMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false')}
+    });
+
+    function autoSize(){
+      descEl.style.height='auto';
+      descEl.style.height=Math.min(160,Math.max(38,descEl.scrollHeight))+'px';
+      pill.classList.toggle('is-multiline',descEl.scrollHeight>48||descEl.value.indexOf('\n')>=0);
+    }
+    function hasContent(){return descEl.value.trim().length>0||creditDraftFiles.length>0}
+    function syncCircle(){
+      var ready=hasContent();
+      circleBtn.classList.toggle('is-send',ready&&!voiceActive);
+      circleBtn.title=ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio';
+      circleBtn.setAttribute('aria-label',ready?'Vérifier et envoyer (−1 crédit)':'Parler en audio');
+      if(!voiceActive)circleBtn.innerHTML=ready?sendSvg:waveSvg;
+    }
     function drawDraftFiles(){
       filesBox.innerHTML=creditDraftFiles.map(function(f,i){
-        return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':'<span>📎</span>')+'<span>'+esc(f.name)+'</span><button type="button" data-draft-del="'+i+'" aria-label="Retirer">×</button></span>';
+        return'<span class="cr-file-chip">'+(f.isImage?'<img src="'+esc(f.url)+'" alt="">':f.isAudio?'<span>🎙️</span>':'<span>📎</span>')+'<span>'+esc(f.name)+'</span><button type="button" data-draft-del="'+i+'" aria-label="Retirer">×</button></span>';
       }).join('');
       filesBox.querySelectorAll('[data-draft-del]').forEach(function(b){
         b.onclick=function(){creditDraftFiles.splice(Number(b.dataset.draftDel),1);drawDraftFiles();refreshCheck()};
       });
     }
     function refreshCheck(){
-      var a=analyzeCreditDraft(form.elements.title.value,form.elements.description.value,form.elements.page_url.value,creditDraftFiles);
-      if(!catManual&&(form.elements.title.value.trim()||form.elements.description.value.trim()))form.elements.category.value=a.suggested;
+      autoSize();syncCircle();
+      var showCheck=hasContent()||titleEl.value.trim().length>0;
+      checkBox.hidden=!showCheck;
+      if(!showCheck)return;
+      var a=analyzeCreditDraft(titleEl.value,descEl.value,form.elements.page_url.value,creditDraftFiles);
+      if(!catManual&&(titleEl.value.trim()||descEl.value.trim()))form.elements.category.value=a.suggested;
       checkBox.innerHTML='<div class="cr-ai-head"><strong>Vérification avant envoi</strong><span class="cr-ai-badge'+(a.ready?' is-ready':'')+'">'+(a.ready?'Prêt à confirmer (1 crédit)':'Détails à compléter')+'</span></div>'+
         '<div class="cr-ai-items">'+
           '<span class="'+(a.hasTitle?'is-ok':'')+'">'+(a.hasTitle?'✓':'○')+' Sujet clair</span>'+
-          '<span class="'+(a.hasDetail?'is-ok':'')+'">'+(a.hasDetail?'✓':'○')+' Explication détaillée</span>'+
+          '<span class="'+(a.hasDetail?'is-ok':'')+'">'+(a.hasDetail?'✓':'○')+' Détails ou audio</span>'+
           '<span class="'+(a.hasContext?'is-ok':'')+'">'+(a.hasContext?'✓':'💡')+' Page ou capture</span>'+
         '</div>'+
         '<small class="ws-muted">'+esc(a.tip)+'</small>';
     }
+
+    // Voice dictation (SpeechRecognition) + Audio recording fallback (MediaRecorder)
+    var voiceActive=false,speechRec=null,mediaRec=null,mediaStream=null,recChunks=[],recTimer=null,recSec=0;
+    function stopVoice(){
+      voiceActive=false;
+      if(recTimer){clearInterval(recTimer);recTimer=null}
+      if(speechRec){try{speechRec.stop()}catch(x){}speechRec=null}
+      if(mediaRec&&mediaRec.state!=='inactive'){try{mediaRec.stop()}catch(x){}}
+      if(mediaStream){mediaStream.getTracks().forEach(function(t){t.stop()});mediaStream=null}
+      micBtn.classList.remove('is-live');circleBtn.classList.remove('is-live');
+      voiceBar.hidden=true;syncCircle();
+    }
+    async function startAudioRecord(){
+      if(voiceActive){stopVoice();return}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+        toast('Micro indisponible sur cet appareil : écrivez votre demande ci-dessous.');
+        descEl.focus();return;
+      }
+      try{
+        mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});
+        recChunks=[];recSec=0;voiceActive=true;
+        mediaRec=new MediaRecorder(mediaStream);
+        mediaRec.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)recChunks.push(ev.data)};
+        mediaRec.onstop=async function(){
+          if(!recChunks.length)return;
+          var mime=mediaRec.mimeType||'audio/webm',ext=mime.indexOf('mp4')>=0?'m4a':mime.indexOf('ogg')>=0?'ogg':'webm';
+          var blob=new Blob(recChunks,{type:mime});
+          var file=new File([blob],'note-vocale-'+Math.max(1,recSec)+'s.'+ext,{type:mime});
+          upMsg.textContent='Enregistrement de la note vocale…';
+          try{
+            creditDraftFiles.push(await uploadCreditFile(file));
+            if(!descEl.value.trim())descEl.value='Demande envoyée par note vocale ('+Math.max(1,recSec)+'s).';
+            toast('Note vocale ajoutée ✓');
+          }catch(x){toast('Erreur audio : '+x.message)}
+          upMsg.textContent='';drawDraftFiles();refreshCheck();
+        };
+        mediaRec.start();
+        micBtn.classList.add('is-live');circleBtn.classList.add('is-live');
+        voiceBar.hidden=false;voiceStatus.textContent='Enregistrement audio… 0:00';
+        recTimer=setInterval(function(){recSec++;voiceStatus.textContent='Enregistrement audio… 0:'+String(recSec).padStart(2,'0');if(recSec>=60)stopVoice()},1000);
+      }catch(x){
+        stopVoice();
+        toast('Autorisez le micro pour enregistrer votre voix.');
+      }
+    }
+    function startVoiceDictation(){
+      if(voiceActive){stopVoice();return}
+      var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){startAudioRecord();return}
+      try{
+        var base=descEl.value.trim();
+        speechRec=new SR();speechRec.lang='fr-FR';speechRec.interimResults=true;speechRec.continuous=true;
+        voiceActive=true;micBtn.classList.add('is-live');circleBtn.classList.add('is-live');
+        voiceBar.hidden=false;voiceStatus.textContent='Écoute en cours… Parlez maintenant';
+        speechRec.onresult=function(ev){
+          var txt='';for(var i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;
+          descEl.value=(base?base+' ':'')+txt.trim();
+          refreshCheck();
+        };
+        speechRec.onerror=function(ev){
+          var err=ev&&ev.error;
+          stopVoice();
+          if(err==='not-allowed'||err==='service-not-allowed')toast('Autorisez le micro dans votre navigateur pour dicter.');
+          else startAudioRecord();
+        };
+        speechRec.onend=function(){if(voiceActive)stopVoice()};
+        speechRec.start();
+      }catch(x){stopVoice();startAudioRecord()}
+    }
+
+    micBtn.onclick=startVoiceDictation;
+    voiceStop.onclick=stopVoice;
+    form.querySelector('[data-voice-note]').onclick=function(){plusMenu.hidden=true;startAudioRecord()};
+    form.querySelector('[data-toggle-opts]').onclick=function(){plusMenu.hidden=true;var opt=form.querySelector('[data-gpt-opts]');opt.open=true;opt.scrollIntoView({behavior:'smooth',block:'nearest'})};
+
     drawDraftFiles();refreshCheck();
     form.addEventListener('input',refreshCheck);
+    descEl.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter'&&!ev.shiftKey&&window.innerWidth>640){ev.preventDefault();form.dispatchEvent(new Event('submit',{cancelable:true}))}
+    });
 
     form.querySelector('[data-cr-file]').onchange=async function(){
+      plusMenu.hidden=true;
       var list=[].slice.call(this.files||[]);this.value='';if(!list.length)return;
-      upMsg.textContent='Envoi en cours…';
+      upMsg.textContent='Envoi du fichier…';
       for(var i=0;i<list.length;i++){
         try{creditDraftFiles.push(await uploadCreditFile(list[i]))}
         catch(x){upMsg.textContent=x.message}
@@ -1002,49 +1199,55 @@
       upMsg.textContent='';drawDraftFiles();refreshCheck();
     };
     form.querySelector('[data-cr-assist]').onclick=function(){
-      var t=form.elements.title.value.trim(),d=form.elements.description.value.trim();
+      plusMenu.hidden=true;
+      var t=titleEl.value.trim(),d=descEl.value.trim();
       var a=analyzeCreditDraft(t,d,form.elements.page_url.value,creditDraftFiles);
       form.elements.category.value=a.suggested;
-      if(!t&&d){form.elements.title.value=d.split(/[\n.!?]/)[0].trim().slice(0,80)}
-      else if(!t){form.elements.title.value='Demande de modification / assistance'}
+      if(!t&&d){titleEl.value=d.split(/[\n.!?]/)[0].trim().slice(0,80)}
+      else if(!t){titleEl.value='Demande de modification / assistance'}
       if(!/•/.test(d)){
-        form.elements.description.value=(d?'• Ce que je souhaite :\n'+d+'\n\n':'• Ce que je souhaite :\n\n')+'• Page ou endroit concerné :\n• Texte, couleur ou résultat attendu :';
+        descEl.value=(d?'• Ce que je souhaite :\n'+d+'\n\n':'• Ce que je souhaite :\n\n')+'• Page ou endroit concerné :\n• Texte, couleur ou résultat attendu :';
       }
-      refreshCheck();
-      form.elements.description.focus();
-      toast('Modèle structuré ajouté : complétez puis vérifiez avant d’envoyer');
+      refreshCheck();descEl.focus();
+      toast('Modèle structuré ajouté : complétez puis vérifiez');
     };
     content.querySelectorAll('[data-credit-idea]').forEach(function(b){
       b.onclick=function(){
         var idea=CREDIT_IDEAS[Number(b.dataset.creditIdea)];
         form.elements.category.value=idea[1];catManual=true;
-        form.elements.title.value=idea[2];
-        form.elements.description.value=idea[3];
-        refreshCheck();
-        form.elements.description.focus();
+        titleEl.value=idea[2];descEl.value=idea[3];
+        refreshCheck();descEl.focus();
       };
     });
-    form.onsubmit=function(ev){
-      ev.preventDefault();msg.textContent='';
-      var title=form.elements.title.value.trim(),desc=form.elements.description.value.trim();
-      if(title.length<4){msg.textContent='Écrivez un sujet court (au moins 4 caractères).';form.elements.title.focus();return}
-      if(desc.length<15){msg.textContent='Ajoutez un peu plus de détails (au moins 15 caractères) ou utilisez « ✨ M’aider à rédiger ».';form.elements.description.focus();return}
+    function submitPrompt(){
+      msg.textContent='';
+      var d=descEl.value.trim(),t=titleEl.value.trim();
+      if(!t&&d){t=d.split(/[\n.!?]/)[0].trim().slice(0,72);titleEl.value=t}
+      if(!t&&creditDraftFiles.some(function(f){return f.isAudio})){t='Demande par note vocale';titleEl.value=t}
+      if(t.length<4){msg.textContent='Décrivez votre besoin en quelques mots avant de confirmer.';descEl.focus();return}
+      if(d.length<15&&!creditDraftFiles.some(function(f){return f.isAudio})){msg.textContent='Ajoutez un peu plus de détails (au moins 15 caractères) ou parlez avec le micro 🎤.';descEl.focus();return}
       openCreditConfirmModal({
-        title:title,
+        title:t,
         category:form.elements.category.value,
         priority:form.elements.priority.value,
         page_url:form.elements.page_url.value.trim()||null,
-        description:desc,
+        description:d||'Note vocale jointe ci-dessous.',
         files:creditDraftFiles,
         editableDetails:false,
         onDone:function(){
           creditDraftFiles=[];catManual=false;
           form.reset();
-          toast('1 crédit en attente · enregistré dans le suivi ✓');
+          toast('1 crédit en attente · enregistré dans Suivi ✓');
           creditsView();
         }
       });
+    }
+    circleBtn.onclick=function(){
+      if(voiceActive){stopVoice();return}
+      if(hasContent())submitPrompt();
+      else startVoiceDictation();
     };
+    form.onsubmit=function(ev){ev.preventDefault();submitPrompt()};
     content.querySelectorAll('[data-quick-reply]').forEach(function(b){
       b.onclick=async function(){
         var rf=content.querySelector('[data-client-reply="'+b.dataset.req+'"]');
@@ -1069,7 +1272,7 @@
         btn.disabled=false;btn.textContent='Envoyer';
         if(r.error){toast('Erreur : '+r.error.message);return}
         toast('Précision envoyée ✓');
-        creditsTab='track';
+        creditsTab='follow';
         await load();
       };
     });

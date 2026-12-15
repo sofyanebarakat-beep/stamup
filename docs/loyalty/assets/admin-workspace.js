@@ -730,12 +730,26 @@ window.StamupAdminWorkspace = (function () {
         (!crState.status || x.status === crState.status);
     });
 
+    var renderDescWithFiles = function (raw) {
+      var str = String(raw || ''), idx = str.indexOf('\n\nPièces jointes :\n');
+      if (idx < 0) return '<p class="ws-task-desc">' + e(str).replace(/\n/g, '<br>') + '</p>';
+      var txt = str.slice(0, idx), files = str.slice(idx + 18).split('\n').map(function (l) {
+        var m = /^-\s+(.+?)\s+\|\s+(https?:\/\/\S+)$/.exec(l.trim());
+        if (!m) return '';
+        var name = m[1], url = m[2];
+        var isAudio = /\.(webm|m4a|mp3|ogg|wav)(\?|$)/i.test(url) || /note\s*vocale|audio/i.test(name);
+        if (isAudio) return '<div class="cr-task-file" style="flex-wrap:wrap"><span>🎙️ ' + e(name) + '</span><audio class="cr-audio-player" controls src="' + e(url) + '"></audio></div>';
+        var isImg = /\.(png|jpe?g|webp)(\?|$)/i.test(url);
+        return '<a class="cr-task-file" href="' + e(url) + '" target="_blank" rel="noopener">' + (isImg ? '<img src="' + e(url) + '" alt="">' : '📎') + '<span>' + e(name) + '</span></a>';
+      }).filter(Boolean).join('');
+      return '<p class="ws-task-desc">' + e(txt).replace(/\n/g, '<br>') + '</p>' + (files ? '<div class="cr-task-files">' + files + '</div>' : '');
+    };
     var cardsHtml = items.length ? items.map(function (r) {
       return '<article class="ws-task-card" data-admin-req="' + e(r.id) + '">' +
         '<div class="ws-task-top"><div><strong>' + e(r.title) + '</strong><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">Urgent</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
         '<span class="badge ' + e(r.status) + '">' + e(labelOf(CREDIT_STATUSES, r.status)) + '</span></div>' +
         (r.page_url ? '<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="' + e(r.page_url) + '" target="_blank" rel="noopener">' + e(r.page_url) + '</a></p>' : '') +
-        '<p class="ws-task-desc">' + e(r.description).replace(/\n/g, '<br>') + '</p>' +
+        renderDescWithFiles(r.description) +
         (r.client_feedback ? '<div class="ws-reply-box"><strong>Retour client :</strong><p>' + e(r.client_feedback) + '</p></div>' : '') +
         '<form data-req-update="' + e(r.id) + '" style="margin-top:12px"><div class="form-grid">' +
           '<label class="lp-field"><span>Statut</span><select name="status">' + CREDIT_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (r.status === s[0] ? ' selected' : '') + '>' + e(s[1]) + '</option>'; }).join('') + '</select></label>' +
