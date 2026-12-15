@@ -83,10 +83,12 @@ window.StamupAdminWorkspace = (function () {
     box.innerHTML = ctx.head('ACCÈS CLIENTS', 'Client features', 'Activez ou désactivez chaque module par client. Les permissions sont appliquées côté base de données (RLS).') +
       '<section class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th>' +
       cols.map(function (c) { return '<th style="text-align:center">' + e(c[1]) + '</th>'; }).join('') +
-      '<th>Statut</th></tr></thead><tbody>' + (rows || '<tr><td colspan="12"><div class="empty-state">Aucun client.</div></td></tr>') + '</tbody></table></div></section>';
+      '<th>Statut</th></tr></thead><tbody>' + (rows || '<tr><td colspan="12"><div class="empty-state">Aucun client.</div></td></tr>') + '</tbody></table></div></section><div data-google-overview style="margin-top:16px"></div>';
+    var googleBox = box.querySelector('[data-google-overview]');
+    window.StamupGoogle.admin(googleBox, db);
 
     box.querySelectorAll('tr[data-client-id]').forEach(function (tr) {
-      tr.addEventListener('change', async function () {
+      tr.addEventListener('change', async function (ev) {
         var cid = tr.dataset.clientId;
         var st = tr.querySelector('[data-feat-status]');
         var payload = { client_id: cid, updated_at: new Date().toISOString() };
@@ -105,6 +107,7 @@ window.StamupAdminWorkspace = (function () {
         byClient[cid] = payload;
         var idx = state.features.findIndex(function (x) { return x.client_id === cid; });
         if (idx >= 0) state.features[idx] = payload; else state.features.push(payload);
+        if (ev.target.dataset.feat === 'google_reviews') window.StamupGoogle.admin(googleBox, db);
       });
     });
   }

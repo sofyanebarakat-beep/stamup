@@ -73,7 +73,7 @@ test('super admin exposes Client features, Content Calendar, and SEO/Social repo
 
 test('reviews, ads, team and support chat are wired in the client and super admin', async () => {
   const clientJs = await file('loyalty/assets/client.js');
-  for (const token of ['data-review-qr', 'data-copy-tpl', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
+  for (const token of ['data-review-qr', 'data-copy-reply', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
   }
   const wsJs = await file('loyalty/assets/admin-workspace.js');
@@ -167,4 +167,15 @@ test('Welcome window: each activity gets its own card', async () => {
   assert.match(reward('Tatouage'), /^Tatoueur/);
   assert.match(reward('Electrician'), /^Électricien/);
   assert.equal(reward('Souffleur de verre'), undefined);
+});
+
+test('Google connection: shown in Avis Google and Super Admin, and the return page hides the code before loading anything', async () => {
+  const [client, workspace, google, page] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/admin-workspace.js', 'loyalty/assets/google.js', 'loyalty/google/callback/index.html'].map(file));
+  assert.match(client, /StamupGoogle\.mount/); assert.match(workspace, /StamupGoogle\.admin/);
+  for (const path of ['loyalty/dashboard/index.html', 'loyalty/admin/index.html']) assert.match(await file(path), /google\.js\?v=\d+/, path);
+  for (const label of ['Connecter mon compte Google', 'Reconnecter Google', 'Déconnecter Google', 'Configuration requise', 'En attente de Google', 'Droits insuffisants', 'Dernière synchronisation']) assert.ok(google.includes(label), label);
+  assert.match(google, /save_my_google_locations/); assert.match(google, /admin_google_locations/);
+  assert.doesNotMatch(google, /refresh_token|access_token|code_verifier|client_secret/);
+  assert.ok(page.indexOf('history.replaceState') > 0 && page.indexOf('history.replaceState') < page.search(/<script src=|<link /), 'address cleaned first');
+  assert.match(page, /name="referrer" content="no-referrer"/); assert.match(page, /noindex/); assert.match(page, /detectSessionInUrl:false/);
 });

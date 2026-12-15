@@ -1,0 +1,183 @@
+// Google Business Profile connection: the panel in "Avis Google", the return page and the list in the Super Admin.
+// Everything goes through the google-* Edge Functions. No Google token, code verifier or secret ever reaches this file.
+window.StamupGoogle=(function(){
+  'use strict';
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function date(v){return v?new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—'}
+  // What the shop reads. An unknown code gives the general sentence, never the code itself.
+  var MESSAGES={
+    invalid_state:'Cette demande de connexion a expiré. Cliquez à nouveau sur « Connecter mon compte Google ».',
+    scope_missing:'L’autorisation « Gérer votre fiche d’établissement » n’a pas été cochée. Recommencez et cochez la case sur la page de Google.',
+    google_unavailable:'Google ne répond pas pour le moment. Réessayez dans quelques minutes.',
+    admin_policy_enforced:'L’administrateur de votre compte Google professionnel bloque cette connexion. Demandez-lui d’autoriser Stamup.',
+    org_internal:'Ce compte Google n’est pas autorisé. Choisissez un autre compte.',
+    configuration_required:'La connexion à Google n’est pas encore disponible. L’équipe Stamup termine la configuration.',
+    feature_not_enabled:'Le module Avis Google n’est pas activé pour votre commerce.',
+    owner_required:'Seul le titulaire du compte peut gérer la connexion Google.',
+    sync_too_soon:'Vos établissements viennent d’être vérifiés. Réessayez dans quelques minutes.',
+    google_connection_changed:'Votre connexion Google a changé entre-temps. Réessayez.',
+    google_access_not_active:'La connexion à Google n’est plus active. Reconnectez votre compte.',
+    google_not_connected:'Aucun compte Google n’est connecté.',
+    auth_required:'Votre session Stamup a expiré. Reconnectez-vous, puis recommencez.'};
+  function message(code){return MESSAGES[code]||'La connexion à Google n’a pas abouti. Réessayez, ou écrivez à contact@sbmarketing.fr.'}
+
+  // Why the businesses could not be read although the account is connected: [badge, label, text for the shop, text for the Super Admin].
+  var WAITING='Votre compte est bien connecté. Google doit encore valider l’accès de Stamup à ses services : vos établissements apparaîtront ensuite automatiquement. Vous n’avez rien à faire.';
+  var SYNC={
+    api_approval_pending:['configuring','En attente de Google',WAITING,'Accès à l’API en attente de validation par Google (quota à 0)'],
+    api_disabled:['configuring','En attente de Google',WAITING,'API Google à activer dans Google Cloud'],
+    permission_denied:['rejected','Droits insuffisants','Ce compte Google n’a pas les droits nécessaires sur une fiche d’établissement. Demandez au propriétaire de la fiche de vous ajouter comme administrateur, ou reconnectez le compte qui la gère.','Le compte Google n’a pas les droits sur la fiche'],
+    google_rate_limited:['pending','Google occupé','Google reçoit trop de demandes pour le moment. Une nouvelle vérification aura lieu automatiquement.','Quota Google dépassé'],
+    google_unavailable:['pending','Google ne répond pas','Google ne répond pas pour le moment. Une nouvelle vérification aura lieu automatiquement.','Google ne répondait pas']};
+  function syncError(code){return code?SYNC[code]||['rejected','Erreur','Vos établissements n’ont pas pu être vérifiés. Réessayez plus tard, ou écrivez à contact@sbmarketing.fr.',ERRORS[code]||code]:null}
+  function name(l){return l.title||l.address||'Établissement sans nom'}
+
+  async function call(db,name,body){
+    var r=await db.functions.invoke('google-'+name,{body:body||{}});
+    if(!r.error)return r.data;
+    var out=null;try{out=await r.error.context.json()}catch(x){}
+    var error=new Error((out&&out.error)||'unreachable');error.code=error.message;throw error;
+  }
+
+  // ---------- Client Dashboard ----------
+  var last=null,lastAt=0;
+  // Result brought back by the return page: #reviews?google=connected. Read once.
+  function returned(){
+    var m=/^#reviews\?google=([a-z0-9_]{1,60})$/.exec(location.hash);if(!m)return null;
+    history.replaceState(null,'',location.pathname+'#reviews');last=null;
+    return m[1]==='connected'?{ok:true,text:'Votre compte Google est connecté.'}:m[1]==='cancelled'?{text:'Connexion annulée. Rien n’a été modifié.'}:{error:true,text:message(m[1])};
+  }
+  function mount(box,o){
+    var notice=returned(),native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+    var blocked=o.adminView?'Vous consultez l’espace de ce client. Seul le commerçant peut connecter ou déconnecter son compte Google.':native?'Pour connecter votre compte, ouvrez stamup.app dans le navigateur de votre téléphone ou de votre ordinateur.':'';
+    function button(action,label,kind){return'<button class="'+kind+'" type="button" data-google="'+action+'"'+(blocked?' disabled':'')+'>'+label+'</button>'}
+    function draw(state){
+      var s=state.status,view={
+        loading:['','Vérification…','Vérification de la connexion à Google…',''],
+        error:['rejected','Indisponible','Impossible de vérifier la connexion à Google pour le moment.','<button class="lp-secondary" type="button" data-google="retry">Réessayer</button>'],
+        configuration_required:['configuring','Configuration requise',message('configuration_required'),'<button class="lp-primary" type="button" disabled>Connecter mon compte Google</button>'],
+        not_connected:['','Non connecté','Connectez le compte Google qui gère la fiche de votre commerce. Vous choisissez le compte sur la page de Google : Stamup ne voit jamais votre mot de passe.',button('connect','Connecter mon compte Google','lp-primary')],
+        connected:['active','Connecté','Votre compte Google est relié à Stamup. L’affichage automatique de vos avis et statistiques arrive prochainement.',button('sync','Actualiser','lp-secondary')+button('connect','Reconnecter Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')],
+        reconnect_required:['rejected','Autorisation expirée','Google n’accepte plus l’accès de Stamup : il a expiré ou a été retiré. Reconnectez le même compte pour continuer.',button('connect','Reconnecter Google','lp-primary')+button('disconnect','Déconnecter Google','google-quiet')]
+      }[s]||null;
+      if(!view)return draw({status:'error'});
+      var account=s==='connected'||s==='reconnect_required',problem=s==='connected'?syncError(state.sync_error):null;
+      if(problem)view=[problem[0],problem[1],problem[2],view[3]];
+      box.setAttribute('aria-busy',String(s==='loading'));
+      box.innerHTML='<section class="panel google-panel is-'+s+'"><div class="panel-head"><div><h2>'+(s==='not_connected'||s==='configuration_required'?'Reliez votre fiche Google':'Votre fiche Google')+'</h2><p>'+view[2]+'</p></div><span class="badge '+view[0]+'" data-google-status="'+s+'">'+view[1]+'</span></div>'+
+        (notice?'<div class="notice'+(notice.error?' error':'')+'" role="'+(notice.error?'alert':'status')+'">'+esc(notice.text)+'</div>':'')+
+        (account?facts(state):'')+(s==='not_connected'?'<ol class="google-steps"><li><b>Connectez</b> le compte Google de votre fiche</li><li><b>Choisissez</b> votre établissement</li><li><b>Suivez</b> l’état de la connexion ici</li></ol>':'')+
+        (s==='connected'&&state.last_error_code&&!problem?'<p class="ws-muted">Google ne répond pas correctement en ce moment. L’équipe Stamup est informée, vous n’avez rien à faire.</p>':'')+
+        (view[3]?'<div class="google-actions">'+view[3]+'</div>':'')+
+        (blocked&&s!=='loading'&&s!=='error'?'<p class="ws-muted">'+blocked+'</p>':'')+'<p class="lp-message" role="alert" data-google-message></p></section>';
+      box.querySelectorAll('[data-google]').forEach(function(b){b.onclick=function(){({connect:connect,disconnect:disconnect,retry:refresh,sync:sync,choose:choose})[b.dataset.google](b)}});
+    }
+    // The business followed by Stamup: chosen alone when there is only one, otherwise by the shop.
+    function facts(state){
+      var list=state.locations||[],main=list.filter(function(l){return l.is_primary})[0],none=!list.length&&state.synced_at&&!state.sync_error;
+      function fact(label,value,more){return'<div><dt>'+label+'</dt><dd>'+esc(value)+(more?'<small>'+esc(more)+'</small>':'')+'</dd></div>'}
+      var html='<dl class="google-facts">'+fact('Établissement',main?name(main):list.length?'À choisir':none?'Aucun établissement trouvé':'En attente',main&&main.title?main.address:'')+
+        fact('Compte Google',state.account_email||'Compte Google','Connecté le '+date(state.connected_at))+fact('Dernière synchronisation',state.synced_at?date(state.synced_at):'Pas encore effectuée')+'</dl>';
+      if(main&&!main.is_verified)html+='<p class="ws-muted">Cette fiche n’est pas validée par Google. Terminez sa validation sur business.google.com pour que vos avis puissent être lus.</p>';
+      if(none)html+='<p class="ws-muted">Ce compte Google ne gère aucune fiche d’établissement. Reconnectez le compte qui gère la vôtre.</p>';
+      if(list.length>1&&state.status==='connected')html+='<div class="google-choice"><label for="google-place">'+(main?'Changer d’établissement':'Quel établissement souhaitez-vous suivre ?')+'</label><div><select id="google-place" data-google-place'+(blocked?' disabled':'')+'>'+(main?'':'<option value="">Choisir…</option>')+list.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+button('choose','Enregistrer','lp-primary')+'</div></div>';
+      return html;
+    }
+    function busy(b,label){box.querySelectorAll('[data-google]').forEach(function(x){x.disabled=true});b.classList.add('is-loading');b.textContent=label}
+    function failed(x){
+      if(x.code==='configuration_required'){last={status:x.code};return draw(last)}
+      draw(last||{status:'not_connected'});box.querySelector('[data-google-message]').textContent=message(x.code);
+    }
+    async function connect(b){
+      busy(b,'Ouverture de Google…');notice=null;
+      try{
+        var r=await call(o.db,'oauth-start');
+        if(!/^https:\/\/accounts\.google\.com\//.test(r.url))throw new Error();
+        location.assign(r.url);
+      }catch(x){failed(x)}
+    }
+    async function disconnect(b){
+      if(!confirm('Déconnecter votre compte Google ?\n\nStamup n’aura plus accès à votre fiche, et les données reçues de Google seront supprimées. Votre QR code, votre lien d’avis et vos réglages restent en place.'))return;
+      busy(b,'Déconnexion…');
+      try{
+        var r=await call(o.db,'disconnect');last={status:'not_connected'};lastAt=Date.now();
+        notice=r.google_access==='failed'?{error:true,text:'Votre compte est déconnecté de Stamup, mais Google n’a pas confirmé. Retirez aussi l’accès de Stamup sur myaccount.google.com/connections.'}:{ok:true,text:'Votre compte Google est déconnecté.'};
+        draw(last);
+      }catch(x){failed(x)}
+    }
+    async function sync(b){
+      if(b)busy(b,'Vérification…');notice=null;
+      try{last=await call(o.db,'locations');lastAt=Date.now();if(box.isConnected)draw(last)}catch(x){if(b&&box.isConnected)failed(x)}
+    }
+    async function choose(b){
+      var id=box.querySelector('[data-google-place]').value;
+      if(!id){box.querySelector('[data-google-message]').textContent='Choisissez un établissement dans la liste.';return}
+      var old=(last.locations||[]).filter(function(l){return l.is_primary})[0];
+      if(old&&old.id!==id&&!confirm('Changer d’établissement ?\n\nLes avis et statistiques Google déjà reçus pour « '+name(old)+' » seront retirés de Stamup. Rien ne change sur Google.'))return;
+      busy(b,'Enregistrement…');
+      var r=await o.db.rpc('save_my_google_locations',{p_selected:[id],p_primary:id});
+      if(r.error){draw(last);box.querySelector('[data-google-message]').textContent='Votre choix n’a pas été enregistré. Actualisez la page, puis réessayez.';return}
+      last.locations.forEach(function(l){l.is_primary=l.is_selected=l.id===id});notice={ok:true,text:'Établissement enregistré.'};draw(last);
+    }
+    async function refresh(){
+      if(!last)draw({status:'loading'});
+      try{last=await call(o.db,'connection-status');lastAt=Date.now()}catch(x){last=x.code==='configuration_required'?{status:x.code}:null;if(box.isConnected)draw(last||{status:'error'});return}
+      if(box.isConnected)draw(last);
+      // Just connected: read the businesses once, without waiting for the hourly job.
+      if(last.status==='connected'&&!last.synced_at&&!last.sync_error&&!o.adminView&&box.isConnected)sync();
+    }
+    if(last)draw(last);
+    if(!last||Date.now()-lastAt>60000)refresh(); // the page is redrawn at each scan: ask the server once a minute at most
+  }
+
+  // ---------- Super Admin ----------
+  var STATES={connected:['active','Connecté'],reconnect_required:['rejected','Autorisation expirée'],revoke_pending:['pending','Suppression en cours'],not_connected:['','Non connecté']};
+  var ERRORS={invalid_grant:'Accès expiré ou retiré par le client',scope_missing:'Autorisation incomplète',google_unavailable:'Google ne répondait pas',invalid_client:'Identifiants Google de Stamup refusés',unauthorized_client:'Identifiants Google de Stamup refusés'};
+  var ADMIN={sync_too_soon:'Déjà synchronisé il y a moins de 15 minutes.',configuration_required:'Les réglages Google de Supabase sont incomplets.',google_not_connected:'Ce client n’a plus de compte Google connecté.',google_access_not_active:'La connexion de ce client n’est plus active.'};
+  async function admin(box,db){
+    var r=await Promise.all([db.rpc('admin_google_overview'),call(db,'connection-status',{scope:'admin'}).catch(function(x){return{missing:[],unreachable:true}}),db.rpc('admin_google_locations')]);
+    if(!box.isConnected)return;
+    var head='<div class="panel-head"><div><h2>Connexions Google</h2><p>État envoyé par Google pour chaque client. Les avis et les accès Google du client ne sont pas visibles ici.</p></div>',config=r[1];
+    if(r[0].error){
+      var absent=r[0].error.code==='PGRST202'; // the function does not exist: the migrations are not applied
+      box.innerHTML='<section class="panel">'+head+'<span class="badge '+(absent?'configuring':'rejected')+'">'+(absent?'Configuration requise':'Indisponible')+'</span></div><div class="notice'+(absent?'':' error')+'">'+(absent?'La base de données Google n’est pas encore installée sur ce projet.':'Impossible de charger les connexions Google. Rechargez la page.')+'</div></section>';return;
+    }
+    var details={};(r[2].data||[]).forEach(function(x){details[x.client_id]=x.state});
+    var rows=(r[0].data||[]).filter(function(x){return x.module_enabled||x.connection_status!=='not_connected'});
+    box.innerHTML='<section class="panel">'+head+'<span class="badge '+(config.configured?'active':'configuring')+'">'+(config.configured?'Configuré':'Configuration requise')+'</span></div>'+
+      (config.unreachable?'<div class="notice">Les fonctions Google ne répondent pas ou ne sont pas encore installées.</div>':!config.configured?'<div class="notice">Réglages manquants dans Supabase (Edge Functions → Secrets) : '+esc(config.missing.join(', '))+'.</div>':'<p class="ws-muted">À comparer avec Google Cloud : projet n° <b>'+esc(config.project_number||'inconnu')+'</b>, adresse de retour <b>'+esc(config.redirect_uri||'—')+'</b></p>')+
+      (r[2].error?'<div class="notice">Les établissements ne peuvent pas être affichés : la dernière mise à jour de la base de données Google n’est pas installée.</div>':'')+
+      (rows.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th><th>Module payant</th><th>Connexion Google</th><th>Établissement</th><th>Dernière synchronisation</th><th>Erreur</th><th>Actions</th></tr></thead><tbody>'+rows.map(function(x){
+        var s=STATES[x.connection_status]||STATES.not_connected,on=x.connection_status==='connected',d=details[x.client_id]||{locations:[]},main=d.locations.filter(function(l){return l.is_primary})[0];
+        var error=x.last_error_code?ERRORS[x.last_error_code]||x.last_error_code:on&&d.sync_error?syncError(d.sync_error)[3]:'';
+        var shop=esc(x.business_name||'Commerce'),action=function(a,label,kind){return'<button class="small-btn'+(kind||'')+'" type="button" data-google-admin="'+a+'" data-id="'+esc(x.client_id)+'" data-name="'+shop+'">'+label+'</button>'};
+        var actions=(on&&x.module_enabled?action('locations','Synchroniser'):'')+(!on&&x.module_enabled&&x.connection_status!=='revoke_pending'?action('invite',x.connection_status==='reconnect_required'?'Reconnecter Google':'Connecter Google'):'')+(on||x.connection_status==='reconnect_required'?action('disconnect','Déconnecter',' danger'):'');
+        return'<tr><td><strong>'+esc(x.business_name||'Commerce')+'</strong></td><td><span class="badge '+(x.module_enabled?'active':'suspended')+'">'+(x.module_enabled?'Activé':'Désactivé')+'</span></td><td><span class="badge '+s[0]+'">'+s[1]+'</span>'+(x.connected_at?'<br><small>depuis le '+esc(date(x.connected_at))+'</small>':'')+'</td><td>'+(main?esc(name(main))+(main.is_verified?'':'<br><small>Fiche non validée par Google</small>'):d.locations.length?'À choisir par le client ('+d.locations.length+')':'—')+'</td><td>'+esc(date(d.synced_at))+'</td><td>'+(esc(error)||'—')+'</td><td><div class="google-actions">'+(actions||'—')+'</div></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucun client n’a le module Avis Google. Activez-le dans le tableau ci-dessus.</div>')+'<p class="lp-message" role="status" data-google-admin-message></p></section>';
+    var info=box.querySelector('[data-google-admin-message]');
+    box.querySelectorAll('[data-google-admin]').forEach(function(b){b.onclick=async function(){
+      var a=b.dataset.googleAdmin;
+      // Google gives access to the account that signs in. From here it would be Stamup's own account, so the shop does this step itself.
+      if(a==='invite'){
+        var text='Bonjour, pour relier votre fiche Google à Stamup, ouvrez https://stamup.app/loyalty/dashboard/#reviews puis cliquez sur « Connecter mon compte Google ». Utilisez le compte Google qui gère la fiche de votre commerce.';
+        try{await navigator.clipboard.writeText(text);info.textContent='Message copié : envoyez-le à '+b.dataset.name+'. Seul le commerçant peut autoriser son compte Google.'}
+        catch(x){info.textContent='Seul le commerçant peut autoriser son compte Google. Envoyez-lui ce message : '+text}
+        return;
+      }
+      if(a==='disconnect'&&!confirm('Déconnecter le compte Google de « '+b.dataset.name+' » ?\n\nL’accès de Stamup est retiré chez Google et les données Google de ce client sont supprimées. Le client devra se reconnecter lui-même.'))return;
+      b.disabled=true;b.textContent='En cours…';var result;
+      try{
+        var answer=await call(db,a,{client_id:b.dataset.id});
+        result=a==='locations'?(answer.sync_error?'Google a refusé : '+syncError(answer.sync_error)[3]+'.':'Synchronisation terminée.'):answer.google_access==='failed'?'Déconnecté de Stamup, mais Google n’a pas confirmé. Demandez au client de retirer l’accès sur myaccount.google.com/connections.':'Compte Google déconnecté.';
+      }catch(x){result=ADMIN[x.code]||'L’action n’a pas abouti. Réessayez.'}
+      if(!box.isConnected)return;
+      await admin(box,db);var m=box.querySelector('[data-google-admin-message]');if(m)m.textContent=result;
+    }});
+  }
+
+  // ---------- Return page (stamup.app/loyalty/google/callback/) ----------
+  async function finish(db,answer){
+    if(!(await db.auth.getSession()).data.session)return'auth_required';
+    try{return(await call(db,'oauth-callback',answer)).result}catch(x){return/^[a-z0-9_]{1,60}$/.test(x.code)?x.code:'google_error'}
+  }
+  return{mount:mount,admin:admin,finish:finish,message:message};
+})();

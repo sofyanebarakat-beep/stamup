@@ -598,24 +598,30 @@
       ['Avis 1–2★ · Apaisement','Bonjour, nous sommes sincèrement désolés que votre passage chez '+shop+' n’ait pas été à la hauteur de vos attentes. N’hésitez pas à nous contacter directement afin que nous puissions échanger et améliorer cela.']
     ];
 
-    content.innerHTML=head('','Avis Google & Réputation','Suivez votre note Google, collectez plus d’avis via QR code & fidélité, et répondez en 10 secondes.')+
-      '<section class="stats-grid">'+
-        '<article class="stat-card"><small>Note Google</small><strong>'+rating+' / 5</strong><span>'+(latest&&latest.notes?esc(latest.notes):'Réputation locale')+'</span></article>'+
-        stat('Total avis Google',totalRev,latest?'Rapport '+esc(latest.report_month.slice(0,7)):'En attente de données')+
-        '<article class="stat-card"><small>Croissance mensuelle</small><strong>+'+fmt(newMonth)+'</strong><span>'+(prev?(growthPct>=0?'+':'')+growthPct+' % vs mois préc.':'Nouveaux avis ce mois')+'</span></article>'+
-        '<article class="stat-card"><small>Taux de réponse</small><strong>'+respRate+' %</strong><span>'+fmt(eligible)+' client'+(eligible>1?'s':'')+' fidèles éligibles</span></article>'+
-      '</section>'+
-      '<div class="ws-two" style="margin-top:16px">'+
-        '<section class="panel"><div class="panel-head"><div><h2>QR code &amp; lien Avis Google</h2><p>Placez ce QR code au comptoir ou partagez le lien après un achat.</p></div><span class="badge '+(configured?'active':'configuring')+'">'+(configured?'Prêt':'Lien requis')+'</span></div>'+
-          (configured?'<div class="ws-qr-row"><div class="ws-qr-box" data-review-qr></div><div class="ws-qr-actions"><p class="ws-muted" style="margin:0 0 10px;word-break:break-all;font-size:12px">'+esc(url)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="lp-primary" type="button" data-copy-review-url>Copier le lien</button><button class="lp-secondary" type="button" data-dl-review-qr>Télécharger QR (PNG)</button><a class="small-btn" href="'+esc(url)+'" target="_blank" rel="noopener">Tester le lien</a></div></div></div>':'<div class="empty-state">Ajoutez votre lien d’avis Google ci-dessous pour générer instantanément votre QR code.</div>')+
-          '<hr style="border:0;border-top:1px solid #EAE6DC;margin:18px 0">'+
-          '<form data-review-form><label class="switch-field review-switch"><input name="enabled" type="checkbox"'+(a.google_review_enabled?' checked':'')+'><span></span><b>Invitation automatique sur la carte fidélité</b><small>Affiche le bouton « Laisser un avis Google » dès qu’un client débloque une récompense ou atteint le nombre de visites choisi.</small></label><div class="form-grid"><label class="lp-field wide"><span>Lien d’avis Google (Google Business Profile)</span><input name="url" type="url" inputmode="url" placeholder="https://g.page/r/…/review" value="'+esc(url)+'"></label><label class="lp-field"><span>Déclencher aussi après</span><select name="threshold">'+[1,2,3,4,5,7,10].map(function(x){return'<option value="'+x+'"'+(threshold===x?' selected':'')+'>'+x+' visite'+(x>1?'s':'')+'</option>'}).join('')+'</select></label></div><div class="ws-reply-box" style="margin:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong style="color:#171717;font-size:13px">Pas le temps ? C’est OK !</strong><p>Demandez à l’équipe Stamup de retrouver et configurer votre lien d’avis Google pour vous.</p></div><button class="lp-secondary" type="button" data-ask-stamup-review>Demander à Stamup de le faire</button></div><p class="lp-message" data-ask-review-msg role="status"></p><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form>'+
-        '</section>'+
-        '<section class="panel"><div class="panel-head"><div><h2>Modèles de réponse (10 secondes)</h2><p>Cliquez sur « Copier » puis collez directement dans votre fiche Google.</p></div></div>'+
-          templates.map(function(t,i){return'<article class="ws-task-card"><div class="ws-task-top"><strong>'+esc(t[0])+'</strong><button type="button" class="small-btn" data-copy-tpl="'+i+'">Copier</button></div><p class="ws-task-desc">'+esc(t[1])+'</p></article>'}).join('')+
-        '</section>'+
-      '</div>';
+    var replies=[['5 étoiles',0],['Client fidèle',1],['5 étoiles sans texte',2],['4 étoiles',3],['1 ou 2 étoiles',4]];
+    // Figures only when Stamup has entered a monthly report: without one, zeros would look like a real result.
+    var figures=latest?'<section class="stats-grid rv-stats" aria-label="Chiffres Google">'+
+        '<article class="stat-card"><small>Note Google</small><strong>'+rating+' <span class="rv-out">/ 5</span></strong><span>'+(latest.notes?esc(latest.notes):'Rapport '+esc(latest.report_month.slice(0,7)))+'</span></article>'+
+        stat('Total des avis',totalRev,'Rapport '+esc(latest.report_month.slice(0,7)))+
+        '<article class="stat-card"><small>Nouveaux avis du mois</small><strong>'+fmt(newMonth)+'</strong><span>'+(prevNew?(growthPct>=0?'+':'')+growthPct+' % par rapport au mois précédent':'Premier rapport')+'</span></article>'+
+        '<article class="stat-card"><small>Taux de réponse</small><strong>'+(latest.response_rate==null?'—':respRate+' %')+'</strong><span>Avis auxquels vous avez répondu</span></article>'+
+      '</section>':'';
+    content.innerHTML=head('','Avis Google','Recevez plus d’avis et répondez-y facilement.')+
+      '<div data-google-connect></div>'+figures+
+      '<section class="panel rv-collect"><div class="panel-head"><div><h2>Recevoir plus d’avis</h2><p>Un seul lien pour votre QR code et votre carte de fidélité.</p></div><span class="badge '+(configured?'active':'configuring')+'">'+(configured?'Lien prêt':'Lien à ajouter')+'</span></div>'+
+        '<form data-review-form><div class="rv-cols"><div class="rv-col"><h3>Votre lien et votre QR code</h3>'+
+          '<label class="lp-field"><span>Lien d’avis Google</span><input name="url" type="url" inputmode="url" placeholder="https://g.page/r/…/review" value="'+esc(url)+'"><small>Dans votre fiche Google : « Demander des avis », puis copiez le lien.</small></label>'+
+          (configured?'<div class="rv-qr"><div class="rv-qr-box" data-review-qr></div><div><p>À poser au comptoir ou à envoyer après un achat.</p><div class="rv-buttons"><button class="lp-secondary" type="button" data-dl-review-qr>Télécharger le QR code</button><button class="lp-secondary" type="button" data-copy-review-url>Copier le lien</button><a class="rv-link" href="'+esc(url)+'" target="_blank" rel="noopener">Tester le lien</a></div></div></div>':
+            '<div class="rv-help"><div><b>Vous ne trouvez pas votre lien ?</b><p>L’équipe Stamup peut le chercher et l’ajouter pour vous.</p></div><button class="lp-secondary" type="button" data-ask-stamup-review>Demander à Stamup de le faire</button></div><p class="lp-message" data-ask-review-msg role="status"></p>')+
+        '</div><div class="rv-col"><h3>Invitation sur la carte de fidélité</h3>'+
+          '<label class="switch-field review-switch"><input name="enabled" type="checkbox"'+(a.google_review_enabled?' checked':'')+'><span></span><b>Inviter automatiquement mes clients</b><small>Le bouton « Laisser un avis Google » apparaît sur leur carte.</small></label>'+
+          '<label class="lp-field"><span>Afficher l’invitation après</span><select name="threshold">'+[1,2,3,4,5,7,10].map(function(x){return'<option value="'+x+'"'+(threshold===x?' selected':'')+'>'+x+' visite'+(x>1?'s':'')+'</option>'}).join('')+'</select><small>Elle apparaît aussi dès qu’une récompense est débloquée.'+(eligible?' '+fmt(eligible)+' client'+(eligible>1?'s ont':' a')+' déjà atteint ce nombre de visites.':'')+'</small></label>'+
+        '</div></div><div class="form-actions"><p class="lp-message" data-form-message role="alert"></p><button class="lp-primary" type="submit">Enregistrer</button></div></form></section>'+
+      '<section class="panel rv-replies"><div class="panel-head"><div><h2>Répondre à un avis</h2><p>Choisissez un modèle, adaptez-le, puis collez-le dans votre fiche Google.</p></div></div>'+
+        '<div class="rv-chips" role="group" aria-label="Type d’avis">'+replies.map(function(x){return'<button type="button" data-reply="'+x[1]+'" aria-pressed="'+(x[1]===0)+'">'+x[0]+'</button>'}).join('')+'</div>'+
+        '<label class="lp-field"><span class="sbx-sr">Votre réponse</span><textarea rows="4" data-reply-text>'+esc(templates[0][1])+'</textarea></label><div class="form-actions"><button class="lp-primary" type="button" data-copy-reply>Copier la réponse</button></div></section>';
 
+    window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,adminView:adminView});
     var qrBox=content.querySelector('[data-review-qr]');
     if(qrBox&&configured&&window.QRCode){
       qrBox.innerHTML='';
@@ -630,14 +636,14 @@
       if(!src)return;
       var link=document.createElement('a');link.href=src;link.download='qr-avis-google.png';link.click();
     };
-    content.querySelectorAll('[data-copy-tpl]').forEach(function(b){
-      b.onclick=function(){
-        var text=templates[Number(b.dataset.copyTpl)][1];
-        if(navigator.clipboard)navigator.clipboard.writeText(text);
-        b.textContent='Copié ✓';toast('Réponse copiée');
-        setTimeout(function(){b.textContent='Copier'},1500);
-      };
-    });
+    var replyText=content.querySelector('[data-reply-text]'),replyCopy=content.querySelector('[data-copy-reply]');
+    content.querySelectorAll('[data-reply]').forEach(function(b){b.onclick=function(){
+      content.querySelectorAll('[data-reply]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+      replyText.value=templates[Number(b.dataset.reply)][1];
+    }});
+    replyCopy.onclick=async function(){
+      try{await navigator.clipboard.writeText(replyText.value);toast('Réponse copiée')}catch(x){replyText.focus();replyText.select();toast('Texte sélectionné : copiez-le')}
+    };
     var askBtn=content.querySelector('[data-ask-stamup-review]'),askMsg=content.querySelector('[data-ask-review-msg]');
     if(askBtn){
       askBtn.onclick=async function(){
@@ -660,7 +666,7 @@
         toast('Enregistré dans Crédits pour le suivi ✓');
       };
     }
-    var f=content.querySelector('[data-review-form]');f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('button'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_google_review_enabled:d.has('enabled'),p_google_review_url:d.get('url'),p_review_after_visits:Number(d.get('threshold'))}));if(r.error){m.textContent=r.error.message==='invalid_google_review_url'?'Utilisez le lien Google fourni dans votre fiche d’établissement.':'Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer');return}await load();toast('Paramètres Avis Google enregistrés')};
+    var f=content.querySelector('[data-review-form]');f.onsubmit=async function(ev){ev.preventDefault();var d=new FormData(f),b=f.querySelector('[type=submit]'),m=f.querySelector('[data-form-message]');buttonBusy(b,true,'Enregistrement…');var r=await db.rpc('save_my_loyalty_features',featurePayload({p_google_review_enabled:d.has('enabled'),p_google_review_url:d.get('url'),p_review_after_visits:Number(d.get('threshold'))}));if(r.error){m.textContent=r.error.message==='invalid_google_review_url'?'Utilisez le lien Google fourni dans votre fiche d’établissement.':'Erreur : '+r.error.message;buttonBusy(b,false,'Enregistrer');return}await load();toast('Paramètres Avis Google enregistrés')};
   }
   // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}
