@@ -942,7 +942,7 @@
           '<div class="cr-voice-bar" data-voice-bar hidden><div style="display:flex;align-items:center;gap:10px"><span class="cr-voice-waves"><i></i><i></i><i></i><i></i><i></i></span><span data-voice-status>Écoute en cours… Parlez maintenant</span></div><button type="button" class="small-btn" data-voice-stop>Terminer</button></div>'+
           '<div class="cr-gpt-pill" data-gpt-pill>'+
             '<button type="button" class="cr-gpt-plus" data-plus-btn aria-label="Ajouter photo ou option" aria-expanded="false">'+plusSvg+'</button>'+
-            '<textarea class="cr-gpt-input" name="description" rows="1" maxlength="4000" placeholder="Demandez à l’équipe Stamup (logo, texte, horaires, problème)…"></textarea>'+
+            '<textarea class="cr-gpt-input" name="description" rows="1" maxlength="4000" placeholder="'+(window.innerWidth<=640?'Votre demande…':'Demandez à l’équipe Stamup (logo, texte, horaires, problème)…')+'"></textarea>'+
             '<span class="cr-gpt-tag">1 crédit</span>'+
             '<button type="button" class="cr-gpt-mic" data-mic-btn title="Dicter à la voix" aria-label="Dicter à la voix">'+micSvg+'</button>'+
             '<button type="button" class="cr-gpt-circle" data-circle-btn title="Parler en audio" aria-label="Parler en audio">'+waveSvg+'</button>'+
