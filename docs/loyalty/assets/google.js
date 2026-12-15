@@ -52,7 +52,7 @@ window.StamupGoogle=(function(){
   function mount(box,o){
     var notice=returned(),native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
     var blocked=o.adminView?'Vous consultez l’espace de ce client. Pour connecter ou déconnecter sa fiche Google, utilisez la page « Client features » du Super Admin.':native?'Pour connecter votre compte, ouvrez stamup.app dans le navigateur de votre téléphone ou de votre ordinateur.':'';
-    function button(action,label,kind){return'<button class="'+kind+'" type="button" data-google="'+action+'"'+(blocked?' disabled':'')+'>'+label+'</button>'}
+    function button(action,label,kind){return'<button class="'+kind+'" type="button" data-google="'+action+'"'+(blocked&&action!=='choose'&&action!=='sync'?' disabled':'')+'>'+label+'</button>'}
     function draw(state){
       var s=state.status,view={
         loading:['','Vérification…','Vérification de la connexion à Google…',''],
@@ -91,7 +91,7 @@ window.StamupGoogle=(function(){
         fact('Compte Google',managed?'Géré par Stamup':state.account_email||'Compte Google','Connecté le '+date(state.connected_at))+fact('Dernière synchronisation',state.synced_at?date(state.synced_at):'Pas encore effectuée')+'</dl>';
       if(main&&!main.is_verified)html+='<p class="ws-muted">Cette fiche n’est pas validée par Google. Terminez sa validation sur business.google.com pour que vos avis puissent être lus.</p>';
       if(none)html+='<p class="ws-muted">Ce compte Google ne gère aucune fiche d’établissement. Reconnectez le compte qui gère la vôtre.</p>';
-      if(list.length>1&&!managed&&state.status==='connected')html+='<div class="google-choice"><label for="google-place">'+(main?'Changer d’établissement':'Quel établissement souhaitez-vous suivre ?')+'</label><div><select id="google-place" data-google-place'+(blocked?' disabled':'')+'>'+(main?'':'<option value="">Choisir…</option>')+list.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+button('choose','Enregistrer','lp-primary')+'</div></div>';
+      if(list.length>1&&!managed&&state.status==='connected')html+='<div class="google-choice"><label for="google-place">'+(main?'Changer d’établissement':'Quel établissement souhaitez-vous suivre ?')+'</label><div><select id="google-place" data-google-place>'+(main?'':'<option value="">Choisir…</option>')+list.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+button('choose','Enregistrer','lp-primary')+'</div></div>';
       return html;
     }
     function busy(b,label){box.querySelectorAll('[data-google]').forEach(function(x){x.disabled=true});b.classList.add('is-loading');b.textContent=label}
@@ -127,7 +127,7 @@ window.StamupGoogle=(function(){
       if(old&&old.id!==id&&!confirm('Changer d’établissement ?\n\nLes avis et statistiques Google déjà reçus pour « '+name(old)+' » seront retirés de Stamup. Rien ne change sur Google.'))return;
       busy(b,'Enregistrement…');
       var r=await o.db.rpc('save_my_google_locations',{p_selected:[id],p_primary:id});
-      if(r.error){draw(last);box.querySelector('[data-google-message]').textContent='Votre choix n’a pas été enregistré. Actualisez la page, puis réessayez.';return}
+      if(r.error){draw(last);box.querySelector('[data-google-message]').textContent=r.error.message==='location_already_used'?ADMIN.location_already_used:'Votre choix n’a pas été enregistré. Actualisez la page, puis réessayez.';return}
       last.locations.forEach(function(l){l.is_primary=l.is_selected=l.id===id});notice={ok:true,text:'Établissement enregistré.'};draw(last);
     }
     async function refresh(){
@@ -146,7 +146,7 @@ window.StamupGoogle=(function(){
   var STATES={connected:['active','Connecté'],reconnect_required:['rejected','Autorisation expirée'],revoke_pending:['pending','Suppression en cours'],not_connected:['','Non connecté']};
   var ERRORS={invalid_grant:'Accès expiré ou retiré par le client',scope_missing:'Autorisation incomplète',google_unavailable:'Google ne répondait pas',invalid_client:'Identifiants Google de Stamup refusés',unauthorized_client:'Identifiants Google de Stamup refusés'};
   var ADMIN={connected_by_shop:'Ce client a déjà connecté son propre compte Google. Sa connexion est gardée.',feature_not_enabled:'Le module Avis Google n’est pas activé pour ce client.',
-    location_already_used:'Cet établissement est déjà suivi pour un autre client. Vérifiez votre choix.',location_not_found:'Cet établissement n’est plus dans la liste. Synchronisez, puis réessayez.',not_managed_by_stamup:'Ce client utilise maintenant son propre compte Google : il choisit lui-même son établissement.',
+    location_already_used:'Cet établissement est déjà suivi pour un autre client. Vérifiez votre choix.',location_not_found:'Cet établissement n’est plus dans la liste. Synchronisez, puis réessayez.',
     invalid_state:'Cette demande de connexion a expiré. Cliquez à nouveau sur « Connecter avec mon compte ».',cancelled:'Connexion annulée. Rien n’a été modifié.',sync_too_soon:'Déjà synchronisé il y a moins de 15 minutes.',configuration_required:'Les réglages Google de Supabase sont incomplets.',google_not_connected:'Ce client n’a plus de compte Google connecté.',google_access_not_active:'La connexion de ce client n’est plus active.'};
   // Left by the return page when the Super Admin comes back from Google. Read once.
   function adminReturned(){
@@ -173,8 +173,8 @@ window.StamupGoogle=(function(){
         var managed=!!d.by_stamup,error=x.last_error_code?ERRORS[x.last_error_code]||x.last_error_code:on&&d.sync_error?syncError(d.sync_error)[3]:'';
         var shop=esc(x.business_name||'Commerce'),action=function(a,label,kind){return'<button class="small-btn'+(kind||'')+'" type="button" data-google-admin="'+a+'" data-id="'+esc(x.client_id)+'" data-name="'+shop+'">'+label+'</button>'};
         var actions=(on&&x.module_enabled?action('locations','Synchroniser'):'')+(x.module_enabled&&x.connection_status!=='revoke_pending'&&(!on||managed)?action('connect',managed?'Reconnecter':'Connecter avec mon compte'):'')+(!on&&!managed&&x.module_enabled&&x.connection_status!=='revoke_pending'?action('invite','Demander au client'):'')+(on||x.connection_status==='reconnect_required'?action('disconnect','Déconnecter',' danger'):'');
-        return'<tr><td><strong>'+esc(x.business_name||'Commerce')+'</strong></td><td><span class="badge '+(x.module_enabled?'active':'suspended')+'">'+(x.module_enabled?'Activé':'Désactivé')+'</span></td><td><span class="badge '+s[0]+'">'+s[1]+'</span>'+(x.connected_at?'<br><small>'+(managed?'par Stamup'+(d.account_email?' ('+esc(d.account_email)+')':''):'par le client')+', le '+esc(date(x.connected_at))+'</small>':'')+'</td><td>'+(managed&&on&&d.locations.length?
-          '<div class="google-actions"><select data-google-location aria-label="Établissement de '+shop+'">'+(main?'':'<option value="">Choisir…</option>')+d.locations.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+action('choose','Enregistrer')+'</div>'+(main?(main.is_verified?'':'<small>Fiche non validée par Google</small>'):'<small>Le client ne voit rien tant que vous n’avez pas choisi.</small>')
+        return'<tr><td><strong>'+esc(x.business_name||'Commerce')+'</strong></td><td><span class="badge '+(x.module_enabled?'active':'suspended')+'">'+(x.module_enabled?'Activé':'Désactivé')+'</span></td><td><span class="badge '+s[0]+'">'+s[1]+'</span>'+(x.connected_at?'<br><small>'+(managed?'par Stamup'+(d.account_email?' ('+esc(d.account_email)+')':''):'par le client')+', le '+esc(date(x.connected_at))+'</small>':'')+'</td><td>'+(on&&x.module_enabled&&d.locations.length?
+          '<div class="google-actions"><select data-google-location aria-label="Établissement de '+shop+'">'+(main?'':'<option value="">Choisir…</option>')+d.locations.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+action('choose','Enregistrer')+'</div>'+(main?(main.is_verified?'':'<small>Fiche non validée par Google</small>'):'<small>'+(managed?'Le client ne voit rien tant que vous n’avez pas choisi.':'À choisir par vous ou par le client.')+'</small>')
           :main?esc(name(main))+(main.is_verified?'':'<br><small>Fiche non validée par Google</small>'):d.locations.length?'À choisir par le client ('+d.locations.length+')':'—')+'</td><td>'+esc(date(d.synced_at))+'</td><td>'+(esc(error)||'—')+'</td><td><div class="google-actions">'+(actions||'—')+'</div></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucun client n’a le module Avis Google. Activez-le dans le tableau ci-dessus.</div>')+'<p class="google-info" role="status" data-google-admin-message></p></section>';
     var info=box.querySelector('[data-google-admin-message]');
     function say(text){var m=box.querySelector('[data-google-admin-message]');if(m)m.textContent=text}
