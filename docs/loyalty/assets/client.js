@@ -1588,7 +1588,7 @@
   // but never while the shop is typing, recording, reading a window or has just used the page.
   function watchVersion(){
     if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return; // the app has its own updates
-    var KEY='stamup_dashboard_reload',lastUse=Date.now(),lastCheck=Date.now(),newer='';
+    var KEY='stamup_dashboard_reload',lastUse=Date.now(),lastCheck=0,newer='';
     ['pointerdown','keydown','scroll'].forEach(function(t){document.addEventListener(t,function(){lastUse=Date.now()},{passive:true,capture:true})});
     function busy(){
       var el=document.activeElement;
@@ -1611,7 +1611,9 @@
       }
       apply(back);
     }
+    setTimeout(function(){check(true)},1500); // the browser may have opened a saved copy of the page
     setInterval(function(){check(false)},300000);
+    window.addEventListener('pageshow',function(ev){if(ev.persisted)check(true)});
     document.addEventListener('visibilitychange',function(){if(!document.hidden)check(true)});
   }
   watchVersion();
