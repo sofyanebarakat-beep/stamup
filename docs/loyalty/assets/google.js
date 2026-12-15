@@ -57,29 +57,29 @@ window.StamupGoogle=(function(){
         error:['rejected','Indisponible','Impossible de vérifier la connexion à Google pour le moment.','<button class="lp-secondary" type="button" data-google="retry">Réessayer</button>'],
         configuration_required:['configuring','Configuration requise',message('configuration_required'),'<button class="lp-primary" type="button" disabled>Connecter mon compte Google</button>'],
         not_connected:['','Non connecté','Connectez le compte Google qui gère la fiche de votre commerce. Vous choisissez le compte sur la page de Google : Stamup ne voit jamais votre mot de passe.',button('connect','Connecter mon compte Google','lp-primary')],
-        connected:['active','Connecté','Votre compte Google est relié à Stamup. L’affichage automatique de vos avis et statistiques arrive prochainement.',button('sync','Actualiser','lp-secondary')+button('connect','Reconnecter Google','lp-secondary')+button('disconnect','Déconnecter Google','small-btn danger')],
-        reconnect_required:['rejected','Autorisation expirée','Google n’accepte plus l’accès de Stamup : il a expiré ou a été retiré. Reconnectez le même compte pour continuer.',button('connect','Reconnecter Google','lp-primary')+button('disconnect','Déconnecter Google','small-btn danger')]
+        connected:['active','Connecté','Votre compte Google est relié à Stamup. L’affichage automatique de vos avis et statistiques arrive prochainement.',button('sync','Actualiser','lp-secondary')+button('connect','Reconnecter Google','lp-secondary')+button('disconnect','Déconnecter Google','google-quiet')],
+        reconnect_required:['rejected','Autorisation expirée','Google n’accepte plus l’accès de Stamup : il a expiré ou a été retiré. Reconnectez le même compte pour continuer.',button('connect','Reconnecter Google','lp-primary')+button('disconnect','Déconnecter Google','google-quiet')]
       }[s]||null;
       if(!view)return draw({status:'error'});
       var account=s==='connected'||s==='reconnect_required',problem=s==='connected'?syncError(state.sync_error):null;
       if(problem)view=[problem[0],problem[1],problem[2],view[3]];
       box.setAttribute('aria-busy',String(s==='loading'));
-      box.innerHTML='<section class="panel google-panel"><div class="panel-head"><div><h2>Compte Google</h2><p>'+view[2]+'</p></div><span class="badge '+view[0]+'" data-google-status="'+s+'">'+view[1]+'</span></div>'+
+      box.innerHTML='<section class="panel google-panel is-'+s+'"><div class="panel-head"><div><h2>'+(s==='not_connected'||s==='configuration_required'?'Reliez votre fiche Google':'Votre fiche Google')+'</h2><p>'+view[2]+'</p></div><span class="badge '+view[0]+'" data-google-status="'+s+'">'+view[1]+'</span></div>'+
         (notice?'<div class="notice'+(notice.error?' error':'')+'" role="'+(notice.error?'alert':'status')+'">'+esc(notice.text)+'</div>':'')+
-        (account?'<div class="health-row"><span>Compte</span><b>'+esc(state.account_email||'Compte Google')+'</b></div><div class="health-row"><span>Connecté le</span><b>'+esc(date(state.connected_at))+'</b></div>'+place(state)+'<div class="health-row"><span>Dernière synchronisation</span><b>'+(state.synced_at?esc(date(state.synced_at)):'Pas encore effectuée')+'</b></div>':'')+
+        (account?facts(state):'')+(s==='not_connected'?'<ol class="google-steps"><li><b>Connectez</b> le compte Google de votre fiche</li><li><b>Choisissez</b> votre établissement</li><li><b>Suivez</b> l’état de la connexion ici</li></ol>':'')+
         (s==='connected'&&state.last_error_code&&!problem?'<p class="ws-muted">Google ne répond pas correctement en ce moment. L’équipe Stamup est informée, vous n’avez rien à faire.</p>':'')+
         (view[3]?'<div class="google-actions">'+view[3]+'</div>':'')+
         (blocked&&s!=='loading'&&s!=='error'?'<p class="ws-muted">'+blocked+'</p>':'')+'<p class="lp-message" role="alert" data-google-message></p></section>';
       box.querySelectorAll('[data-google]').forEach(function(b){b.onclick=function(){({connect:connect,disconnect:disconnect,retry:refresh,sync:sync,choose:choose})[b.dataset.google](b)}});
     }
     // The business followed by Stamup: chosen alone when there is only one, otherwise by the shop.
-    function place(state){
-      var list=state.locations||[],main=list.filter(function(l){return l.is_primary})[0];
-      var value=main?esc(name(main)):list.length?'À choisir':state.synced_at&&!state.sync_error?'Aucun établissement trouvé':'—';
-      var html='<div class="health-row"><span>Établissement</span><b>'+value+'</b></div>';
-      if(main&&main.title&&main.address)html+='<div class="health-row"><span>Adresse</span><b>'+esc(main.address)+'</b></div>';
+    function facts(state){
+      var list=state.locations||[],main=list.filter(function(l){return l.is_primary})[0],none=!list.length&&state.synced_at&&!state.sync_error;
+      function fact(label,value,more){return'<div><dt>'+label+'</dt><dd>'+esc(value)+(more?'<small>'+esc(more)+'</small>':'')+'</dd></div>'}
+      var html='<dl class="google-facts">'+fact('Établissement',main?name(main):list.length?'À choisir':none?'Aucun établissement trouvé':'En attente',main&&main.title?main.address:'')+
+        fact('Compte Google',state.account_email||'Compte Google','Connecté le '+date(state.connected_at))+fact('Dernière synchronisation',state.synced_at?date(state.synced_at):'Pas encore effectuée')+'</dl>';
       if(main&&!main.is_verified)html+='<p class="ws-muted">Cette fiche n’est pas validée par Google. Terminez sa validation sur business.google.com pour que vos avis puissent être lus.</p>';
-      if(!list.length&&state.synced_at&&!state.sync_error)html+='<p class="ws-muted">Ce compte Google ne gère aucune fiche d’établissement. Reconnectez le compte qui gère la vôtre.</p>';
+      if(none)html+='<p class="ws-muted">Ce compte Google ne gère aucune fiche d’établissement. Reconnectez le compte qui gère la vôtre.</p>';
       if(list.length>1&&state.status==='connected')html+='<div class="google-choice"><label for="google-place">'+(main?'Changer d’établissement':'Quel établissement souhaitez-vous suivre ?')+'</label><div><select id="google-place" data-google-place'+(blocked?' disabled':'')+'>'+(main?'':'<option value="">Choisir…</option>')+list.map(function(l){return'<option value="'+esc(l.id)+'"'+(l.is_primary?' selected':'')+'>'+esc(name(l)+(l.title&&l.address?' · '+l.address:''))+'</option>'}).join('')+'</select>'+button('choose','Enregistrer','lp-primary')+'</div></div>';
       return html;
     }
