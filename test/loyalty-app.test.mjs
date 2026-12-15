@@ -140,3 +140,14 @@ test('Sign-up phone field keeps every digit typed one by one', async () => {
   assert.equal(type('6123', 'FR'), '6 12 3');
   assert.equal(type('5551234567', 'US'), '555 123 456 7');
 });
+
+test('Supabase queries are never chained with .catch(), which they do not have', async () => {
+  for (const name of ['client', 'admin', 'admin-workspace', 'auth', 'push', 'card']) {
+    const js = await file(`loyalty/assets/${name}.js`);
+    for (const { index } of js.matchAll(/\.rpc\(/g)) {
+      let i = index + 4, depth = 0;
+      do { if (js[i] === '(') depth++; else if (js[i] === ')') depth--; i++; } while (depth && i < js.length);
+      assert.doesNotMatch(js.slice(i, i + 20), /^\s*\.(catch|finally)\(/, `${name}.js: ${js.slice(index, index + 60)}`);
+    }
+  }
+});

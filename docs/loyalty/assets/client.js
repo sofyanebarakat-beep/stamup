@@ -1657,12 +1657,16 @@
       if(pw1.length<8){m.textContent='Utilisez au moins 8 caractères.';return}
       if(pw1!==pw2){m.textContent='Les deux mots de passe ne correspondent pas.';return}
       var btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Configuration…';
-      var r=await db.auth.updateUser({password:pw1,data:{must_change_password:false,business_type:bizType||undefined}});
+      var r;
+      try{r=await db.auth.updateUser({password:pw1,data:{must_change_password:false,business_type:bizType||undefined}})}catch(x){r={error:x}}
       if(r.error){m.textContent='Erreur : '+r.error.message;btn.disabled=false;btn.textContent='Enregistrer et continuer';return}
+      var cardReady=true;
       if(needsBiz&&!state.program){
         var preset=matchBizPreset(bizType);
         var shopTitle=(state.profile&&state.profile.business_name)?'Carte '+state.profile.business_name:'Ma carte fidélité';
-        await db.rpc('merchant_save_loyalty_card',{
+        // The password is saved: a problem with the card must not keep this window open.
+        // (Supabase queries have no .catch(), only await inside try works.)
+        try{var card=await db.rpc('merchant_save_loyalty_card',{
           p_name:shopTitle.slice(0,80),
           p_points_required:preset?preset[3]:10,
           p_reward_type:preset?preset[4]:'fixed_discount',
@@ -1674,10 +1678,10 @@
           p_design:{template:'stamup',stamp_icon:preset?preset[2]:'star'},
           p_extra_rewards:[],
           p_referral_enabled:false
-        }).catch(function(){});
+        });if(card.error)throw card.error}catch(x){cardReady=false;console.warn('Carte non créée',x)}
       }
-      wrap.remove();toast(needsBiz?'Espace et carte fidélité prêts ✓':'Mot de passe enregistré ✓');
-      await load();
+      wrap.remove();toast(!cardReady?'Mot de passe enregistré. Créez votre carte dans « Carte de fidélité ».':needsBiz?'Espace et carte fidélité prêts ✓':'Mot de passe enregistré ✓');
+      try{await load()}catch(x){location.reload()}
     };
   }
   function route(){var raw=(location.hash||'#overview').slice(1).split('?')[0];return labels[raw]&&featureEnabled(raw)?raw:defaultRoute()}
