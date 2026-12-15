@@ -122,6 +122,8 @@ test('public pages: Stamup organization, legal pages on stamup.app, and a Stamup
   assert.doesNotMatch(notFound, /location\.replace\("https:\/\/www\.sbmarketing\.fr/, '404 no longer sends visitors to sbmarketing.fr');
   assert.match(await file('loyalty/assets/card.js'), /\/confidentialite\/#carte-fidelite/);
   assert.match(await file('confidentialite/index.html'), /id="carte-fidelite"[\s\S]*id="cookies"[\s\S]*id="droits"/);
+  // Address given to the app stores.
+  assert.match(await file('privacy-policy/index.html'), /rel="canonical" href="https:\/\/stamup\.app\/en\/privacy\/"[\s\S]*id="app"[\s\S]*id="rights"/);
   assert.match(await file('en/privacy/index.html'), /id="loyalty-card"[\s\S]*id="cookies"[\s\S]*id="rights"/);
 });
 

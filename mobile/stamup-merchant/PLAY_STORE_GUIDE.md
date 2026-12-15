@@ -94,9 +94,9 @@ Add these **4 GitHub Repository Secrets** in `stamup` (github.com/sofyanebarakat
 ## 4. App Content & Policy Forms (Play Console → Policy → App content)
 
 - **Privacy Policy URL:**
-  `https://www.sbmarketing.fr/politique-de-confidentialite/#carte-fidelite`
+  `https://stamup.app/privacy-policy/`
 - **Account deletion URL:**
-  `https://www.sbmarketing.fr/acces-aux-donnees/`
+  `https://stamup.app/privacy-policy/#rights`
 - **Ads:** No, my app does not contain ads.
 - **App Access (IMPORTANT — Required because the app requires login):**
   Select **"All or some functionality is restricted"** → Add instructions with a demo merchant email & password so Google's reviewer can sign in and test `/dashboard/`.
@@ -105,7 +105,7 @@ Add these **4 GitHub Repository Secrets** in `stamup` (github.com/sofyanebarakat
 - **Data Safety:**
   - Collects data? **Yes**
   - Encrypted in transit? **Yes** (HTTPS / TLS)
-  - Users can request data deletion? **Yes** (`https://www.sbmarketing.fr/acces-aux-donnees/`)
+  - Users can request data deletion? **Yes** (`https://stamup.app/privacy-policy/#rights`)
   - Data types collected:
     - **Personal info → Email address** (App functionality, Account management — required for merchant login)
     - **Location → Precise location** (Optional — only when merchant taps "Enregistrer la position" in Settings to enable on-site anti-fraud verification)
@@ -137,4 +137,4 @@ The iOS native project is in `mobile/stamup-merchant/ios/` (using Swift Package 
    - Select the **App** target → **Signing & Capabilities** → select your Apple Developer **Team** (Automatically manage signing).
    - Set **Any iOS Device (arm64)** as the build destination.
    - Click **Product → Archive** → **Distribute App → App Store Connect → Upload**.
-4. In **App Store Connect**, complete the listing using the same Privacy Policy (`https://www.sbmarketing.fr/politique-de-confidentialite/#carte-fidelite`), descriptions, and demo merchant reviewer credentials from Sections 3–4 above.
+4. In **App Store Connect**, complete the listing using the same Privacy Policy (`https://stamup.app/privacy-policy/`), descriptions, and demo merchant reviewer credentials from Sections 3–4 above.
