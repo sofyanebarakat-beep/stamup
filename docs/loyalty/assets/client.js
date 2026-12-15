@@ -9,10 +9,15 @@
   var linkError=access.get('error_code')?'#error_code='+access.get('error_code'):''; // expired e-mail link: the login page explains it
   if(accessToken)history.replaceState(null,'',location.pathname);
   var db=window.supabase.createClient(config.url,config.key,{auth:adminView?{persistSession:true,detectSessionInUrl:false,storage:window.sessionStorage,storageKey:'sb-loyalty-admin-view'}:{persistSession:true,detectSessionInUrl:true}});
+  var LINK_LOGIN='stamup_link_login'; // id of the shop that signed in from its e-mail link: no password is asked on this device
+  function linkLogin(){try{return!!state.session&&localStorage.getItem(LINK_LOGIN)===state.session.user.id}catch(x){return false}}
   async function start(){
     if(accessToken){
       var r=await db.auth.verifyOtp({token_hash:accessToken,type:'magiclink'});
-      if(r.error){content.classList.remove('dashboard-loading');content.removeAttribute('aria-busy');content.innerHTML='<div class="notice error">'+(adminView?'Ce lien a expiré ou a déjà été utilisé. Cliquez à nouveau sur « Ouvrir l’espace » dans l’administration.':'Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien à Stamup : <a href="mailto:contact@sbmarketing.fr">contact@sbmarketing.fr</a>.')+'</div>';return}
+      if(!r.error&&!adminView)try{localStorage.setItem(LINK_LOGIN,r.data.user.id)}catch(x){}
+      // Link clicked a second time on a device that is still signed in: open the dashboard anyway.
+      var signedIn=r.error&&!adminView&&(await db.auth.getSession()).data.session;
+      if(r.error&&!signedIn){content.classList.remove('dashboard-loading');content.removeAttribute('aria-busy');content.innerHTML='<div class="notice error">'+(adminView?'Ce lien a expiré ou a déjà été utilisé. Cliquez à nouveau sur « Ouvrir l’espace » dans l’administration.':'Ce lien a expiré ou a déjà été utilisé. <a href="/loyalty/?lang=fr">Recevez un nouveau lien par e-mail</a> ou écrivez à <a href="mailto:contact@sbmarketing.fr">contact@sbmarketing.fr</a>.')+'</div>';return}
     }
     await load();
     if(state.session)window.LoyaltyLive.watch(db,function(){return load(true)});
@@ -1674,7 +1679,7 @@
   // Shops that chose their activity while the welcome window was broken have no card: create it once.
   async function repairMissingCard(){
     var meta=(state.session.user||{}).user_metadata||{};
-    if(presetCardTried||adminView||!ownsShop()||state.program||!meta.business_type||meta.must_change_password||document.getElementById('ws-pw-modal'))return;
+    if(presetCardTried||adminView||!ownsShop()||state.program||!meta.business_type||(meta.must_change_password&&!linkLogin())||document.getElementById('ws-pw-modal'))return;
     if(await createPresetCard(meta.business_type))await load(true);
   }
   function passwordError(x){
@@ -1691,9 +1696,10 @@
     try{reset=sessionStorage.getItem(PW_RESET)==='1'}catch(x){}
     var meta=u.user_metadata||{},first=!!meta.must_change_password;if(!first&&!reset)return;
     var needsBiz=first&&ownsShop()&&!meta.business_type&&!state.program;
+    var noPassword=linkLogin()&&!reset;if(noPassword&&!needsBiz)return; // only the activity is still needed, to create the card
     var wrap=document.createElement('div');wrap.id='ws-pw-modal';
     var bizBlock=needsBiz?'<div class="lp-field" style="margin-bottom:14px"><span>Votre activité (recherchez ou écrivez librement) *</span><input name="business_type" required maxlength="100" autocomplete="off" placeholder="Ex. Café, Boulangerie, Coiffeur, Bakery, Barber…"><div class="ws-biz-chips" data-biz-chips></div><small class="ws-muted" data-biz-preview style="margin-top:4px;display:block">Votre carte fidélité sera pré-configurée automatiquement selon votre activité.</small></div>':'';
-    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:500px"><h2>'+(first?'Bienvenue sur Stamup':'Nouveau mot de passe')+'</h2><p class="ws-muted">'+(needsBiz?'Sélectionnez votre activité puis créez votre mot de passe une seule fois : votre session restera enregistrée automatiquement.':first?'Définissez votre mot de passe une seule fois : votre session restera enregistrée automatiquement sur cet appareil.':'Choisissez le mot de passe que vous utiliserez pour vous connecter.')+'</p><form data-pw-form>'+bizBlock+'<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label><button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
+    wrap.innerHTML='<div class="ws-modal-backdrop"></div><article class="ws-modal" role="dialog" aria-modal="true" style="max-width:500px"><h2>'+(first?'Bienvenue sur Stamup':'Nouveau mot de passe')+'</h2><p class="ws-muted">'+(noPassword?'Sélectionnez votre activité : votre carte de fidélité sera créée automatiquement.':needsBiz?'Sélectionnez votre activité puis créez votre mot de passe une seule fois : votre session restera enregistrée automatiquement.':first?'Définissez votre mot de passe une seule fois : votre session restera enregistrée automatiquement sur cet appareil.':'Choisissez le mot de passe que vous utiliserez pour vous connecter.')+'</p><form data-pw-form>'+bizBlock+(noPassword?'':'<label class="lp-field"><span>Mot de passe (8 caractères minimum)</span><input type="password" name="pw1" required minlength="8" autocomplete="new-password"></label><label class="lp-field"><span>Confirmer le mot de passe</span><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></label>')+'<button class="lp-primary" type="submit">Enregistrer et continuer</button><p class="lp-message" role="alert"></p></form></article>';
     document.body.appendChild(wrap);
     var f=wrap.querySelector('[data-pw-form]'),m=f.querySelector('.lp-message');
     if(needsBiz){
@@ -1715,15 +1721,15 @@
       renderBizChips();
     }
     f.onsubmit=async function(ev){
-      ev.preventDefault();m.textContent='';var pw1=f.elements.pw1.value,pw2=f.elements.pw2.value;
+      ev.preventDefault();m.textContent='';var pw1=noPassword?'':f.elements.pw1.value,pw2=noPassword?'':f.elements.pw2.value;
       var bizType=needsBiz?String(f.elements.business_type.value||'').trim():(meta.business_type||'');
       if(needsBiz&&bizType.length<2){m.textContent='Indiquez votre activité.';f.elements.business_type.focus();return}
-      if(pw1.length<8){m.textContent='Utilisez au moins 8 caractères.';return}
+      if(!noPassword&&pw1.length<8){m.textContent='Utilisez au moins 8 caractères.';return}
       if(pw1!==pw2){m.textContent='Les deux mots de passe ne correspondent pas.';return}
       var btn=f.querySelector('[type=submit]');if(btn.disabled)return;btn.disabled=true;btn.textContent='Configuration…';
-      var data={must_change_password:false,business_type:bizType||undefined},r;
+      var data=noPassword?{business_type:bizType}:{must_change_password:false,business_type:bizType||undefined},r;
       try{
-        r=await db.auth.updateUser({password:pw1,data:data});
+        r=await db.auth.updateUser(noPassword?{data:data}:{password:pw1,data:data});
         // Second try after a cut: the password is already this one, only the rest is missing.
         if(r.error&&(r.error.code==='same_password'||/different from the old/i.test(r.error.message||'')))r=await db.auth.updateUser({data:data});
       }catch(x){r={error:x}}
@@ -1731,7 +1737,7 @@
       passwordSaved=true;try{sessionStorage.removeItem(PW_RESET)}catch(x){}
       // The password is saved: a problem with the card must not keep this window open.
       var cardReady=!needsBiz||!!state.program||await createPresetCard(bizType);
-      wrap.remove();toast(!cardReady?'Mot de passe enregistré. Créez votre carte dans « Carte de fidélité ».':needsBiz?'Espace et carte fidélité prêts ✓':'Mot de passe enregistré ✓');
+      wrap.remove();toast(!cardReady?(noPassword?'Activité enregistrée.':'Mot de passe enregistré.')+' Créez votre carte dans « Carte de fidélité ».':needsBiz?'Espace et carte fidélité prêts ✓':'Mot de passe enregistré ✓');
       try{await load()}catch(x){location.reload()}
     };
   }
