@@ -23,6 +23,48 @@ window.StamupPacks=(function(){
   }
 
   // ---------- Page "Mon pack" (#pack) ----------
+  var COMPARE_GROUPS=[
+    {title:'Tarifs & capacité',rows:[
+      {label:'Clients inscrits',desc:'Inscrivez jusqu’à 100 clients gratuitement sur le pack Stamp. Passez à Bloom ou Grow à tout moment pour inscrire des clients sans limite.',stamp:'Jusqu’à 100',bloom:'Illimités',grow:'Illimités'},
+      {label:'Établissements et cartes inclus',desc:'Chaque pack comprend 1 établissement et 1 carte de fidélité digitale. Besoin de plus ? Ajoutez tout établissement ou carte supplémentaire.',stamp:'1 + 1 inclus',bloom:'1 + 1 inclus',grow:'1 + 1 inclus',sub:native?'':'Supplémentaire : 17 €/mois'}
+    ]},
+    {title:'Fidélité & Geo Push',rows:[
+      {label:'Portefeuilles mobiles (Apple Wallet & Google Wallet)',desc:'Vos clients gardent leur carte dans Apple Wallet, Google Wallet ou dans le navigateur (utilisation sans Wallet incluse).',stamp:true,bloom:true,grow:true},
+      {label:'Geo Push (100 m / 330 pieds)',desc:'Rappel automatique sur l’écran verrouillé lorsque vos clients passent à moins de 100 mètres (330 pieds) de votre point de vente.',stamp:'Bientôt',bloom:'Bientôt',grow:'Bientôt'},
+      {label:'Mise à jour automatique des points et tampons',desc:'Chaque visite validée actualise instantanément les tampons et récompenses sur la carte client et Wallet.',stamp:true,bloom:true,grow:true},
+      {label:'Campagnes Wallet',desc:'Diffusez des offres directement sur les cartes Wallet enregistrées (2 campagnes/mois sur Stamp, illimitées sur Bloom et Grow).',stamp:'2 / mois*',bloom:true,grow:true},
+      {label:'Notifications push (campagnes & relance auto)',desc:'Envoyez des campagnes push ciblées par segment et activez la relance automatique des clients inactifs dans Bloom et Grow.',stamp:false,bloom:true,grow:true},
+      {label:'Protection anti-fraude',desc:'Doublons bloqués, alertes de scans rapides et vérification optionnelle de la position autour du commerce.',stamp:true,bloom:true,grow:true}
+    ]},
+    {title:'Kit Marketing',rows:[
+      {label:'Kit à imprimer gratuit',desc:'Générez vos PDF prêts à imprimer (affiche A6, sticker rond Ø 60 mm, sticker 50 × 50 mm, chevalet, CMYK imprimeur avec fonds perdus et CutContour).',stamp:true,bloom:true,grow:true},
+      {label:'Kit physique (NFC & présentoirs)',desc:'Coffret physique en option : tampon NFC Stamup, présentoir A6 imprimé, stickers vitrine et carte de bienvenue.',stamp:'Option',bloom:'Option',grow:'Option'}
+    ]},
+    {title:'E-mails & Crédits',rows:[
+      {label:'E-mails gratuits par mois',desc:'100 e-mails promotionnels gratuits par mois sur Stamp et illimités sur Bloom et Grow, envoyés aux clients abonnés.',stamp:'100 / mois',bloom:true,grow:true},
+      {label:'E-mails de bienvenue automatiques',desc:'Un e-mail de bienvenue aux couleurs de votre commerce est envoyé automatiquement dès l’inscription de chaque client.',stamp:true,bloom:true,grow:true},
+      {label:'10 crédits chaque mois',desc:'Confiez vos demandes de design, modifications de carte ou d’affiches à l’équipe Stamup.',stamp:true,bloom:true,grow:true}
+    ]},
+    {title:'Avis Google, Analytics & Équipe',rows:[
+      {label:'Avis Google & Magic Avis',desc:'Consultez votre fiche Google, répondez aux avis et invitez vos clients satisfaits grâce à un lien direct vers vos avis Google.',stamp:false,bloom:true,grow:true},
+      {label:'Analytics',desc:'Suivez les visiteurs, pages vues et sources de trafic de votre site semaine, mois et année.',stamp:false,bloom:true,grow:true},
+      {label:'Équipe',desc:'Ajoutez des comptes collaborateurs pour la caisse ou la gestion de votre programme.',stamp:false,bloom:true,grow:true},
+      {label:'Messagerie',desc:'Échangez directement avec l’équipe Stamup depuis votre tableau de bord.',stamp:false,bloom:true,grow:true}
+    ]},
+    {title:'Visibilité en ligne & Publicité',rows:[
+      {label:'SEO / GEO',desc:'Suivez vos positions Google locales et votre visibilité dans les résultats IA.',stamp:false,bloom:false,grow:true},
+      {label:'Social Media & Content Calendar',desc:'Validez vos futures publications préparées par Stamup et suivez vos résultats sociaux.',stamp:false,bloom:false,grow:true},
+      {label:'Publicité (Ads)',desc:'Consultez les résultats de vos campagnes Google Ads et Meta Ads.',stamp:false,bloom:false,grow:true}
+    ]}
+  ];
+  var yearlyBilling=false;
+  function displayPrice(p){if(!p.price)return'0 €';var v=yearlyBilling?Math.round((p.price*0.8)*100)/100:p.price;return new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2}).format(v)+' €'}
+  function cellHtml(val,sub,esc){
+    if(val===true)return'<span class="pack-tick" role="img" aria-label="Inclus"></span>';
+    if(val===false)return'<span class="pack-cross" role="img" aria-label="Non inclus"></span>';
+    return esc(val)+(sub?'<small>'+esc(sub)+'</small>':'');
+  }
+  function cellText(val){return val===true?'Inclus ✓':val===false?'Non inclus ✕':String(val)}
   function render(ctx){
     var f=ctx.state.features||{},now=get(f.pack),wanted=asked(ctx.state.creditRequests),more=extras(f),rank=LIST.indexOf(now),esc=ctx.esc,limit=customerLimit(f),hasCount=Array.isArray(ctx.state.members),count=hasCount?ctx.state.members.length:null;
     var quotaNotice='';
@@ -39,18 +81,38 @@ window.StamupPacks=(function(){
       var current=p===now,request=p===wanted,up=LIST.indexOf(p)>rank;
       var extra='<div class="pack-extra"><span class="pack-extra-icon" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><div><strong>Comprend 1 établissement et 1 carte de fidélité</strong>'+(native?'':'<p>Besoin de plus ? Ajoutez tout établissement ou carte supplémentaire pour seulement <em>17 €/mois</em>.</p>')+'</div></div>';
       return'<article class="panel pack-card'+(current?' is-current':'')+'"><div class="pack-top"><h2>'+p.name+'</h2>'+(current?'<span class="badge active">Votre pack</span>':request?'<span class="badge pending">Demande envoyée</span>':'')+'</div><p class="pack-text">'+p.text+'</p>'+
-        (native?'':'<p class="pack-price"><strong>'+price(p)+'</strong> '+per(p)+'</p>')+
+        (native?'':'<p class="pack-price"><strong>'+displayPrice(p)+'</strong> '+per(p)+(yearlyBilling&&p.price?' <small style="font-size:12px;font-weight:700;color:#8A6200">(−20 % annuel)</small>':'')+'</p>')+
         '<ul class="pack-items">'+p.items.map(function(x){return'<li>'+ctx.icon('check')+'<span>'+x+'</span></li>'}).join('')+'</ul>'+
         extra+
         (current||native?'':'<button class="'+(up&&!request?'lp-primary':'lp-secondary')+'" type="button" data-pack="'+p.id+'"'+(request||ctx.adminView?' disabled':'')+'>'+(request?'Demande en cours':up?'Choisir '+p.name:'Revenir à '+p.name)+'</button>')+'</article>';
     }
+    var billingHtml=native?'':'<div class="pack-billing" role="group" aria-label="Fréquence de facturation"><div class="pack-toggle"><button type="button" data-pack-billing="monthly" aria-pressed="'+(!yearlyBilling)+'">Paiement mensuel</button><button type="button" data-pack-billing="yearly" aria-pressed="'+yearlyBilling+'">Paiement annuel</button></div><span class="pack-save-pill'+(yearlyBilling?' is-active':'')+'">Économisez jusqu’à 20 % à l’année</span></div>';
+    var rowsHtml=COMPARE_GROUPS.map(function(g,gi){
+      return'<tr><th scope="colgroup" colspan="4">'+esc(g.title)+'</th></tr>'+g.rows.map(function(row,ri){
+        return'<tr><th scope="row"><button type="button" class="pack-feat-btn" data-pack-feat="'+gi+':'+ri+'"><span class="pack-feat-label">'+esc(row.label)+'</span><span class="pack-info-ico" aria-hidden="true">i</span></button></th><td>'+cellHtml(row.stamp,row.sub,esc)+'</td><td>'+cellHtml(row.bloom,row.sub,esc)+'</td><td>'+cellHtml(row.grow,row.sub,esc)+'</td></tr>';
+      }).join('');
+    }).join('');
+    var compareHtml='<section class="panel pack-compare"><h2>Comparer les packs</h2><p>Cliquez sur une fonctionnalité pour voir le détail complet.</p><div class="pack-table-wrap"><table class="pack-table"><colgroup><col class="pack-col-feat"><col><col><col></colgroup><thead><tr><th>Fonctionnalité</th>'+LIST.map(function(p){return'<th><span class="pack-th-name">'+p.name+'</span>'+(native?'':'<span class="pack-th-price">'+displayPrice(p)+(p.price?' HT / mois':' / mois')+'</span>')+'</th>'}).join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>';
     ctx.box.innerHTML=ctx.head('','Mon pack',native?'Ce que comprend votre espace Stamup.':'Changez de pack quand vous en avez besoin.')+
       (wanted&&!native?'<div class="notice" role="status">Votre demande pour le pack <strong>'+wanted.name+'</strong> est envoyée. L’équipe Stamup vous contacte avant toute facturation. Votre pack actuel ne change pas d’ici là.</div>':'')+
-      quotaNotice+
+      quotaNotice+billingHtml+
       '<div class="pack-grid'+(native?' is-single':'')+'">'+(native?[now]:LIST).map(card).join('')+'</div>'+
+      compareHtml+
       (more.length?'<p class="pack-note">Également actif dans votre espace : <strong>'+more.map(esc).join(', ')+'</strong>.</p>':'')+
       (native?'':'<p class="pack-note">Prix hors taxes. Le budget de vos publicités n’est pas compris. Aucun paiement n’est demandé ici : votre demande est gratuite, et rien n’est facturé sans votre accord.</p>')+
       (ctx.adminView&&!native?'<p class="pack-note">Vous consultez l’espace de ce client. Changez son pack depuis Client features.</p>':'')+'<p class="lp-message" role="alert"></p>';
+    ctx.box.querySelectorAll('[data-pack-billing]').forEach(function(b){b.onclick=function(){yearlyBilling=b.dataset.packBilling==='yearly';render(ctx)}});
+    ctx.box.querySelectorAll('[data-pack-feat]').forEach(function(b){b.onclick=function(){
+      if(typeof document==='undefined'||!document.createElement)return;
+      var parts=b.dataset.packFeat.split(':'),g=COMPARE_GROUPS[Number(parts[0])],row=g&&g.rows[Number(parts[1])];if(!row)return;
+      var old=document.querySelector('dialog.pack-modal');if(old)old.remove();
+      var d=document.createElement('dialog');d.className='pack-modal';
+      d.innerHTML='<div class="pack-modal-box"><div class="pack-modal-head"><div><span class="badge active">'+esc(g.title)+'</span><h3>'+esc(row.label)+'</h3></div><button type="button" class="pack-modal-close" aria-label="Fermer">×</button></div><p style="margin:0;color:var(--text-2);font-size:14px;line-height:1.55">'+esc(row.desc)+'</p><div class="pack-modal-packs"><div><small>Stamp</small><strong>'+esc(cellText(row.stamp))+'</strong></div><div><small>Bloom</small><strong>'+esc(cellText(row.bloom))+'</strong></div><div><small>Grow</small><strong>'+esc(cellText(row.grow))+'</strong></div></div></div>';
+      document.body.appendChild(d);
+      d.querySelector('.pack-modal-close').onclick=function(){d.close()};
+      d.addEventListener('click',function(ev){if(ev.target===d)d.close()});
+      if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
+    }});
     ctx.box.querySelectorAll('[data-pack]').forEach(function(b){b.onclick=async function(){
       var p=get(b.dataset.pack);
       if(LIST.indexOf(p)<rank&&!confirm('Demander à revenir au pack '+p.name+' ?'+(p.maxCustomers?'\n\nLe pack '+p.name+' est limité à '+p.maxCustomers+' clients inscrits.':'')+'\n\nLes modules qui ne sont pas compris dans ce pack seront désactivés après validation par Stamup.'))return;

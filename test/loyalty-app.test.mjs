@@ -534,18 +534,24 @@ test('Geo Push (#geopush) and Apple/Google Wallet section is prepared and includ
 });
 
 test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly (save up to 20%) toggle', async () => {
-  const [fr, en, css, js] = await Promise.all([
+  const [fr, en, css, js, packsJs] = await Promise.all([
     file('tarifs/index.html'),
     file('en/digital-loyalty-card/pricing/index.html'),
     file('css/loyalty-pricing.css'),
     file('js/loyalty-pricing.js'),
+    file('loyalty/assets/packs.js'),
   ]);
   for (const html of [fr, en]) {
     assert.match(html, /lp-table--notion/);
     assert.match(html, /lp-th-cta/);
+    assert.match(html, /lp-tick/);
+    assert.match(html, /lp-cross/);
+    assert.match(html, /lp-feat-btn/);
+    assert.match(html, /lp-info-ico/);
     assert.match(html, /data-billing="monthly"/);
     assert.match(html, /data-billing="yearly"/);
     assert.match(html, /loyalty-pricing\.js/);
+    assert.doesNotMatch(html, /id="compare"/);
   }
   assert.match(fr, /Paiement mensuel[\s\S]*Paiement annuel[\s\S]*Économisez jusqu’à 20 %/);
   assert.match(fr, /23,99 €/);
@@ -555,8 +561,12 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
   assert.match(en, /€119\.99/);
   assert.match(fr, /Comprend 1 établissement et 1 carte de fidélité[\s\S]*17 €\/mois/);
   assert.match(en, /Includes 1 location and 1 loyalty card[\s\S]*€17\/month\./);
-  assert.match(css, /\.lp-table--notion thead th\{position:sticky/);
-  assert.match(js, /setBilling/);
+  assert.match(css, /\.lp-table--notion thead th\{position:sticky;top:var\(--lp-sticky-top/);
+  assert.match(css, /dialog\.lp-modal/);
+  assert.match(js, /setBilling[\s\S]*syncStickyTop[\s\S]*data-feat-desc/);
+  for (const token of ['COMPARE_GROUPS', 'pack-compare', 'pack-tick', 'pack-cross', 'pack-modal']) {
+    assert.ok(packsJs.includes(token), `packs.js missing: ${token}`);
+  }
 });
 
 test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) and Geo Push allows Utiliser sans Wallet', async () => {
