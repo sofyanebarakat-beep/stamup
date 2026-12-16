@@ -80,6 +80,10 @@ for (const page of ['loyalty/index.html', 'loyalty/dashboard/index.html']) {
   const authPath = join(WWW, 'loyalty/assets/auth.js');
   let js = readFileSync(authPath, 'utf8');
   js = js.replace(
+    "location.replace('/loyalty/dashboard/')",
+    "location.replace('/loyalty/dashboard/index.html')"
+  );
+  js = js.replace(
     "location.replace(role.data === true ? '/loyalty/admin/' : '/loyalty/dashboard/')",
     "location.replace('/loyalty/dashboard/index.html')"
   );
@@ -101,6 +105,9 @@ for (const page of ['loyalty/index.html', 'loyalty/dashboard/index.html']) {
   const clientPath = join(WWW, 'loyalty/assets/client.js');
   let js = readFileSync(clientPath, 'utf8');
   js = js.replace(/location\.replace\('\/loyalty\/'\)/g, "location.replace('/loyalty/index.html')");
+  js = js.replace(/location\.replace\('\/loyalty\/'\+linkError\)/g, "location.replace('/loyalty/index.html'+linkError)");
+  js = js.replace(/location\.replace\(adminView\?'\/loyalty\/admin\/':'\/loyalty\/'\)/g, "location.replace('/loyalty/index.html')");
+  js = js.replace(/href="\/loyalty\/\?lang=fr"/g, 'href="/loyalty/index.html?lang=fr"');
   writeFileSync(clientPath, js, 'utf8');
 }
 
@@ -113,12 +120,13 @@ writeFileSync(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#171717">
+  <meta name="theme-color" content="#F8F7F2">
+  <meta http-equiv="refresh" content="0;url=/loyalty/index.html">
   <title>Stamup</title>
-  <style>body{margin:0;background:#171717}</style>
+  <style>body{margin:0;background:#F8F7F2;color:#171717;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}a{color:#171717;font-weight:600}</style>
   <script>location.replace('/loyalty/index.html');</script>
 </head>
-<body></body>
+<body><noscript><a href="/loyalty/index.html">Ouvrir Stamup</a></noscript></body>
 </html>
 `,
   'utf8'

@@ -29,7 +29,10 @@ public class MainActivity extends BridgeActivity {
                         return super.shouldOverrideUrlLoading(view, request);
                     }
                     if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme)) {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (Exception ignored) {
+                        }
                         return true;
                     }
                     return super.shouldOverrideUrlLoading(view, request);

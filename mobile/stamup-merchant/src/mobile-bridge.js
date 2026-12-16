@@ -106,7 +106,7 @@
         var route = action && action.notification && action.notification.data && action.notification.data.route;
         if (route && route.charAt(0) === '#') {
           if (location.pathname.indexOf('/loyalty/dashboard') === 0) location.hash = route;
-          else location.href = '/loyalty/dashboard/' + route;
+          else location.href = '/loyalty/dashboard/index.html' + route;
         }
       });
       await Plugins.PushNotifications.register();
@@ -140,10 +140,18 @@
       Plugins.StatusBar.setStyle({ style: 'DARK' }).catch(function () {});
     } catch (e) {}
   }
-  window.addEventListener('load', function () {
+  function hideSplash() {
     if (Plugins.SplashScreen) {
-      Plugins.SplashScreen.hide().catch(function () {});
+      try { Plugins.SplashScreen.hide().catch(function () {}); } catch (e) {}
     }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideSplash);
+  } else {
+    hideSplash();
+  }
+  window.addEventListener('load', function () {
+    hideSplash();
     setTimeout(checkOtaUpdate, 2500);
     // Register native merchant push once signed in on the dashboard
     if (location.pathname.indexOf('/loyalty/dashboard') === 0) {

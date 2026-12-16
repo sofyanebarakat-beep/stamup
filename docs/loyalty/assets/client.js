@@ -137,7 +137,8 @@
       if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
     });
     document.querySelectorAll('[data-pack-name]').forEach(function(x){x.textContent=window.StamupPacks.get(state.features.pack).name});
-    var reviewLock=document.querySelector('[data-reviews-lock]');if(reviewLock)reviewLock.toggleAttribute('hidden',state.features.google_reviews===true);
+    var reviewLock=document.querySelector('[data-reviews-lock]');if(reviewLock)reviewLock.toggleAttribute('hidden',manualClient()||state.features.google_reviews===true);
+    var revSub=document.querySelector('[data-reviews-sub]');if(revSub){var m=revSub.querySelector('[data-route="magic"]');revSub.hidden=!m||m.hidden}
     var serviceNav=document.querySelector('[data-client-services]');if(serviceNav)serviceNav.hidden=!anyFeature;
   }
   function syncCreditsBadge(){
@@ -696,8 +697,38 @@
     return !key||state.features[key]===true;
   }
   function featureKey(routeName){return{analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
+  function featureIncluded(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
   function packOf(routeName){var p=window.StamupPacks.native?null:window.StamupPacks.withModule(featureKey(routeName));return p?'Pack '+p.name:''}
-  function featureActive(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
+  var previewActivated={};
+  function adminActivatedKey(){return'sb_loyalty_admin_activated_'+(state.session&&state.session.user?state.session.user.id:'')}
+  function activatedMap(){
+    var meta=(state.session&&state.session.user&&state.session.user.user_metadata&&state.session.user.user_metadata.activated_modules)||{};
+    if(Array.isArray(meta)){var m={};meta.forEach(function(k){m[k]=true});meta=m}
+    if(adminView){
+      try{return Object.assign({},meta,JSON.parse(sessionStorage.getItem(adminActivatedKey())||'{}'),previewActivated)}catch(x){return Object.assign({},meta,previewActivated)}
+    }
+    return meta;
+  }
+  async function activateModule(key){
+    if(adminView){
+      previewActivated[key]=true;
+      try{sessionStorage.setItem(adminActivatedKey(),JSON.stringify(Object.assign({},JSON.parse(sessionStorage.getItem(adminActivatedKey())||'{}'),previewActivated)))}catch(x){}
+      return null;
+    }
+    var next=Object.assign({},activatedMap());
+    next[key]=true;
+    var r=await db.auth.updateUser({data:{activated_modules:next}});
+    if(r.error)return r.error;
+    if(r.data&&r.data.user)state.session.user=r.data.user;
+    else if(state.session&&state.session.user)state.session.user.user_metadata=Object.assign({},state.session.user.user_metadata,{activated_modules:next});
+    return null;
+  }
+  function featureActive(routeName){
+    var key=featureKey(routeName);
+    if(!key)return true;
+    if(state.features[key]!==true)return false;
+    return!manualClient()||!!activatedMap()[key];
+  }
   function manualClient(){return!state.staffMembership&&!!(state.session&&state.session.user&&state.session.user.user_metadata&&state.session.user.user_metadata.created_by_admin===true)}
   var featureCopy={
     analytics:['Analytics','Suivez les visiteurs, les pages vues et les sources de trafic de votre site.'],
@@ -711,14 +742,28 @@
     chat:['Messagerie','Échangez directement avec l’équipe Stamup.']
   };
   function activationView(routeName){
-    var copy=featureCopy[routeName]||[labels[routeName],'Découvrez ce module Stamup.'],offer=window.StamupPacks.offer(featureKey(routeName));
+    var key=featureKey(routeName),copy=featureCopy[routeName]||[labels[routeName],'Découvrez ce module Stamup.'];
+    if(featureIncluded(routeName)){
+      var pack=window.StamupPacks.get(state.features.pack),inPack=pack&&pack.features.indexOf(key)>=0;
+      content.innerHTML=head('','Activer '+esc(copy[0]),esc(copy[1]))+
+        '<section class="panel feature-activation"><span class="feature-activation-icon">'+icon('star')+'</span><div><small>'+(inPack?'INCLUS DANS VOTRE PACK '+esc(pack.name.toUpperCase()):'MODULE DISPONIBLE')+'</small><h2>'+esc(copy[0])+'</h2><p>Ce module est inclus dans votre espace. Cliquez sur « Activer » pour l’afficher et commencer à l’utiliser.</p><button class="lp-primary" type="button" data-activate-module>Activer</button><p class="lp-message" data-feature-message></p></div></section>';
+      var actBtn=content.querySelector('[data-activate-module]'),actMsg=content.querySelector('[data-feature-message]');
+      actBtn.onclick=async function(){
+        buttonBusy(actBtn,true,'Activation…');actMsg.textContent='';
+        var err=await activateModule(key);
+        if(err){buttonBusy(actBtn,false,'Activer');actMsg.style.color='#c53939';actMsg.textContent='Activation impossible. Réessayez.';return}
+        syncNavVisibility();render();toast(copy[0]+' activé');
+      };
+      return;
+    }
+    var offer=window.StamupPacks.offer(key);
     if(offer){content.innerHTML=head('',esc(copy[0]),esc(copy[1]))+offer;return}
     content.innerHTML=head('','Activer '+esc(copy[0]),esc(copy[1]))+
       '<section class="panel feature-activation"><span class="feature-activation-icon">'+icon('star')+'</span><div><small>MODULE DISPONIBLE SUR DEMANDE</small><h2>'+esc(copy[0])+'</h2><p>Cette fonctionnalité n’est pas encore active dans votre espace. Envoyez une demande : le Super Admin Stamup sera prévenu immédiatement.</p><button class="lp-primary" type="button" data-request-feature>Demander l’activation</button><p class="lp-message" data-feature-message></p></div></section>';
     var button=content.querySelector('[data-request-feature]'),message=content.querySelector('[data-feature-message]');
     button.onclick=async function(){
       buttonBusy(button,true,'Envoi…');message.textContent='';
-      var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:featureKey(routeName)}});
+      var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:key}});
       if(r.error||!r.data||!r.data.ok){buttonBusy(button,false,"Demander l’activation");message.style.color='#c53939';message.textContent='Demande impossible. Réessayez ou écrivez à contact@sbmarketing.fr.';return}
       message.style.color='#15803D';message.textContent=r.data.active?'Le module est déjà actif. Actualisez la page.':'Demande envoyée ✓ Le Super Admin Stamup a été prévenu.';button.textContent=r.data.active?'Actualiser':'Demande envoyée';button.disabled=true;
     };
@@ -1933,8 +1978,8 @@
     content.querySelectorAll('.empty-state').forEach(function(empty){if(empty.querySelector('.empty-icon'))return;var art=document.createElement('span');art.className='empty-icon';art.innerHTML=icon('inbox');empty.prepend(art)});
     if(routeName!=='overview')return;
     if(manualClient()){
-      var modules=Object.keys(featureCopy).map(function(routeName){var copy=featureCopy[routeName],active=featureActive(routeName);return'<a class="feature-discovery-card'+(active?' is-active':'')+'" href="#'+routeName+'"><span>'+icon(active?'check':'star')+'</span><div><small>'+(active?'ACTIF':'À ACTIVER')+'</small><h3>'+esc(copy[0])+'</h3><p>'+esc(copy[1])+'</p><b>'+(active?'Ouvrir':packOf(routeName)||'Demander l’activation')+' →</b></div></a>'}).join('');
-      content.insertAdjacentHTML('beforeend','<section class="feature-discovery"><div class="ov-section-title"><h2>Tous les services Stamup</h2><p>Découvrez chaque module. Si un service n’est pas actif, demandez son activation en un clic.</p></div><div class="feature-discovery-grid">'+modules+'</div></section>');
+      var modules=Object.keys(featureCopy).map(function(routeName){var copy=featureCopy[routeName],active=featureActive(routeName),included=featureIncluded(routeName),tag=active?'ACTIF':included?'INCLUS · À ACTIVER':'À ACTIVER',cta=active?'Ouvrir':included?'Activer':packOf(routeName)||'Demander l’activation';return'<a class="feature-discovery-card'+(active?' is-active':'')+'" href="#'+routeName+'"><span>'+icon(active?'check':'star')+'</span><div><small>'+tag+'</small><h3>'+esc(copy[0])+'</h3><p>'+esc(copy[1])+'</p><b>'+cta+' →</b></div></a>'}).join('');
+      content.insertAdjacentHTML('beforeend','<section class="feature-discovery"><div class="ov-section-title"><h2>Tous les services Stamup</h2><p>Découvrez chaque module et activez ceux de votre espace en un clic.</p></div><div class="feature-discovery-grid">'+modules+'</div></section>');
     }
     var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }

@@ -76,18 +76,22 @@ test('reviews, ads, team and support chat are wired in the client and super admi
   for (const token of ['data-google-connect', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
   }
-  const wsJs = await file('loyalty/assets/admin-workspace.js');
-  for (const token of ['google_reviews', 'client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'support_chat']) {
+  const [wsJs, packsJs] = await Promise.all([file('loyalty/assets/admin-workspace.js'), file('loyalty/assets/packs.js')]);
+  for (const token of ['client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'StamupPacks.select', 'StamupPacks.assign']) {
     assert.ok(wsJs.includes(token), `missing ${token} in admin-workspace.js`);
   }
+  for (const token of ['google_reviews', 'support_chat']) {
+    assert.ok(packsJs.includes(token), `missing ${token} in packs.js`);
+  }
+  assert.doesNotMatch(wsJs, /data-feat=/, 'individual feature toggles removed from admin #features');
 });
 
-test('manual clients discover inactive modules and can request activation', async () => {
+test('manual clients discover inactive modules and activate pack modules or request activation', async () => {
   const [clientJs, css] = await Promise.all([
     file('loyalty/assets/client.js'),
     file('loyalty/assets/dashboard.css'),
   ]);
-  for (const token of ['created_by_admin', 'featureActive', 'activationView', 'feature_activation_requested', 'Tous les services Stamup']) {
+  for (const token of ['created_by_admin', 'featureIncluded', 'activated_modules', 'data-activate-module', 'featureActive', 'activationView', 'feature_activation_requested', 'Tous les services Stamup']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client activation flow`);
   }
   assert.match(css, /feature-discovery-card/);
@@ -260,6 +264,8 @@ test('Magic Avis: every customer sees both the Google and the private button, th
 test('Magic Avis: review page on the card, e-mail only with an unticked optional box, and one-click unsubscribe', async () => {
   const [magic, client, card, page, stop, fr, en] = await Promise.all(['loyalty/assets/magic.js', 'loyalty/assets/client.js', 'loyalty/assets/card.js', 'loyalty/dashboard/index.html', 'loyalty/stop/index.html', 'confidentialite/index.html', 'privacy-policy/index.html'].map(file));
   assert.match(page, /href="#magic"/); assert.match(page, /magic\.js\?v=/); assert.match(client, /magic:magicView/);
+  assert.match(page, /data-reviews-group[\s\S]*href="#reviews"[\s\S]*data-reviews-sub[\s\S]*href="#magic"/);
+  assert.doesNotMatch(page.slice(page.indexOf('Marketing'), page.indexOf('data-client-services')), /href="#magic"/);
   for (const part of ['save_my_magic_reviews', 'Google l’interdit', 'Uniquement aux clients qui ont accepté']) assert.ok(magic.includes(part), part);
   assert.match(card, /<input type="checkbox" name="mails">/); assert.match(card, /p_email_marketing:f\.elements\.mails\.checked/); assert.match(card, /public_loyalty_review_opened/);
   assert.match(stop, /method:'POST'/); assert.match(fr, /une seule demande d’avis Google/); assert.match(en, /single request for a Google review/);
