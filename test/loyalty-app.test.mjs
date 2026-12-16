@@ -587,3 +587,14 @@ test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) 
   assert.match(client, /buildMarketingEmailHtml[\s\S]*data-em-copy-html[\s\S]*data-em-preview-frame[\s\S]*loyalty-email/);
   assert.match(css, /\.em-channels/);
 });
+
+test('notification bell opens dropdown with titles and redirects on item click', async () => {
+  const [dashboard, client, css] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/dashboard.css'),
+  ]);
+  assert.match(dashboard, /sbx-notif-menu[\s\S]*data-notifications[\s\S]*data-notif-list/);
+  assert.match(client, /function renderNotificationsMenu\(\)[\s\S]*data-notif-go[\s\S]*location\.hash=target/);
+  assert.match(css, /\.sbx-notif-pop[\s\S]*\.sbx-notif-item/);
+});
