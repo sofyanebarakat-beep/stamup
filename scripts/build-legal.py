@@ -300,7 +300,7 @@ def not_found():
 <p class="sbb-dek">L’adresse a peut-être changé ou contient une faute de frappe. <span lang="en">This page could not be found.</span></p>
 <div class="sbb-notfound__actions"><a class="sbb-btn sbb-btn--yellow" href="/">Retour à l’accueil</a><a class="sbb-btn sbb-btn--light" href="/en/digital-loyalty-card/" lang="en">English home page</a></div>
 <ul class="sbb-notfound__links">
-<li><a href="/tarifs/"><b>Tarifs</b><span>Gratuit et sans engagement</span></a></li>
+<li><a href="/tarifs/"><b>Tarifs</b><span>Stamp gratuit, Bloom et Grow</span></a></li>
 <li><a href="/blog/"><b>Blog</b><span>Conseils pour fidéliser vos clients</span></a></li>
 <li><a href="/aide/"><b>Centre d’aide</b><span>Guides pas à pas</span></a></li>
 <li><a href="/loyalty/?lang=fr&source=404#register"><b>Créer ma carte</b><span>Inscription gratuite en 2 minutes</span></a></li>

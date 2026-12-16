@@ -73,7 +73,7 @@
   </url>
   <url>
     <loc>https://stamup.app/confidentialite/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://stamup.app/confidentialite/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://stamup.app/en/privacy/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/confidentialite/"/>
@@ -87,7 +87,7 @@
   </url>
   <url>
     <loc>https://stamup.app/en/privacy/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://stamup.app/confidentialite/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://stamup.app/en/privacy/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/confidentialite/"/>
@@ -101,6 +101,7 @@
   </url>
   <url>
     <loc>https://stamup.app/conditions/</loc>
+    <lastmod>2026-12-15</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://stamup.app/conditions/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://stamup.app/terms/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/conditions/"/>

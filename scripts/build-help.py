@@ -59,7 +59,7 @@ CATEGORIES = [
 # Help center home: frequent questions (also the FAQPage schema).
 FAQ = [
     ("Stamup est-il vraiment gratuit ?",
-     "Oui. La carte de fidélité digitale, le QR code, les affiches et le tableau de bord sont gratuits, sans abonnement, sans engagement et sans carte bancaire."),
+     "Oui. Avec le pack Stamp, la carte de fidélité digitale, le QR code, les affiches et le tableau de bord sont gratuits, sans abonnement, sans engagement et sans carte bancaire. Les packs Bloom et Grow sont facultatifs et payants."),
     ("Mes clients doivent-ils télécharger une application ?",
      "Non. Ils scannent votre QR code avec l’appareil photo de leur téléphone, remplissent un court formulaire et leur carte s’ouvre dans le navigateur."),
     ("Puis-je changer la récompense après avoir imprimé mes affiches ?",

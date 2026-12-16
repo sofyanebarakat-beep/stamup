@@ -26,8 +26,8 @@ TERMS = {
 <p>In these terms, a <b>merchant</b> is a business that offers a Stamup card, and a <b>customer</b> is a person who holds one.</p>"""),
         ("service", "What Stamup provides", """<p>Merchants get a digital card with their branding, a QR code, posters to print and a dashboard to follow customers, visits and rewards. Customers scan the QR code and open their card in the browser, with no app to download.</p>
 <p>We set up and open each merchant’s access. We may decline a request, for example if the details are wrong or the activity is unlawful.</p>"""),
-        ("price", "Price", """<p>The free plan costs <b>€0</b>: no subscription, no commitment and no bank card. Merchants only pay for printing their own posters. The card is also free for customers.</p>
-<p>If we offer paid options one day, you will only be charged if you expressly choose them. The current offer is on the <a href="/en/digital-loyalty-card/pricing/">pricing page</a>.</p>"""),
+        ("price", "Price", """<p>The <b>Stamp</b> pack costs <b>€0</b>: no subscription, no commitment and no bank card. Merchants only pay for printing their own posters. The card is also free for customers.</p>
+<p>The <b>Bloom</b> pack costs <b>€29.99</b> and the <b>Grow</b> pack <b>€149.99</b>, per month and per business, excluding tax. They are optional: asking for one is free, and you are only charged after you have expressly agreed with us to start it. What each pack includes is on the <a href="/en/digital-loyalty-card/pricing/">pricing page</a>.</p>"""),
         ("merchant-account", "Merchant accounts", f"""<p>To open an account, you must be authorised to act for the business. You agree to:</p>
 <ul><li>give accurate details and keep them up to date;</li><li>keep your password and sign-in links private;</li><li>tell us quickly at {MAIL} if you think someone else is using your account.</li></ul>
 <p>You are responsible for what is done from your account, including by your staff.</p>"""),
@@ -70,8 +70,8 @@ TERMS_FR = {
 <p>Dans ces conditions, un <b>commerçant</b> est un commerce qui propose une carte Stamup, et un <b>client</b> est une personne qui en possède une.</p>"""),
         ("service", "Ce que Stamup propose", """<p>Les commerçants disposent d’une carte digitale à leurs couleurs, d’un QR code, d’affiches à imprimer et d’un tableau de bord pour suivre les clients, les visites et les récompenses. Les clients scannent le QR code et ouvrent leur carte dans le navigateur, sans application à télécharger.</p>
 <p>Nous préparons et ouvrons l’accès de chaque commerçant. Nous pouvons refuser une demande, par exemple si les informations sont fausses ou si l’activité est illégale.</p>"""),
-        ("prix", "Prix", """<p>L’offre gratuite coûte <b>0 €</b> : sans abonnement, sans engagement et sans carte bancaire. Les commerçants paient seulement l’impression de leurs affiches. La carte est aussi gratuite pour les clients.</p>
-<p>Si nous proposons un jour des options payantes, vous ne paierez que si vous les choisissez expressément. L’offre actuelle figure sur la <a href="/tarifs/">page des tarifs</a>.</p>"""),
+        ("prix", "Prix", """<p>Le pack <b>Stamp</b> coûte <b>0 €</b> : sans abonnement, sans engagement et sans carte bancaire. Les commerçants paient seulement l’impression de leurs affiches. La carte est aussi gratuite pour les clients.</p>
+<p>Le pack <b>Bloom</b> coûte <b>29,99 €</b> et le pack <b>Grow</b> <b>149,99 €</b>, par mois et par commerce, hors taxes. Ils sont facultatifs : la demande est gratuite, et vous ne payez qu’après avoir expressément accepté avec nous de le démarrer. Le contenu de chaque pack figure sur la <a href="/tarifs/">page des tarifs</a>.</p>"""),
         ("compte", "Compte commerçant", f"""<p>Pour ouvrir un compte, vous devez être autorisé à agir pour le commerce. Vous vous engagez à :</p>
 <ul><li>donner des informations exactes et les tenir à jour ;</li><li>garder secrets votre mot de passe et vos liens de connexion ;</li><li>nous prévenir rapidement à {MAIL} si vous pensez qu’une autre personne utilise votre compte.</li></ul>
 <p>Vous êtes responsable de ce qui est fait depuis votre compte, y compris par votre équipe.</p>"""),

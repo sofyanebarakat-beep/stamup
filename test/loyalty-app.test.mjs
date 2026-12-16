@@ -264,3 +264,37 @@ test('Magic Avis: review page on the card, e-mail only with an unticked optional
   assert.match(card, /<input type="checkbox" name="mails">/); assert.match(card, /p_email_marketing:f\.elements\.mails\.checked/); assert.match(card, /public_loyalty_review_opened/);
   assert.match(stop, /method:'POST'/); assert.match(fr, /une seule demande d’avis Google/); assert.match(en, /single request for a Google review/);
 });
+
+test('packs: same three packs and prices in the dashboard and on every public page, no price in the mobile app', async () => {
+  const load = async (native) => {
+    const window = native ? { Capacitor: { isNativePlatform: () => true } } : {};
+    new Function('window', 'document', await file('loyalty/assets/packs.js'))(window, {});
+    return window.StamupPacks;
+  };
+  const packs = await load(false);
+  assert.deepEqual(packs.LIST.map((p) => [p.id, p.price]), [['stamp', 0], ['bloom', 29.99], ['grow', 149.99]]);
+  // Same lists as admin_set_client_pack() in the SbMarketing repo.
+  const bloom = ['analytics', 'google_reviews', 'support_chat', 'team'];
+  assert.deepEqual([...packs.get('bloom').features].sort(), bloom);
+  assert.deepEqual([...packs.get('grow').features].sort(), [...bloom, 'ads', 'content_calendar', 'seo_geo', 'social_media'].sort());
+
+  for (const path of ['index.html', 'tarifs/index.html', 'conditions/index.html', 'terms/index.html', 'en/digital-loyalty-card/index.html', 'en/digital-loyalty-card/pricing/index.html',
+    'es/tarjeta-fidelizacion-digital/index.html', 'it/carta-fedelta-digitale/index.html', 'de/digitale-kundenkarte/index.html']) {
+    const html = await file(path);
+    for (const name of ['Stamp', 'Bloom', 'Grow']) assert.ok(html.includes(name), `${path}: ${name}`);
+    assert.match(html, /\b149[.,]99/, path);
+    assert.match(html, /\b29[.,]99/, path);
+  }
+
+  const render = (api) => {
+    const box = { innerHTML: '', querySelectorAll: () => [] };
+    api.render({ box, state: { features: { pack: 'bloom' }, creditRequests: [] }, esc: String, head: () => '', icon: () => '' });
+    return box.innerHTML;
+  };
+  assert.match(render(packs), /149,99/);
+  assert.doesNotMatch(render(await load(true)), /€/);
+  const dashboard = await file('loyalty/dashboard/index.html');
+  assert.match(dashboard, /assets\/packs\.js/);
+  assert.match(dashboard, /href="#pack"/);
+  assert.match(await file('loyalty/admin/index.html'), /assets\/packs\.js/);
+});

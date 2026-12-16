@@ -359,3 +359,13 @@ a.cr-task-file:hover{background:#F2EFE6}
 .magic-funnel{display:grid;gap:12px;margin:0 0 12px;padding:0;list-style:none}.magic-funnel li{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 56px;align-items:center;gap:12px;font-size:13px;font-weight:600}.magic-funnel small{display:block;color:var(--text-2);font-size:12px;font-weight:400}.magic-funnel i,.magic-bar{height:10px;border-radius:5px;background:var(--hover);overflow:hidden}.magic-funnel i b,.magic-bar b{display:block;height:100%;border-radius:5px;background:var(--brand)}.magic-funnel strong{font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
 .magic-goal-figure{margin:0 0 8px;color:var(--text-2)}.magic-goal-figure strong{color:var(--text);font-size:28px}.magic-goal .magic-bar{margin:0 0 12px}.google-rule-form input[type=number]{width:120px;min-height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-weight:400}
 @media(max-width:900px){.magic-results,.magic-charts{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.magic-steps{grid-template-columns:minmax(0,1fr)}.magic-funnel li{grid-template-columns:minmax(0,1fr) 48px}.magic-funnel i{grid-column:1/-1;grid-row:2}}
+
+/* Mon pack */
+.pack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.pack-grid.is-single{grid-template-columns:minmax(0,420px)}
+.pack-card{display:flex;flex-direction:column;margin:0;padding:20px}.pack-card.is-current{border-color:#D9B43A;box-shadow:0 0 0 1px #D9B43A}
+.pack-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.pack-top h2{margin:0;font-size:20px;line-height:26px}
+.pack-text{min-height:40px;margin:6px 0 0;color:var(--text-2);font-size:13px;line-height:20px}.pack-price{margin:14px 0 0;color:var(--text-2);font-size:13px}.pack-price strong{color:var(--text);font-size:28px;line-height:34px}
+.pack-items{display:grid;gap:9px;margin:18px 0 20px;padding:16px 0 0;border-top:1px solid var(--border);list-style:none;font-size:13px;line-height:18px}.pack-items li{display:flex;gap:8px}.pack-items .i{flex:none;width:16px;height:16px;margin-top:1px;color:var(--success)}
+.pack-card button{width:100%;min-height:38px;margin-top:auto}.pack-note{margin:14px 0 0;color:var(--text-2);font-size:13px}
+[data-client-pack]{min-height:32px;padding:0 8px;border:1px solid var(--border-strong,#d5d7de);border-radius:8px;background:#fff;font:inherit;font-size:13px}
+@media(max-width:1020px){.pack-grid{grid-template-columns:1fr}.pack-text{min-height:0}}

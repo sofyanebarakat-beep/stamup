@@ -171,3 +171,6 @@ html[lang^="en"] #main-wrapper .section.a2a-section{background-image:url(../imag
 .lc-pricing__list li{position:relative;margin:0;padding:0 0 0 1.75rem;line-height:1.45;color:#2a2a2a}
 .lc-pricing__list li::before{content:"✓";position:absolute;left:0;top:0;display:grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;background:#fdb827;color:#070707;font-size:.75rem;font-weight:700}
 @media (max-width:767px){.lc-pricing{grid-template-columns:1fr;padding:1.5rem}.lc-pricing__list{grid-template-columns:1fr}}
+
+.lc-packs{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:1.25rem}.lc-packs a{display:grid;align-content:start;gap:.35rem;line-height:1.45;padding:1.5rem;border:1px solid #d9d9d4;border-radius:1.25rem;background:#fff;color:#2a2a2a;text-decoration:none}.lc-packs a:hover{border-color:#070707}.lc-packs b{color:#070707;font-size:1.25rem}.lc-packs__price{color:#070707;font-weight:600}
+@media (max-width:767px){.lc-packs{grid-template-columns:1fr}}
