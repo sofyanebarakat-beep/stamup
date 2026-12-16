@@ -494,3 +494,22 @@ test('Kit Marketing: keeps #qr route, two areas (printable free & physical paid)
   assert.ok(cmykColorspaces.includes('CutContour'), 'round stickers emit CutContour separation');
   assert.equal(blobs.length, 2);
 });
+
+test('Push notifications (#push) are hidden on the free Stamp pack and kept for Bloom and Grow', async () => {
+  const [dashboard, client, packs, frPricing, enPricing] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/packs.js'),
+    file('tarifs/index.html'),
+    file('en/digital-loyalty-card/pricing/index.html'),
+  ]);
+  assert.match(dashboard, /href="#push"\s+data-route="push"\s+hidden/);
+  assert.match(dashboard, /<a href="#push" hidden>/);
+  assert.match(client, /function isFreePlan\(\)\{return window\.StamupPacks\.get\(state\.features&&state\.features\.pack\)\.id==='stamp'\}/);
+  assert.match(client, /if\(routeName==='push'\)return state\.features\.loyalty!==false&&!isFreePlan\(\)/);
+  assert.match(client, /\[data-quick-panel\] a\[href="#push"\]/);
+  assert.match(client, /canPush=featureEnabled\('push'\)/);
+  assert.match(packs, /bloom[\s\S]*Notifications push/);
+  assert.match(frPricing, /Notifications push \(campagnes &amp; relance automatique\)/);
+  assert.match(enPricing, /Push notifications \(campaigns &amp; auto win-back\)/);
+});
