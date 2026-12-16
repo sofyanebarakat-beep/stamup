@@ -310,12 +310,13 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
   }
   const [frPricing, enPricing] = await Promise.all([file('tarifs/index.html'), file('en/digital-loyalty-card/pricing/index.html')]);
-  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone']) {
+  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(frPricing.includes(token), `tarifs/index.html missing: ${token}`);
   }
-  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts']) {
+  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
+  assert.ok(!enPricing.includes('</tr></tr>'), 'pricing/index.html should not contain duplicate </tr>');
 
   const render = (api, state = { features: { pack: 'bloom' }, creditRequests: [] }) => {
     const box = { innerHTML: '', querySelectorAll: () => [] };
