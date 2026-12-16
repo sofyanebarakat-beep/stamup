@@ -969,3 +969,51 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .feature-activation .lp-message{min-height:20px;margin-top:10px}
 @media(max-width:900px){.feature-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.feature-discovery-grid{grid-template-columns:1fr}.feature-discovery-card{min-height:150px}.feature-activation{flex-direction:column;padding:20px}}
+
+/* Kit Marketing (#qr): Area 1 Printable (Free) & Area 2 Physical (Paid) */
+.km-section{margin-top:var(--s4);padding:var(--s5)}
+.km-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4);margin-bottom:var(--s4)}
+.km-section-head h2{margin:6px 0 4px;font-size:20px;line-height:26px;font-weight:700;color:var(--text)}
+.km-section-head p{color:var(--text-2);font-size:13px;line-height:1.5;max-width:720px}
+.km-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.km-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.km-badge.is-gold{background:var(--brand);color:var(--text)}
+.km-badge.is-free{background:#EAF7EF;color:#15803D;border:1px solid #BBF7D0}
+.km-badge.is-dark{background:var(--text);color:#FFFFFF}
+.km-print-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+.km-print-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
+.km-print-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.km-print-head strong{font-size:14px;line-height:1.3;color:var(--text)}
+.km-dim-pill{flex:none;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text-2);font-size:11px;font-weight:600;white-space:nowrap}
+.km-print-card p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.45}
+.km-print-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.km-print-actions .small-btn{min-height:30px;padding:0 10px;font-size:12px}
+.km-kit-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s4);padding:14px 16px}
+.km-kit-bar>div:first-child{flex:1;min-width:240px}
+.km-kit-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.km-editor-head{margin:var(--s6) 0 var(--s3);padding-top:var(--s4);border-top:1px solid var(--border)}
+.km-editor-head h3{font-size:16px;font-weight:700;color:var(--text)}
+.km-editor-head p{margin-top:2px;color:var(--text-2);font-size:13px}
+.km-physical{border:1px solid var(--text);background:linear-gradient(180deg,#FFFFFF 0%,#FAF9F4 100%)}
+.km-physical-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+.km-product-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface)}
+.km-product-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.km-product-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--text);color:var(--brand)}
+.km-qty-pill{padding:3px 9px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand);color:var(--text);font-size:11px;font-weight:700;white-space:nowrap}
+.km-product-card h3{font-size:14.5px;line-height:1.3;font-weight:700;color:var(--text)}
+.km-product-card p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.45}
+.km-order-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s4);padding:16px 18px;border-radius:var(--r-card);background:var(--text);color:#FFFFFF}
+.km-order-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);flex:1;min-width:240px}
+.km-order-pricing{display:grid;gap:3px;min-width:220px;flex:1}
+.km-order-pricing small{color:var(--brand);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.km-order-pricing strong{font:700 18px/1.3 "Plus Jakarta Sans",Inter,sans-serif;color:#FFFFFF}
+.km-order-pricing span{color:#D1D5DB;font-size:12px;line-height:1.4}
+.km-qty-field{min-width:160px;margin:0}
+.km-qty-field>span{color:#E5E7EB;font-size:12px}
+.km-qty-field select{min-height:38px;border-color:#374151;background:#FFFFFF;color:var(--text)}
+.km-order-cta{display:grid;justify-items:end;gap:6px}
+.km-order-btn{background:var(--brand);color:var(--text);border:0;font-weight:700}
+.km-order-btn:disabled{opacity:.58;cursor:not-allowed}
+.km-order-status{color:#FDE68A;font-size:12px;text-align:right;max-width:290px}
+@media(max-width:1100px){.km-print-grid,.km-physical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.km-section{padding:var(--s4)}.km-print-grid,.km-physical-grid{grid-template-columns:1fr}.km-order-cta{width:100%;justify-items:stretch}.km-order-btn{width:100%}.km-order-status{text-align:left;max-width:none}.km-kit-actions>*{flex:1;justify-content:center;text-align:center}}

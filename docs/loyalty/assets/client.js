@@ -24,7 +24,7 @@
     await load();
     if(state.session)window.LoyaltyLive.watch(db,function(){return load(true)});
   }
-  var labels={overview:'Vue d’ensemble',card:'Carte de fidélité',customers:'Clients',visits:'Visites',rewards:'Récompenses',qr:'QR code & affiches',reviews:'Avis Google',magic:'Magic Avis',protection:'Protection anti-fraude',settings:'Paramètres',push:'Notifications push',analytics:'Analytics','seo-geo':'SEO / GEO','social-media':'Social Media','content-calendar':'Content Calendar',credits:'Crédits',ads:'Publicité (Ads)',team:'Équipe',chat:'Messagerie',pack:'Mon pack'};
+  var labels={overview:'Vue d’ensemble',card:'Carte de fidélité',customers:'Clients',visits:'Visites',rewards:'Récompenses',qr:'Kit Marketing',reviews:'Avis Google',magic:'Magic Avis',protection:'Protection anti-fraude',settings:'Paramètres',push:'Notifications push',analytics:'Analytics','seo-geo':'SEO / GEO','social-media':'Social Media','content-calendar':'Content Calendar',credits:'Crédits',ads:'Publicité (Ads)',team:'Équipe',chat:'Messagerie',pack:'Mon pack'};
   // Lucide icons used inside the pages.
   var ICONS={palette:'<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.4 3.4c.8.9.2 2.6-1.6 2.6z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15 7.5h.01"/>',tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2c0 .5.2 1 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',clip:'<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 0 1 5.6 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',pencil:'<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8z"/><path d="m15 5 4 4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',check:'<path d="M20 6 9 17l-5-5"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M16 12h1M12 21v-1"/>',calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',star:'<path d="M11.5 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.16z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'};
   function icon(name){return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>'}
@@ -138,6 +138,7 @@
     });
     document.querySelectorAll('[data-pack-name]').forEach(function(x){x.textContent=window.StamupPacks.get(state.features.pack).name});
     var reviewLock=document.querySelector('[data-reviews-lock]');if(reviewLock)reviewLock.toggleAttribute('hidden',manualClient()||state.features.google_reviews===true);
+    var revGroup=document.querySelector('[data-reviews-group]');if(revGroup){var rv=revGroup.querySelector('[data-route="reviews"]');revGroup.hidden=!rv||rv.hidden}
     var revSub=document.querySelector('[data-reviews-sub]');if(revSub){var m=revSub.querySelector('[data-route="magic"]');revSub.hidden=!m||m.hidden}
     var serviceNav=document.querySelector('[data-client-services]');if(serviceNav)serviceNav.hidden=!anyFeature;
   }
@@ -153,7 +154,7 @@
   var ASK_HELP={
     logo:{title:'Pas de logo ou besoin d’aide ?',desc:'L’équipe Stamup peut créer, nettoyer ou ajouter votre logo sur la carte pour vous.',reqTitle:'Logo du commerce · Création / ajout sur la carte',category:'content_change',reqDesc:'Demande envoyée depuis Logo du commerce : merci de créer, nettoyer ou intégrer notre logo sur la carte de fidélité.'},
     card_offer:{title:'Besoin d’aide pour choisir votre offre ?',desc:'L’équipe Stamup peut configurer les tampons et la récompense idéale pour votre commerce.',reqTitle:'Carte fidélité · Aide sur l’offre et les textes',category:'content_change',reqDesc:'Demande envoyée depuis Carte de fidélité : merci de nous aider à configurer l’offre, la récompense et les textes.'},
-    qr_poster:{title:'Besoin d’affiches ou de stickers sur mesure ?',desc:'Confiez la préparation de vos visuels QR code ou fichiers d’impression à l’équipe Stamup.',reqTitle:'QR code & affiches · Préparation sur mesure',category:'content_change',reqDesc:'Demande envoyée depuis QR code & affiches : merci de préparer nos affiches ou stickers QR code sur mesure.'},
+    qr_poster:{title:'Besoin d’affiches ou de stickers sur mesure ?',desc:'Confiez la préparation de vos visuels QR code ou fichiers d’impression à l’équipe Stamup.',reqTitle:'Kit Marketing · Préparation sur mesure',category:'content_change',reqDesc:'Demande envoyée depuis Kit Marketing : merci de préparer nos affiches ou stickers QR code sur mesure.'},
     push_campaign:{title:'Pas le temps de rédiger vos offres ?',desc:'L’équipe Stamup peut rédiger et préparer votre prochaine campagne de notification.',reqTitle:'Notifications push · Rédaction de campagne',category:'content_change',reqDesc:'Demande envoyée depuis Notifications push : merci de rédiger et préparer une notification pour nos clients.'},
     protection_setup:{title:'Besoin d’aide pour la sécurité ou la position ?',desc:'L’équipe Stamup peut vérifier vos réglages anti-fraude et la géolocalisation avec vous.',reqTitle:'Protection anti-fraude · Aide à la configuration',category:'other',reqDesc:'Demande envoyée depuis Protection anti-fraude : merci de nous aider à régler la sécurité et la position du commerce.'},
     settings_setup:{title:'Besoin d’aide pour votre fiche ou position ?',desc:'Demandez à l’équipe Stamup de compléter vos informations ou de vérifier votre position.',reqTitle:'Paramètres · Mise à jour fiche commerce',category:'other',reqDesc:'Demande envoyée depuis Paramètres : merci de nous aider à configurer les informations ou la position du commerce.'}
@@ -416,7 +417,7 @@
         '<label class="cx-switch"><input type="checkbox" name="referral_enabled"'+(p.referral_enabled===false?'':' checked')+'><span aria-hidden="true"></span><b>Activer le parrainage</b></label><p class="cx-sub">Chaque client reçoit un lien à partager. Quand un ami s’inscrit et fait sa <b>première vraie visite</b>, les deux gagnent 1 tampon.</p>'+paneFoot(4)+'</section>'+
       '<div class="cx-save'+(live?'':' is-final')+'" data-card-save'+(live||cardStep===STEPS.length-1?'':' hidden')+'><p>'+(live?icon('check')+'Les changements s’appliquent tout de suite chez vos clients.':'Dernière étape : vérifiez l’aperçu, puis enregistrez votre carte.')+'</p><button class="lp-primary green offer-submit" type="submit">'+action+'</button></div><p class="lp-message" role="alert" data-form-message></p></form>';
     content.innerHTML=head('','Carte de fidélité','Configurez votre carte étape par étape, simplement depuis votre téléphone.')+
-      (status?'<section class="panel card-request"><div><span class="badge '+status[0]+'">'+status[1]+'</span><h2>'+status[2]+'</h2><p>'+status[3]+'</p></div>'+(live?'<a class="lp-primary" href="#qr">Voir mon QR code</a>':'')+'</section>':'')+
+      (status?'<section class="panel card-request"><div><span class="badge '+status[0]+'">'+status[1]+'</span><h2>'+status[2]+'</h2><p>'+status[3]+'</p></div>'+(live?'<a class="lp-primary" href="#qr">Voir mon Kit Marketing</a>':'')+'</section>':'')+
       '<div class="offer-layout">'+form+'<aside class="phone-preview" aria-label="Aperçu de votre carte sur le téléphone d’un client"><div class="phone"><div class="phone-screen"><div class="phone-bar"><span>9:41</span><svg viewBox="0 0 26 13" aria-hidden="true"><rect x="1" y="1" width="21" height="11" rx="3"/><path d="M24.5 5v3"/><rect x="3.5" y="3.5" width="13" height="6" rx="1" fill="#fff" stroke="none"/></svg></div><div class="phone-url">stamup.app</div><div data-preview></div></div></div><p class="cx-preview-note">Aperçu en direct · '+(live?'vos clients verront ces changements dès l’enregistrement':'la carte de vos clients après sa mise en ligne')+'</p></aside></div>';
     var f=content.querySelector('[data-offer-form]'),preview=content.querySelector('[data-preview]'),msg=f.querySelector('[data-form-message]');
     f.dataset.logo=logo;
@@ -510,12 +511,52 @@
   function visitsTable(rows,link){return rows.length?'<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Date</th><th>Client</th><th>Validation</th><th>Statut</th><th><span class="sbx-sr">Actions</span></th></tr></thead><tbody>'+rows.map(function(x){var m=state.members.find(function(y){return y.id===x.membership_id})||{};return'<tr'+(link?' class="is-link" data-href="'+link+'" tabindex="0"':'')+'><td data-label="Date">'+date(x.requested_at)+'</td><td data-label="Client">'+person(m)+'</td><td data-label="Validation">'+esc(x.validation_method==='automatic'?'Automatique':'En caisse')+'</td><td data-label="Statut">'+badge(x.status)+'</td><td class="td-actions">'+(x.status==='pending'?'<div class="sbx-actions"><button class="small-btn" data-review="reject" data-id="'+esc(x.id)+'">Refuser</button><button class="small-btn" data-review="approve" data-id="'+esc(x.id)+'">Valider</button></div>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucune visite enregistrée.</div>'}
   function visits(){var pending=state.visits.filter(function(x){return x.status==='pending'}).length;content.innerHTML=head('','Visites',pending?fmt(pending)+' visite'+(pending>1?'s':'')+' en attente de validation':'Les passages de vos clients et leur validation.')+guideBox('Validez les passages en un geste','Quand un client scanne en caisse, touchez Valider pour créditer son tampon (ou Refuser en cas d’erreur).','<span class="cx-anim-pulse">'+icon('check')+'</span>',true)+'<section class="panel">'+visitsTable(state.visits)+'</section>'}
   function rewards(){content.innerHTML=head('','Récompenses','Les récompenses débloquées par vos clients. Marquez-les comme utilisées quand vous les remettez.')+guideBox('Remettez les cadeaux en caisse','Dès qu’un client montre sa récompense, touchez « Marquer comme utilisée » pour clôturer le bon.','<span class="cx-anim-pulse">'+icon('gift')+'</span>',true)+'<section class="panel">'+(state.rewards.length?'<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Date</th><th>Client</th><th>Récompense</th><th>Statut</th><th><span class="sbx-sr">Actions</span></th></tr></thead><tbody>'+state.rewards.map(function(x){var m=state.members.find(function(y){return y.id===x.membership_id})||{},snap=x.reward_snapshot||{};return'<tr><td data-label="Date">'+date(x.unlocked_at)+'</td><td data-label="Client">'+person(m)+'</td><td data-label="Récompense">'+esc(snap.description||snap.reward_description||'Récompense fidélité')+'</td><td data-label="Statut">'+badge(x.status)+'</td><td class="td-actions">'+(x.status==='available'?'<div class="sbx-actions"><button class="small-btn" data-redeem data-id="'+esc(x.id)+'">Marquer comme utilisée</button></div>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-state">Aucune récompense débloquée.</div>')+'</section>'}
-  // Posters with the QR code, available once Stamup has published the card.
+  // Marketing Kit (#qr): Area 1 = Free printable kit + 3-step editor; Area 2 = Paid physical kit (checkout gated until ready).
   var poster={model:'color',size:'a4',title:'Votre fidélité récompensée'},posterData='';
+  var PHYSICAL_KIT={
+    checkoutUrl:null, // Connect Stripe/checkout URL here when payment flow is ready.
+    priceLabel:'Tarif bientôt disponible',
+    items:[
+      {qty:'1 unité',name:'Tampon NFC Stamup',desc:'Boîtier noir & jaune avec puce sans contact NFC et QR code gravé, prêt pour le comptoir.',kind:'nfc'},
+      {qty:'1 unité · 105 × 148 mm',name:'Présentoir fidélité A6 imprimé',desc:'Affiche A6 imprimée haute qualité à vos couleurs sur support de comptoir rigide.',kind:'a6'},
+      {qty:'6 stickers inclus',name:'Stickers vitrine imprimés',desc:'2 stickers ronds Ø 60 mm + 4 stickers QR 50 × 50 mm en vinyle résistant pour vitrine et caisse.',kind:'sticker'},
+      {qty:'1 coffret complet',name:'Carte de bienvenue & emballage de marque',desc:'Carte de prise en main rapide et coffret officiel noir et or Stamup.',kind:'box'}
+    ]
+  };
+  function kitIcon(kind){
+    if(kind==='nfc')return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 0 5M12 7.5a7 7 0 0 1 0 9M15 5.5a10 10 0 0 1 0 13"/></svg>';
+    if(kind==='a6')return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>';
+    if(kind==='sticker')return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>';
+    return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>';
+  }
+  function physicalKitHtml(){
+    var ready=!!PHYSICAL_KIT.checkoutUrl;
+    return'<section class="panel km-section km-physical" data-kit-physical>'+
+      '<div class="km-section-head"><div><div class="km-badges"><span class="km-badge is-dark">2. Kit physique</span><span class="km-badge is-gold">Payant</span></div><h2>Kit physique — Payant</h2><p>Recevez vos supports imprimés et votre tampon NFC Stamup personnalisés aux couleurs de votre commerce, prêts à poser.</p></div></div>'+
+      '<div class="km-physical-grid">'+PHYSICAL_KIT.items.map(function(item){
+        return'<article class="km-product-card"><div class="km-product-top"><span class="km-product-icon" aria-hidden="true">'+kitIcon(item.kind)+'</span><span class="km-qty-pill">'+esc(item.qty)+'</span></div><h3>'+esc(item.name)+'</h3><p>'+esc(item.desc)+'</p></article>';
+      }).join('')+'</div>'+
+      '<div class="km-order-box"><div class="km-order-meta"><div class="km-order-pricing"><small>Tarif &amp; commande</small><strong>'+esc(PHYSICAL_KIT.priceLabel)+'</strong><span>Inclut : 1 tampon NFC, 1 présentoir A6 imprimé, stickers vitrine imprimés, carte de bienvenue et emballage de marque Stamup.</span></div>'+
+      '<label class="lp-field km-qty-field"><span>Quantité</span><select data-kit-qty aria-label="Quantité de kits physiques"><option value="1">1 kit complet</option><option value="2">2 kits complets</option><option value="3">3 kits complets</option></select></label></div>'+
+      '<div class="km-order-cta"><button type="button" class="lp-primary km-order-btn" data-order-kit'+(ready?'':' disabled aria-disabled="true"')+'>Commander le kit</button><span class="km-order-status" data-order-status>'+(ready?'Paiement sécurisé prêt.':'Commande pas encore disponible — le paiement en ligne sera activé prochainement.')+'</span></div></div></section>';
+  }
+  function bindPhysicalKit(){
+    var btn=content.querySelector('[data-order-kit]');if(!btn)return;
+    btn.onclick=function(){
+      if(!PHYSICAL_KIT.checkoutUrl)return;
+      var qtyEl=content.querySelector('[data-kit-qty]'),qty=qtyEl?Number(qtyEl.value)||1:1;
+      var sep=PHYSICAL_KIT.checkoutUrl.indexOf('?')>=0?'&':'?';
+      location.href=PHYSICAL_KIT.checkoutUrl+sep+'qty='+qty;
+    };
+  }
   function posterKey(){return JSON.stringify([state.profile.business_name,state.profile.logo_url,state.program,state.version])}
   function lockedPosters(){
     var r=state.designRequest,sent=!!r&&r.status!=='ready',making=sent&&r.status==='in_progress',paused=(state.program||{}).status==='suspended';
-    content.innerHTML=head('','QR code & affiches','Vos affiches prêtes à imprimer, aux couleurs de votre commerce.')+'<section class="panel locked-page"><h2>'+(paused?'Votre carte est suspendue':'Disponible dès que votre carte est prête')+'</h2><p>'+(paused?'Vos affiches seront à nouveau disponibles quand la carte sera remise en ligne.':'Notre équipe termine d’abord votre carte. Vos affiches s’ouvrent ensuite ici automatiquement.')+'</p><ol><li class="'+(sent?'done':'')+'"><i>'+(sent?'✓':'1')+'</i>Vous envoyez votre offre</li><li><i>2</i>'+(making?'Notre équipe prépare votre carte en ce moment':'Notre équipe prépare votre carte')+'</li><li><i>3</i>Vous téléchargez vos affiches avec QR code</li></ol>'+(sent?'':'<a class="lp-primary" href="#card">Aller à ma carte</a>')+'</section>';
+    content.innerHTML=head('','Kit Marketing','Vos supports gratuits à imprimer et votre kit physique officiel, aux couleurs de votre commerce.')+
+      '<section class="panel km-section"><div class="km-section-head"><div><div class="km-badges"><span class="km-badge is-gold">1. Kit à imprimer</span><span class="km-badge is-free">Gratuit</span></div><h2>Kit à imprimer — Gratuit</h2><p>Gratuit pour tous les commerçants Stamup : affiches, stickers vitrine et chevalet générés avec votre QR code.</p></div></div>'+
+      '<div class="locked-page" style="max-width:none;padding-top:4px"><h3>'+(paused?'Votre carte est suspendue':'Disponible dès que votre carte est prête')+'</h3><p>'+(paused?'Vos supports à imprimer seront à nouveau disponibles quand la carte sera remise en ligne.':'Notre équipe termine d’abord votre carte. Vos supports PDF et QR codes s’ouvrent ensuite ici automatiquement.')+'</p><ol><li class="'+(sent?'done':'')+'"><i>'+(sent?'✓':'1')+'</i>Vous envoyez votre offre</li><li><i>2</i>'+(making?'Notre équipe prépare votre carte en ce moment':'Notre équipe prépare votre carte')+'</li><li><i>3</i>Vous téléchargez votre kit complet PDF</li></ol>'+(sent?'':'<a class="lp-primary" href="#card">Aller à ma carte</a>')+'</div></section>'+
+      physicalKitHtml();
+    bindPhysicalKit();
   }
   function qr(){
     posterData=posterKey();
@@ -523,28 +564,50 @@
     var P=window.LoyaltyPoster,v=state.version||{},url=state.program.link_slug?location.origin+'/carte/'+state.program.link_slug:location.origin+'/loyalty/card/?token='+encodeURIComponent(state.program.public_token),shortUrl=url.replace(/^https?:\/\/(www\.)?/,'');
     var QR_STEPS=['Modèle','Format','Titre & PDF'];
     if(qrStep<0||qrStep>=QR_STEPS.length)qrStep=0;
+    var QUICK_FORMATS=[
+      ['a6','Affiche fidélité A6','105 × 148 mm','Idéale pour le comptoir, la caisse ou les tables.'],
+      ['round60','Sticker vitrine rond','Ø 60 mm · CutContour','Autocollant pour vitrine et porte d’entrée.'],
+      ['sticker5','Petit sticker QR','50 × 50 mm','Parfait sur les sacs, boîtes, gobelets ou TPE.'],
+      ['tent','Chevalet de table','A6 plié en deux','Visible recto-verso sur les tables et le comptoir.']
+    ];
     function choice(name,o,extra){return'<label><input type="radio" name="'+name+'" value="'+o[0]+'"'+(poster[name]===o[0]?' checked':'')+'><span class="poster-option">'+(extra||'')+'<strong>'+o[1]+'</strong><small>'+o[2]+'</small></span></label>'}
     function qrFoot(idx){return'<div class="cx-board-foot">'+(idx>0?'<button type="button" class="small-btn" data-qr-go="'+(idx-1)+'">← Précédent</button>':'<span></span>')+'<span>Étape '+(idx+1)+' / '+QR_STEPS.length+'</span>'+(idx<QR_STEPS.length-1?'<button type="button" class="lp-secondary" data-qr-go="'+(idx+1)+'">Suivant →</button>':'<span></span>')+'</div>'}
     var gQr='<div class="cx-anim-qr"><div class="cx-anim-qr-box">'+icon('qr')+'</div><span><strong>Scan client instantané</strong>Votre affiche ouvre la carte sur le téléphone du client.</span></div>';
     var qrNav='<div class="cx-board-nav" role="tablist" aria-label="Étapes de l’affiche">'+QR_STEPS.map(function(label,idx){return'<button type="button" role="tab" aria-selected="'+(qrStep===idx)+'" class="cx-board-tab'+(qrStep===idx?' is-active':'')+'" data-qr-tab="'+idx+'"><i>'+(idx+1)+'</i><span>'+label+'</span></button>'}).join('')+'<button type="button" class="small-btn cx-board-preview-btn" data-qr-preview>Aperçu</button></div>';
-    content.innerHTML=head('','QR code & affiches','Créez votre affiche étape par étape, puis téléchargez le PDF prêt à imprimer.')+'<section class="panel qr-link"><span class="qr-link-icon">'+icon('qr')+'</span><div><small>Lien de votre carte</small><strong>'+esc(shortUrl)+'</strong><p>C’est l’adresse de votre QR code. Partagez-la aussi sur Instagram, WhatsApp ou votre site.</p></div><div class="qr-link-actions"><button class="small-btn" type="button" data-copy-top>Copier</button><a class="small-btn" href="'+esc(url)+'" target="_blank" rel="noopener">Ouvrir</a></div></section><div class="poster-layout"><form class="panel cx-board" data-poster style="padding:0">'+qrNav+
-      '<section class="cx-board-pane'+(qrStep===0?' is-active':'')+'" data-qr-pane="0"'+(qrStep===0?'':' hidden')+'>'+
-        guideBox('Choisissez le style de votre affiche','Couleur, sobre ou doré : l’affiche reprend automatiquement votre nom, votre logo et votre QR code.',gQr)+
-        '<fieldset style="margin:0"><legend>Modèle</legend><div class="poster-models">'+P.MODELS.map(function(m){return choice('model',m,'<canvas data-thumb="'+m[0]+'"></canvas>')}).join('')+'</div></fieldset>'+qrFoot(0)+'</section>'+
-      '<section class="cx-board-pane'+(qrStep===1?' is-active':'')+'" data-qr-pane="1"'+(qrStep===1?'':' hidden')+'>'+
-        guideBox('Où allez-vous placer le QR code ?','Choisissez le format adapté à votre vitrine, votre comptoir, vos tables ou votre porte d’entrée.',gQr)+
-        '<fieldset style="margin:0"><legend>Format</legend><div class="poster-sizes">'+P.SIZES.map(function(x){return choice('size',[x[0],x[1],x[2]+' · '+P.dims(x)])}).join('')+'</div><p class="poster-size-hint">Touchez un format pour voir sa taille exacte et un exemple d’utilisation.</p></fieldset>'+qrFoot(1)+'</section>'+
-      '<section class="cx-board-pane'+(qrStep===2?' is-active':'')+'" data-qr-pane="2"'+(qrStep===2?'':' hidden')+'>'+
-        guideBox('Personnalisez et téléchargez','Ajoutez un titre court qui donne envie de scanner, puis téléchargez votre PDF pour imprimer.',gQr)+
-        '<label class="lp-field"><span>Titre de l’affiche</span><input name="title" maxlength="60" value="'+esc(poster.title)+'"></label><div class="poster-titles" aria-label="Titres prêts à l’emploi">'+P.TITLES.map(function(x){return'<button type="button" class="push-idea" data-title-preset="'+esc(x[1])+'">'+esc(x[0])+'</button>'}).join('')+'</div><div class="poster-actions"><button class="lp-primary green" type="submit">Télécharger le PDF</button><button class="lp-secondary" type="button" data-print>PDF pour imprimeur (CMYK)</button><p class="poster-print-note">Pour une imprimerie ou des stickers : couleurs CMJN, 3 mm de fonds perdus, traits de coupe. Le rond 8 cm inclut la ligne de découpe « CutContour ».</p><button class="small-btn" type="button" data-all>Télécharger tous les formats (1 PDF)</button><div class="poster-kit"><strong>Kit de démarrage</strong><p>Tout pour lancer votre carte, en un PDF pour l’imprimeur : affiche A4 vitrine, A5 comptoir, chevalets de table, 2 ronds pour la porte, 100 cartes et 100 petits stickers pour les sacs.</p><button class="lp-secondary" type="button" data-kit>Télécharger le kit (CMYK)</button></div><button class="small-btn" type="button" data-copy>Copier le lien de la carte</button></div>'+askStamupBox('qr_poster')+'<p class="lp-message" role="alert" data-form-message></p>'+qrFoot(2)+'</section>'+
-      '</form><div class="poster-view"><canvas data-poster-view role="img" aria-label="Aperçu de l’affiche"></canvas></div></div>';
-    var f=content.querySelector('[data-poster]'),view=content.querySelector('[data-poster-view]'),message=f.querySelector('[data-form-message]'),ready=null;
+    var quickCards='<div class="km-print-grid">'+QUICK_FORMATS.map(function(q){
+      return'<article class="km-print-card"><div class="km-print-head"><strong>'+esc(q[1])+'</strong><span class="km-dim-pill">'+esc(q[2])+'</span></div><p>'+esc(q[3])+'</p><div class="km-print-actions"><button type="button" class="small-btn" data-quick-pdf="'+q[0]+'">PDF</button><button type="button" class="small-btn" data-quick-cmyk="'+q[0]+'">CMYK</button><button type="button" class="small-btn" data-quick-preview="'+q[0]+'">Aperçu</button></div></article>';
+    }).join('')+'</div>';
+    var printKitBar='<div class="poster-kit km-kit-bar"><div><strong>Kit complet prêt à imprimer (PDF)</strong><p>Téléchargez tous les essentiels en un seul document avec votre logo, vos couleurs, votre commerce et votre QR code : A6, rond Ø 60 mm, sticker 50 × 50 mm, chevalet de table, A4, A5, rond 8 cm et cartes à distribuer.</p></div><div class="km-kit-actions"><button class="lp-primary" type="button" data-kit-top>Télécharger le kit (CMYK · Imprimeur)</button><button class="lp-secondary" type="button" data-kit-pdf>Kit complet (PDF standard)</button><button class="small-btn" type="button" data-all-top>Tous les formats ('+P.SIZES.length+')</button></div></div>';
+    content.innerHTML=head('','Kit Marketing','Supports gratuits à imprimer avec votre QR code et kit physique officiel pour votre commerce.')+
+      '<section class="panel qr-link"><span class="qr-link-icon">'+icon('qr')+'</span><div><small>Lien de votre carte</small><strong>'+esc(shortUrl)+'</strong><p>C’est l’adresse de votre QR code. Partagez-la aussi sur Instagram, WhatsApp ou votre site.</p></div><div class="qr-link-actions"><button class="small-btn" type="button" data-copy-top>Copier</button><a class="small-btn" href="'+esc(url)+'" target="_blank" rel="noopener">Ouvrir</a></div></section>'+
+      '<section class="panel km-section" data-kit-print>'+
+        '<div class="km-section-head"><div><div class="km-badges"><span class="km-badge is-gold">1. Kit à imprimer</span><span class="km-badge is-free">Gratuit</span></div><h2>Kit à imprimer — Gratuit</h2><p>Gratuit pour tous les commerçants Stamup : inclut automatiquement votre logo, vos couleurs, le nom du commerce et votre QR code unique.</p></div></div>'+
+        quickCards+printKitBar+'<p class="lp-message" role="alert" data-kit-message></p>'+
+        '<div class="km-editor-head"><div><h3>Personnaliser mes supports</h3><p>Choisissez votre modèle, tous vos formats d’impression ou personnalisez votre titre avant de télécharger.</p></div></div>'+
+        '<div class="poster-layout"><form class="panel cx-board" data-poster style="padding:0">'+qrNav+
+          '<section class="cx-board-pane'+(qrStep===0?' is-active':'')+'" data-qr-pane="0"'+(qrStep===0?'':' hidden')+'>'+
+            guideBox('Choisissez le style de votre affiche','Couleur, sobre ou doré : l’affiche reprend automatiquement votre nom, votre logo et votre QR code.',gQr)+
+            '<fieldset style="margin:0"><legend>Modèle</legend><div class="poster-models">'+P.MODELS.map(function(m){return choice('model',m,'<canvas data-thumb="'+m[0]+'"></canvas>')}).join('')+'</div></fieldset>'+qrFoot(0)+'</section>'+
+          '<section class="cx-board-pane'+(qrStep===1?' is-active':'')+'" data-qr-pane="1"'+(qrStep===1?'':' hidden')+'>'+
+            guideBox('Où allez-vous placer le QR code ?','Choisissez le format adapté à votre vitrine, votre comptoir, vos tables ou votre porte d’entrée.',gQr)+
+            '<fieldset style="margin:0"><legend>Format</legend><div class="poster-sizes">'+P.SIZES.map(function(x){return choice('size',[x[0],x[1],x[2]+' · '+P.dims(x)])}).join('')+'</div><p class="poster-size-hint">Touchez un format pour voir sa taille exacte et un exemple d’utilisation.</p></fieldset>'+qrFoot(1)+'</section>'+
+          '<section class="cx-board-pane'+(qrStep===2?' is-active':'')+'" data-qr-pane="2"'+(qrStep===2?'':' hidden')+'>'+
+            guideBox('Personnalisez et téléchargez','Ajoutez un titre court qui donne envie de scanner, puis téléchargez votre PDF pour imprimer.',gQr)+
+            '<label class="lp-field"><span>Titre de l’affiche</span><input name="title" maxlength="60" value="'+esc(poster.title)+'"></label><div class="poster-titles" aria-label="Titres prêts à l’emploi">'+P.TITLES.map(function(x){return'<button type="button" class="push-idea" data-title-preset="'+esc(x[1])+'">'+esc(x[0])+'</button>'}).join('')+'</div><div class="poster-actions"><button class="lp-primary green" type="submit">Télécharger le PDF</button><button class="lp-secondary" type="button" data-print>PDF pour imprimeur (CMYK)</button><p class="poster-print-note">Pour une imprimerie ou des stickers : couleurs CMJN, 3 mm de fonds perdus, traits de coupe. Les stickers ronds incluent la ligne de découpe « CutContour ».</p><button class="small-btn" type="button" data-all>Télécharger tous les formats (1 PDF)</button><div class="poster-kit"><strong>Kit complet prêt à imprimer</strong><p>Inclut affiche A6, rond Ø 60 mm, petit sticker 50 × 50 mm, chevalet de table, A4, A5, rond 8 cm et cartes à distribuer (CMYK avec quantités).</p><button class="lp-secondary" type="button" data-kit>Télécharger le kit (CMYK)</button></div><button class="small-btn" type="button" data-copy>Copier le lien de la carte</button></div>'+askStamupBox('qr_poster')+'<p class="lp-message" role="alert" data-form-message></p>'+qrFoot(2)+'</section>'+
+        '</form><div class="poster-view"><canvas data-poster-view role="img" aria-label="Aperçu de l’affiche"></canvas></div></div>'+
+      '</section>'+
+      physicalKitHtml();
+    var f=content.querySelector('[data-poster]'),view=content.querySelector('[data-poster-view]'),message=f.querySelector('[data-form-message]'),kitMessage=content.querySelector('[data-kit-message]'),ready=null;
     bindAskStamup(f);
-    f.querySelectorAll('[data-qr-tab],[data-qr-go]').forEach(function(b){b.onclick=function(){
-      qrStep=Math.max(0,Math.min(QR_STEPS.length-1,Number(b.dataset.qrTab!=null?b.dataset.qrTab:b.dataset.qrGo)));
+    bindPhysicalKit();
+    function reportErr(text){if(message)message.textContent=text;if(kitMessage)kitMessage.textContent=text}
+    function clearErr(){if(message)message.textContent='';if(kitMessage)kitMessage.textContent=''}
+    function setQrStep(idx){
+      qrStep=Math.max(0,Math.min(QR_STEPS.length-1,idx));
       f.querySelectorAll('[data-qr-tab]').forEach(function(x){var on=Number(x.dataset.qrTab)===qrStep;x.classList.toggle('is-active',on);x.setAttribute('aria-selected',String(on))});
       f.querySelectorAll('[data-qr-pane]').forEach(function(pane){var on=Number(pane.dataset.qrPane)===qrStep;pane.hidden=!on;pane.classList.toggle('is-active',on)});
-    }});
+    }
+    f.querySelectorAll('[data-qr-tab],[data-qr-go]').forEach(function(b){b.onclick=function(){setQrStep(Number(b.dataset.qrTab!=null?b.dataset.qrTab:b.dataset.qrGo))}});
     var qrPrevBtn=f.querySelector('[data-qr-preview]');
     if(qrPrevBtn)qrPrevBtn.onclick=function(){var pv=content.querySelector('.poster-view');if(pv)pv.scrollIntoView({behavior:'smooth',block:'start'})};
     function draw(thumbs){
@@ -552,29 +615,38 @@
       var s=P.SIZES.find(function(x){return x[0]===poster.size});P.draw(view,ready,poster.model,poster.size,1100/Math.max(s[3],s[4]));
       if(thumbs)f.querySelectorAll('[data-thumb]').forEach(function(c){P.draw(c,ready,c.dataset.thumb,'a4',1.6)});
     }
-    P.prepare({business:state.profile.business_name,name:state.program.name,reward:v.reward_description,required:v.points_required,color:state.program.primary_color,accent:(window.LoyaltyCard.clean(state.program.card_design)||{}).accent_color,logo:state.profile.logo_url,url:url}).then(function(d){ready=d;draw(true)}).catch(function(x){message.textContent='L’aperçu n’a pas pu être créé. Rechargez la page. ('+x.message+')'});
+    P.prepare({business:state.profile.business_name,name:state.program.name,reward:v.reward_description,required:v.points_required,color:state.program.primary_color,accent:(window.LoyaltyCard.clean(state.program.card_design)||{}).accent_color,logo:state.profile.logo_url,url:url}).then(function(d){ready=d;draw(true)}).catch(function(x){reportErr('L’aperçu n’a pas pu être créé. Rechargez la page. ('+x.message+')')});
     f.oninput=function(ev){poster[ev.target.name]=ev.target.value;draw(ev.target.name==='title')};
     f.addEventListener('click',function(ev){if(ev.target.name==='size'&&ev.target.type==='radio'&&ready)P.explain(ev.target.value,Object.assign({},ready,{title:poster.title.trim()}),poster.model)});
     f.querySelectorAll('[data-title-preset]').forEach(function(b){b.onclick=function(){f.elements.title.value=poster.title=b.dataset.titlePreset;draw(true)}});
-    f.querySelector('[data-kit]').onclick=async function(){
-      if(!ready)return;var b=this,label=b.textContent;b.disabled=true;b.textContent='Préparation du kit…';message.textContent='';await new Promise(function(ok){setTimeout(ok,50)});
-      try{await P.printPdf(ready,poster.model,P.KIT.ids,'kit-fidelite-'+(state.program.link_slug||'carte')+'-cmyk.pdf',P.KIT.qty);toast('Kit téléchargé')}catch(x){message.textContent='Le kit n’a pas pu être créé. Réessayez. ('+x.message+')'}
-      b.disabled=false;b.textContent=label;
-    };
-    async function download(b,ids,name){
-      if(!ready)return;var label=b.textContent;b.disabled=true;b.textContent='Création du PDF…';message.textContent='';await new Promise(function(ok){setTimeout(ok,50)});
-      try{await P.pdf(ready,poster.model,ids,name+'.pdf');toast('PDF téléchargé')}catch(x){message.textContent='Le PDF n’a pas pu être créé. Réessayez. ('+x.message+')'}
+    async function downloadCmyk(b,ids,name,qty){
+      if(!ready)return;var label=b.textContent;b.disabled=true;b.textContent='Préparation (CMYK)…';clearErr();await new Promise(function(ok){setTimeout(ok,50)});
+      try{await P.printPdf(ready,poster.model,ids,name+'.pdf',qty);toast('PDF imprimeur téléchargé')}catch(x){reportErr('Le PDF imprimeur n’a pas pu être créé. Réessayez. ('+x.message+')')}
       b.disabled=false;b.textContent=label;
     }
+    async function download(b,ids,name){
+      if(!ready)return;var label=b.textContent;b.disabled=true;b.textContent='Création du PDF…';clearErr();await new Promise(function(ok){setTimeout(ok,50)});
+      try{await P.pdf(ready,poster.model,ids,name+'.pdf');toast('PDF téléchargé')}catch(x){reportErr('Le PDF n’a pas pu être créé. Réessayez. ('+x.message+')')}
+      b.disabled=false;b.textContent=label;
+    }
+    content.querySelectorAll('[data-quick-preview]').forEach(function(b){b.onclick=function(){
+      var id=b.dataset.quickPreview;poster.size=id;
+      var radio=f.querySelector('input[name="size"][value="'+id+'"]');if(radio)radio.checked=true;
+      draw(false);
+      var pv=content.querySelector('.poster-view');if(pv)pv.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }});
+    content.querySelectorAll('[data-quick-pdf]').forEach(function(b){b.onclick=function(){var id=b.dataset.quickPdf;download(b,[id],'affiche-fidelite-'+poster.model+'-'+id)}});
+    content.querySelectorAll('[data-quick-cmyk]').forEach(function(b){b.onclick=function(){var id=b.dataset.quickCmyk;downloadCmyk(b,[id],'imprimeur-fidelite-'+poster.model+'-'+id+'-cmyk')}});
+    var slugName=state.program.link_slug||'carte';
+    content.querySelector('[data-kit-top]').onclick=function(){downloadCmyk(this,P.KIT.ids,'kit-fidelite-'+slugName+'-cmyk',P.KIT.qty)};
+    content.querySelector('[data-kit-pdf]').onclick=function(){download(this,P.KIT.ids,'kit-fidelite-'+slugName)};
+    content.querySelector('[data-all-top]').onclick=function(){download(this,P.SIZES.map(function(x){return x[0]}),'affiches-fidelite-'+poster.model)};
+    f.querySelector('[data-kit]').onclick=function(){downloadCmyk(this,P.KIT.ids,'kit-fidelite-'+slugName+'-cmyk',P.KIT.qty)};
     f.onsubmit=function(ev){ev.preventDefault();download(f.querySelector('[type=submit]'),[poster.size],'affiche-fidelite-'+poster.model+'-'+poster.size)};
     f.querySelector('[data-all]').onclick=function(){download(this,P.SIZES.map(function(x){return x[0]}),'affiches-fidelite-'+poster.model)};
-    f.querySelector('[data-copy]').onclick=function(){var b=this;navigator.clipboard.writeText(url).then(function(){b.textContent='Lien copié ✓'},function(){message.textContent='Copie impossible. Lien : '+url})};
+    f.querySelector('[data-copy]').onclick=function(){var b=this;navigator.clipboard.writeText(url).then(function(){b.textContent='Lien copié ✓'},function(){reportErr('Copie impossible. Lien : '+url)})};
     content.querySelector('[data-copy-top]').onclick=function(){var b=this;navigator.clipboard.writeText(url).then(function(){b.textContent='Copié ✓';toast('Lien copié')},function(){toast('Lien : '+url)})};
-    f.querySelector('[data-print]').onclick=async function(){
-      if(!ready)return;var b=this,label=b.textContent;b.disabled=true;b.textContent='Préparation (CMYK)…';message.textContent='';await new Promise(function(ok){setTimeout(ok,50)});
-      try{await P.printPdf(ready,poster.model,[poster.size],'imprimeur-fidelite-'+poster.model+'-'+poster.size+'-cmyk.pdf');toast('PDF imprimeur téléchargé')}catch(x){message.textContent='Le PDF imprimeur n’a pas pu être créé. Réessayez. ('+x.message+')'}
-      b.disabled=false;b.textContent=label;
-    };
+    f.querySelector('[data-print]').onclick=function(){downloadCmyk(this,[poster.size],'imprimeur-fidelite-'+poster.model+'-'+poster.size+'-cmyk')};
   }
   function featurePayload(extra){
     var p=state.program||{},a=state.automation||{},base={p_max_scans_per_day:Number(p.max_scans_per_day||3),p_rapid_scan_window_seconds:Number(p.rapid_scan_window_seconds||90),p_location_required:!!p.location_required,p_geofence_radius:Number(p.geofence_radius||100),p_google_review_enabled:!!a.google_review_enabled,p_google_review_url:state.profile.google_review_url||'',p_review_after_visits:Number(a.review_after_visits||3)};
@@ -697,11 +769,13 @@
       var staffAllowed=state.staffMembership.role==='manager'?['overview','customers','visits','rewards','qr','push']:['visits','rewards'];
       return staffAllowed.indexOf(routeName)>=0;
     }
-    var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push','magic'];
+    if(routeName==='magic')return state.features.loyalty!==false&&state.features.google_reviews===true&&(!manualClient()||featureActive('reviews'));
+    if(routeName==='reviews')return state.features.google_reviews===true;
+    var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','protection','push'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
     var key=featureKey(routeName);
     if(manualClient()&&key)return true;
-    if(routeName==='credits'||routeName==='reviews')return true; // without the module, Avis Google offers to ask for it
+    if(routeName==='credits')return true;
     return !key||state.features[key]===true;
   }
   function featureKey(routeName){return{analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
@@ -1988,7 +2062,7 @@
     content.querySelectorAll('.empty-state').forEach(function(empty){if(empty.querySelector('.empty-icon'))return;var art=document.createElement('span');art.className='empty-icon';art.innerHTML=icon('inbox');empty.prepend(art)});
     if(routeName!=='overview')return;
     if(manualClient()){
-      var modules=Object.keys(featureCopy).map(function(routeName){var copy=featureCopy[routeName],active=featureActive(routeName),included=featureIncluded(routeName),tag=active?'ACTIF':included?'INCLUS · À ACTIVER':'À ACTIVER',cta=active?'Ouvrir':included?'Activer':packOf(routeName)||'Demander l’activation';return'<a class="feature-discovery-card'+(active?' is-active':'')+'" href="#'+routeName+'"><span>'+icon(active?'check':'star')+'</span><div><small>'+tag+'</small><h3>'+esc(copy[0])+'</h3><p>'+esc(copy[1])+'</p><b>'+cta+' →</b></div></a>'}).join('');
+      var modules=Object.keys(featureCopy).filter(function(r){return r!=='reviews'||featureIncluded(r)}).map(function(routeName){var copy=featureCopy[routeName],active=featureActive(routeName),included=featureIncluded(routeName),tag=active?'ACTIF':included?'INCLUS · À ACTIVER':'À ACTIVER',cta=active?'Ouvrir':included?'Activer':packOf(routeName)||'Demander l’activation';return'<a class="feature-discovery-card'+(active?' is-active':'')+'" href="#'+routeName+'"><span>'+icon(active?'check':'star')+'</span><div><small>'+tag+'</small><h3>'+esc(copy[0])+'</h3><p>'+esc(copy[1])+'</p><b>'+cta+' →</b></div></a>'}).join('');
       content.insertAdjacentHTML('beforeend','<section class="feature-discovery"><div class="ov-section-title"><h2>Tous les services Stamup</h2><p>Découvrez chaque module et activez ceux de votre espace en un clic.</p></div><div class="feature-discovery-grid">'+modules+'</div></section>');
     }
     var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})

@@ -293,7 +293,7 @@ function buildEmailHtml(opts){
 function pushBroadcasts(){
   var activeShops={};state.devices.forEach(function(x){activeShops[x.establishment_id]=true});
   var audienceLabels={all:'Tous les commerces',inactive_14d:'Inactifs (14 jours)',missing_setup:'Configuration incomplète',single:'Un commerce'};
-  var routeLabels={'#overview':'Vue d’ensemble','#push':'Notifications push','#card':'Ma carte','#qr':'QR code & affiches','#settings':'Paramètres'};
+  var routeLabels={'#overview':'Vue d’ensemble','#push':'Notifications push','#card':'Ma carte','#qr':'Kit Marketing','#settings':'Paramètres'};
   var ideas=[
     ['Relance inactifs','Votre carte Stamup attend vos clients','Pensez à poser votre affiche QR près de la caisse pour relancer vos scans cette semaine.','#qr'],
     ['Astuce push','Faites revenir vos clients cette semaine','Envoyez une petite offre push à vos clients fidèles en 30 secondes depuis votre espace Stamup.','#push'],
@@ -318,7 +318,7 @@ function pushBroadcasts(){
     '<form data-admin-push><div class="form-grid">'+
       '<label class="lp-field"><span>Audience</span><select name="audience"><option value="all">Tous les commerces équipés</option><option value="inactive_14d">Commerces inactifs (14 jours)</option><option value="missing_setup">Configuration incomplète (logo ou GPS)</option><option value="single">Un commerce précis</option></select></label>'+
       '<label class="lp-field" data-single-shop hidden><span>Commerce</span><select name="shop"><option value="">Choisir un commerce…</option>'+state.profiles.map(function(p){return'<option value="'+e(p.id)+'">'+e(p.business_name||'Commerce')+(activeShops[p.id]?' (app active)':'')+'</option>'}).join('')+'</select></label>'+
-      '<label class="lp-field"><span>Page ouverte au clic</span><select name="route"><option value="#overview">Vue d’ensemble</option><option value="#push">Notifications push clients</option><option value="#card">Ma carte de fidélité</option><option value="#qr">QR code &amp; affiches</option><option value="#settings">Paramètres</option></select></label>'+
+      '<label class="lp-field"><span>Page ouverte au clic</span><select name="route"><option value="#overview">Vue d’ensemble</option><option value="#push">Notifications push clients</option><option value="#card">Ma carte de fidélité</option><option value="#qr">Kit Marketing</option><option value="#settings">Paramètres</option></select></label>'+
       '<label class="lp-field wide"><span>Titre</span><input name="title" required minlength="2" maxlength="120" placeholder="Ex. Faites revenir vos clients ce week-end"></label>'+
       '<label class="lp-field wide"><span>Message</span><textarea name="body" rows="3" required minlength="2" maxlength="300" placeholder="Ex. Envoyez une offre push en 30 secondes depuis votre espace Stamup."></textarea></label>'+
     '</div><p class="field-help" data-push-estimate></p><div class="form-actions"><button class="lp-primary green" type="submit">Envoyer la notification</button></div><p class="lp-message" data-push-msg role="status"></p></form></section>'+

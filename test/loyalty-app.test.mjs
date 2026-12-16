@@ -264,6 +264,8 @@ test('Magic Avis: review page on the card, e-mail only with an unticked optional
   assert.match(page, /href="#magic"/); assert.match(page, /magic\.js\?v=/); assert.match(client, /magic:magicView/);
   assert.match(page, /data-reviews-group[\s\S]*href="#reviews"[\s\S]*data-reviews-sub[\s\S]*href="#magic"/);
   assert.doesNotMatch(page.slice(page.indexOf('Marketing'), page.indexOf('data-client-services')), /href="#magic"/);
+  assert.match(client, /if\(routeName==='magic'\)return state\.features\.loyalty!==false&&state\.features\.google_reviews===true/);
+  assert.match(client, /if\(routeName==='reviews'\)return state\.features\.google_reviews===true/);
   for (const part of ['save_my_magic_reviews', 'Google l’interdit', 'Uniquement aux clients qui ont accepté']) assert.ok(magic.includes(part), part);
   assert.match(card, /<input type="checkbox" name="mails">/); assert.match(card, /p_email_marketing:f\.elements\.mails\.checked/); assert.match(card, /public_loyalty_review_opened/);
   assert.match(stop, /method:'POST'/); assert.match(fr, /une seule demande d’avis Google/); assert.match(en, /single request for a Google review/);
@@ -329,4 +331,161 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   assert.match(dashboard, /assets\/packs\.js/);
   assert.match(dashboard, /href="#pack"/);
   assert.match(await file('loyalty/admin/index.html'), /assets\/packs\.js/);
+});
+
+test('Kit Marketing: keeps #qr route, two areas (printable free & physical paid), and both PDF download paths work', async () => {
+  const [dashboard, client, admin, css, cardViewSrc, posterSrc] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin.js'),
+    file('loyalty/assets/dashboard.css'),
+    file('loyalty/assets/card-view.js'),
+    file('loyalty/assets/poster.js'),
+  ]);
+
+  // 1. Navigation & route preservation
+  assert.match(dashboard, /data-route="qr"[\s\S]*<span>Kit Marketing<\/span>/);
+  assert.match(dashboard, /href="#qr">Kit Marketing<\/a>/);
+  assert.match(admin, /'#qr':'Kit Marketing'/);
+  assert.match(client, /qr:'Kit Marketing'/);
+
+  // 2. Both Kit Marketing areas + preserved 3-step customization editor + disabled checkout guard
+  for (const token of [
+    'Kit à imprimer — Gratuit', 'Kit physique — Payant', 'Personnaliser mes supports',
+    'data-kit-print', 'data-kit-physical', 'data-quick-pdf', 'data-quick-cmyk', 'data-quick-preview',
+    'data-kit-top', 'data-kit-pdf', 'data-kit', 'data-print', 'data-all',
+    'Tampon NFC Stamup', 'Présentoir fidélité A6 imprimé', 'Stickers vitrine imprimés',
+    'Carte de bienvenue & emballage de marque', 'data-kit-qty', 'data-order-kit',
+    'Commande pas encore disponible', "Modèle", "Format", "Titre & PDF", 'round60', 'sticker5',
+  ]) {
+    assert.ok(client.includes(token), `client.js missing: ${token}`);
+  }
+  assert.match(client, /checkoutUrl:null/);
+  for (const cls of ['.km-section', '.km-print-grid', '.km-physical-grid', '.km-order-box']) {
+    assert.ok(css.includes(cls), `dashboard.css missing: ${cls}`);
+  }
+
+  // 3. Execute poster.js and verify both PDF download paths (standard RGB pdf & CMYK printPdf)
+  const pdfSaved = [];
+  const printSaved = [];
+  const blobs = [];
+  const ctx2d = (w, h) => ({
+    translate() {}, fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, arcTo() {}, closePath() {},
+    fill() {}, stroke() {}, save() {}, restore() {}, clip() {}, rotate() {}, drawImage() {}, fillText() {}, setLineDash() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+    measureText: (t) => ({ width: String(t || '').length * 8 }),
+    getImageData: (_x, _y, width, height) => ({ data: new Uint8ClampedArray((width || w || 4) * (height || h || 4) * 4) }),
+  });
+  const fakeDoc = () => {
+    const el = {
+      width: 0, height: 0, style: {}, href: '', download: '',
+      getContext: () => ctx2d(el.width, el.height),
+      toDataURL: () => 'data:image/jpeg;base64,test',
+      click() { printSaved.push({ href: el.href, download: el.download }); },
+      remove() {},
+    };
+    return el;
+  };
+  const anchor = [];
+  const document = {
+    head: { appendChild() {} },
+    body: { appendChild(el) { anchor.push(el); } },
+    createElement: () => fakeDoc(),
+  };
+  const rgbPages = [];
+  const cmykPages = [];
+  const cmykColorspaces = [];
+  const window = {
+    QRCode: Object.assign(function QR() {
+      this._oQRCode = { getModuleCount: () => 21, isDark: (r, c) => (r + c) % 2 === 0 };
+    }, { CorrectLevel: { M: 0 } }),
+    jspdf: {
+      jsPDF: function FakeJsPdf(opts) {
+        rgbPages.push({ format: opts.format, orientation: opts.orientation });
+        return {
+          addPage(format, orientation) { rgbPages.push({ format, orientation }); },
+          addImage() {},
+          save(filename) { pdfSaved.push(filename); },
+        };
+      },
+    },
+    PDFLib: {
+      StandardFonts: { Helvetica: 'Helvetica' },
+      cmyk: (c, m, y, k) => ({ c, m, y, k }),
+      pushGraphicsState: () => 'q',
+      popGraphicsState: () => 'Q',
+      concatTransformationMatrix: () => 'cm',
+      drawObject: () => 'Do',
+      setLineWidth: () => 'w',
+      moveTo: () => 'm',
+      appendBezierCurve: () => 'c',
+      closePath: () => 'h',
+      stroke: () => 'S',
+      PDFName: { of: (n) => n },
+      PDFNumber: { of: (n) => n },
+      PDFOperator: { of: (op, args) => ({ op, args }) },
+      PDFOperatorNames: { StrokingColorspace: 'CS', StrokingColorN: 'SCN' },
+      PDFDocument: {
+        async create() {
+          return {
+            setTitle() {}, setCreator() {}, setProducer() {},
+            embedFont: async () => ({ widthOfTextAtSize: (s) => String(s || '').length * 3 }),
+            context: {
+              flateStream: (data, meta) => ({ data, meta }),
+              obj: (v) => v,
+              register: (v) => v,
+            },
+            addPage(dims) {
+              const colorSpaces = { get: () => null, set: (k) => cmykColorspaces.push(k) };
+              const resources = { lookup: (k) => (k === 'ColorSpace' ? colorSpaces : null), set() {} };
+              const page = {
+                getWidth: () => dims[0],
+                getHeight: () => dims[1],
+                node: { newXObject: (_name, ref) => ref, normalizedEntries: () => ({ Resources: resources }) },
+                pushOperators() {}, setBleedBox() {}, setTrimBox() {}, setArtBox() {},
+                drawLine() {}, drawText() {},
+              };
+              cmykPages.push({ dims });
+              return page;
+            },
+            save: async () => new Uint8Array([37, 80, 68, 70]),
+          };
+        },
+      },
+    },
+  };
+  const URL = { createObjectURL: (blob) => { blobs.push(blob); return 'blob:test-pdf'; }, revokeObjectURL() {} };
+  new Function('window', 'document', cardViewSrc)(window, document);
+  new Function('window', 'document', 'URL', posterSrc)(window, document, URL);
+
+  const P = window.LoyaltyPoster;
+  assert.ok(P.SIZES.some((x) => x[0] === 'round60' && x[3] === 60 && x[4] === 60 && x[6] === 'round'));
+  assert.equal(P.dims(P.SIZES.find((x) => x[0] === 'round60')), 'Ø 6 cm');
+  for (const id of ['a6', 'round60', 'sticker5', 'tent']) assert.ok(P.KIT.ids.includes(id), `KIT missing ${id}`);
+
+  const data = await P.prepare({
+    business: 'Boucherie de la Gare',
+    name: 'Carte Fidélité',
+    reward: '5 € offerts',
+    required: 10,
+    color: '#171717',
+    accent: '#F1CA4B',
+    logo: '',
+    url: 'https://stamup.app/carte/test',
+  });
+
+  // Path 1: Standard RGB PDF (individual A6 & complete printable kit)
+  await P.pdf(data, 'color', ['a6'], 'affiche-fidelite-color-a6.pdf');
+  await P.pdf(data, 'color', P.KIT.ids, 'kit-fidelite-test.pdf');
+  assert.deepEqual(pdfSaved, ['affiche-fidelite-color-a6.pdf', 'kit-fidelite-test.pdf']);
+  assert.equal(rgbPages.length, 1 + P.KIT.ids.length);
+  assert.deepEqual(rgbPages[0].format, [105, 148]);
+
+  // Path 2: CMYK Print-Ready PDF (individual Ø 60 mm round sticker with CutContour & complete kit)
+  await P.printPdf(data, 'color', ['round60'], 'imprimeur-fidelite-color-round60-cmyk.pdf');
+  await P.printPdf(data, 'color', P.KIT.ids, 'kit-fidelite-test-cmyk.pdf', P.KIT.qty);
+  assert.deepEqual(printSaved.map((x) => x.download), ['imprimeur-fidelite-color-round60-cmyk.pdf', 'kit-fidelite-test-cmyk.pdf']);
+  assert.equal(cmykPages.length, 1 + P.KIT.ids.length);
+  assert.ok(cmykColorspaces.includes('CutContour'), 'round stickers emit CutContour separation');
+  assert.equal(blobs.length, 2);
 });

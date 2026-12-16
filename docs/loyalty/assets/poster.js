@@ -3,7 +3,7 @@
 window.LoyaltyPoster=(function(){
   'use strict';
   var MODELS=[['color','Signature','Fond marine, touches jaunes'],['clean','Épuré','Fond clair, très lisible'],['card','Carte','Votre carte en vedette']];
-  var SIZES=[['a4','A4','Vitrine, mur',210,297,300],['a3','A3','Grande vitrine',297,420,200],['a5','A5','Comptoir, caisse',148,210,300],['a6','A6','Table, présentoir',105,148,300],['square','10 × 10 cm','Autocollant',100,100,300],['mini','8,5 × 5,5 cm','Carte à distribuer',85,55,400],['round','Rond 8 cm','Sticker vitrine, comptoir',80,80,300,'round'],['sticker5','5 × 5 cm','Petit sticker',50,50,400],['tent','Chevalet de table','A6 plié en deux',105,297,300,'tent'],['dl','Flyer DL','Flyer, boîte aux lettres',99,210,300],['floor','Sticker sol Ø 40 cm','File d’attente, entrée',400,400,150,'round']];
+  var SIZES=[['a4','A4','Vitrine, mur',210,297,300],['a3','A3','Grande vitrine',297,420,200],['a5','A5','Comptoir, caisse',148,210,300],['a6','A6','Table, présentoir',105,148,300],['square','10 × 10 cm','Autocollant',100,100,300],['mini','8,5 × 5,5 cm','Carte à distribuer',85,55,400],['round60','Rond Ø 60 mm','Sticker vitrine',60,60,300,'round'],['round','Rond 8 cm','Sticker vitrine, comptoir',80,80,300,'round'],['sticker5','5 × 5 cm','Petit sticker QR',50,50,400],['tent','Chevalet de table','A6 plié en deux',105,297,300,'tent'],['dl','Flyer DL','Flyer, boîte aux lettres',99,210,300],['floor','Sticker sol Ø 40 cm','File d’attente, entrée',400,400,150,'round']];
   var DARK='#171717',GOLD='#F1CA4B',CREAM='#F8F7F2',FONT='"Plus Jakarta Sans",Inter,Arial,sans-serif';
   function lum(h){return[1,3,5].map(function(i){var c=parseInt(h.substr(i,2),16)/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)}).reduce(function(a,c,i){return a+c*[.2126,.7152,.0722][i]},0)}
   function contrast(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
@@ -217,6 +217,7 @@ window.LoyaltyPoster=(function(){
     a6:{scene:'table',where:'Sur les tables, le présentoir à menus ou l’accueil : le client a le temps de scanner en attendant.',paper:'Papier 300 g dans un petit support plexiglas A6.',qty:'1 par table'},
     square:{scene:'menu',where:'Sur la carte des menus, le terminal de paiement, la balance ou la machine à café.',paper:'Autocollant vinyle mat, résistant aux éclaboussures.',qty:'5 à 10'},
     mini:{scene:'card',where:'Format carte de visite : à glisser avec le ticket de caisse, dans le sac ou à l’accueil.',paper:'Carte 350 g mate, recto seul ou recto verso.',qty:'100 à 250'},
+    round60:{scene:'sticker',where:'Sur votre vitrine ou porte d’entrée, à hauteur des yeux : compact, visible dès l’arrivée.',paper:'Vinyle adhésif rond Ø 60 mm découpé à la forme (ligne de découpe CutContour incluse).',qty:'2 à 4'},
     round:{scene:'sticker',where:'Petit rond sur la porte près de la poignée, sur la vitrine ou sur la caisse. Discret et très visible.',paper:'Vinyle adhésif découpé à la forme (ligne de découpe CutContour incluse).',qty:'2 à 4'},
     sticker5:{scene:'bag',where:'Sur les sacs, boîtes, gobelets et emballages à emporter : la carte part à la maison avec le client.',paper:'Rouleau d’autocollants papier ou vinyle, 5 × 5 cm.',qty:'100 à 500'},
     tent:{scene:'tent',where:'Chevalet posé sur les tables d’un café ou d’un restaurant : visible des deux côtés.',paper:'Carte 300 g, pliée au milieu (les traits de pli sont dans la marge).',qty:'1 par table'},
@@ -275,6 +276,6 @@ window.LoyaltyPoster=(function(){
   // Ready-made titles for the seasons and events of the year.
   var TITLES=[['Standard','Votre fidélité récompensée'],['Bienvenue','Nouveau ! Votre carte de fidélité'],['Double tampon','Ce week-end, vos tampons comptent double'],['Noël','Noël : votre fidélité récompensée'],['Soldes','Soldes : cumulez vos tampons'],['Fête des mères','Fête des mères : tampon offert'],['Rentrée','C’est la rentrée, on vous récompense']];
   // Starter kit for a new shop: one PDF for the printer with the quantity on each page.
-  var KIT={ids:['a4','a5','tent','round','mini','sticker5'],qty:{a4:'1 (vitrine)',a5:'1 (comptoir)',tent:'4 (tables)',round:'2 (porte, caisse)',mini:'100 cartes',sticker5:'100 stickers'}};
+  var KIT={ids:['a6','round60','sticker5','tent','a4','a5','round','mini'],qty:{a6:'2 (comptoir, tables)',round60:'2 (vitrine)',sticker5:'100 petits stickers QR',tent:'4 (tables)',a4:'1 (vitrine)',a5:'1 (comptoir)',round:'2 (porte, caisse)',mini:'100 cartes'}};
   return{MODELS:MODELS,SIZES:SIZES,prepare:prepare,draw:draw,pdf:pdf,printPdf:printPdf,BLEED:BLEED,USES:USES,dims:dims,explain:explain,TITLES:TITLES,KIT:KIT};
 })();
