@@ -77,11 +77,13 @@ test('reviews, ads, team and support chat are wired in the client and super admi
   for (const token of ['data-google-connect', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
   }
-  const wsJs = await file('loyalty/assets/admin-workspace.js');
+  const [wsJs, adminJs] = await Promise.all([file('loyalty/assets/admin-workspace.js'), file('loyalty/assets/admin.js')]);
   for (const token of ['google_reviews', 'client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'support_chat', 'StamupPacks.select', 'StamupPacks.assign']) {
     assert.ok(wsJs.includes(token), `missing ${token} in admin-workspace.js`);
   }
   assert.match(wsJs, /data-feat=/, 'individual feature toggles available in admin #features');
+  assert.match(wsJs, /name="send_email"[\s\S]*action:\s*'send_custom_email'/);
+  assert.match(adminJs, /invoke:\s*invoke[\s\S]*buildEmailHtml:\s*buildEmailHtml/);
 });
 
 test('manual clients discover inactive modules and activate pack modules or request activation', async () => {

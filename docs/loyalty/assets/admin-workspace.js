@@ -788,6 +788,7 @@ window.StamupAdminWorkspace = (function () {
           '<label class="lp-field"><span>Coût (crédits)</span><input type="number" min="0" name="credits_cost" value="' + e(r.credits_cost != null ? r.credits_cost : 1) + '"></label>' +
           '<label class="lp-field wide"><span>Réponse visible par le client</span><textarea name="admin_reply" rows="2" placeholder="Ex. Modification effectuée sur la page tarifs, merci de vérifier !">' + e(ap.text) + '</textarea></label>' +
           '<label class="lp-field wide"><span>Aperçu résultat (capture ou lien)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="url" name="preview_url" value="' + e(ap.previewUrl) + '" placeholder="https://… (lien ou image ci-contre)" style="flex:1;min-width:200px"><label class="small-btn" style="cursor:pointer;margin:0">Envoyer image<input type="file" accept="image/png,image/jpeg,image/webp" data-admin-preview-up hidden></label></div></label>' +
+          '<label class="check-line wide" style="margin:2px 0 4px"><input type="checkbox" name="send_email" checked><span>Envoyer aussi une copie de la réponse par e-mail au client</span></label>' +
         '</div><div class="form-actions"><button class="lp-primary" type="submit">Mettre à jour &amp; notifier</button></div><p class="lp-message" data-req-msg></p></form>' +
       '</article>';
     }).join('') : '<div class="empty-state">Aucune demande client pour ces filtres.</div>';
@@ -889,20 +890,64 @@ window.StamupAdminWorkspace = (function () {
       rf.onsubmit = async function (ev) {
         ev.preventDefault();
         var fd = new FormData(rf), msg = rf.querySelector('[data-req-msg]'), btn = rf.querySelector('[type=submit]');
+        var reqId = rf.dataset.reqUpdate;
+        var card = rf.closest('[data-admin-req]');
+        var cid = card && card.dataset.clientId;
+        var reqRow = (state.creditRequests || []).find(function (x) { return x.id === reqId; }) || {};
         var replyText = String(fd.get('admin_reply') || '').trim();
         var prevUrl = String(fd.get('preview_url') || '').trim();
+        var statusCode = String(fd.get('status') || 'pending');
         var fullReply = prevUrl ? (replyText ? replyText + '\n\n' : '') + 'Aperçu résultat : ' + prevUrl : replyText;
+        var wantEmail = fd.has('send_email') && !!(replyText || prevUrl);
         btn.disabled = true; btn.textContent = 'Enregistrement…';
         var r = await db.rpc('admin_update_credit_request', {
-          p_request_id: rf.dataset.reqUpdate,
-          p_status: String(fd.get('status') || 'pending'),
+          p_request_id: reqId,
+          p_status: statusCode,
           p_credits_cost: Number(fd.get('credits_cost')) || 0,
           p_admin_reply: fullReply
         });
+        if (r.error) {
+          btn.disabled = false; btn.textContent = 'Mettre à jour & notifier';
+          msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + r.error.message;
+          return;
+        }
+        var emailNote = 'Demande mise à jour & client notifié ✓', emailColor = '#15803D';
+        if (wantEmail && cid && ctx.invoke && ctx.buildEmailHtml) {
+          btn.textContent = 'Envoi e-mail…';
+          try {
+            var stLabel = labelOf(CREDIT_STATUSES, statusCode);
+            var reqTitle = reqRow.title || 'Votre demande';
+            var subj = 'Réponse à votre demande : ' + reqTitle;
+            var emailBody = 'Statut : ' + stLabel + '\n\n' +
+              (replyText || 'Votre demande a été mise à jour par l’équipe Stamup.') +
+              (prevUrl ? '\n\nAperçu : ' + prevUrl : '');
+            var ctaUrl = 'https://stamup.app/loyalty/dashboard/#credits';
+            var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+            await ctx.invoke({
+              action: 'send_custom_email',
+              from: 'Stamup <contact@sbmarketing.fr>',
+              reply_to: replyCc,
+              cc: [replyCc],
+              target: 'single_shop',
+              establishment_id: cid,
+              to: [],
+              subject: subj,
+              heading: reqTitle,
+              body: emailBody,
+              cta_label: 'Voir ma demande',
+              cta_url: ctaUrl,
+              html: ctx.buildEmailHtml({ subject: subj, heading: reqTitle, body: emailBody, ctaLabel: 'Voir ma demande', ctaUrl: ctaUrl })
+            });
+            emailNote = 'Demande mise à jour, client notifié & e-mail envoyé ✓';
+          } catch (ex) {
+            emailColor = '#b45309';
+            emailNote = 'Demande mise à jour ✓ (e-mail non envoyé : ' + (ex.message || 'erreur') + ')';
+          }
+        }
         btn.disabled = false; btn.textContent = 'Mettre à jour & notifier';
-        msg.style.color = r.error ? '#c53939' : '#15803D';
-        msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Demande mise à jour & client notifié ✓';
-        if (!r.error) await ctx.reload();
+        await ctx.reload();
+        var savedCard = box.querySelector('[data-admin-req="' + reqId + '"] [data-req-msg]');
+        if (savedCard) { savedCard.style.color = emailColor; savedCard.textContent = emailNote; }
       };
     });
   }
