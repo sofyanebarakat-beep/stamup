@@ -584,5 +584,6 @@ test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) 
   assert.match(client, /var loyaltyRoutes=\[[^\]]*'email'[^\]]*'geopush'[^\]]*\]/);
   assert.match(client, /email:emailMarketingView/);
   assert.match(client, /name="ch_email"[\s\S]*name="ch_wallet"[\s\S]*name="ch_sms" disabled[\s\S]*Bientôt/);
+  assert.match(client, /buildMarketingEmailHtml[\s\S]*data-em-copy-html[\s\S]*data-em-preview-frame[\s\S]*loyalty-email/);
   assert.match(css, /\.em-channels/);
 });

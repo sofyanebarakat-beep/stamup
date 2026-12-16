@@ -708,13 +708,51 @@
     f.title.addEventListener('input',syncPreview);f.body.addEventListener('input',syncPreview);f.without_wallet.addEventListener('change',syncPreview);
     content.querySelectorAll('[data-geo-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.geoIdea)];if(!x)return;f.title.value=x[1];f.body.value=x[2];syncPreview()}});
   }
+  // Branded Stamup merchant-to-customer HTML email marketing template (used for preview & send).
+  function buildMarketingEmailHtml(opts){
+    opts=opts||{};
+    var shop=(state.profile&&state.profile.business_name)||'Votre commerce',city=(state.profile&&state.profile.city)||'';
+    var logo=(state.profile&&state.profile.logo_url)||'',p=state.program||{},v=state.version||{};
+    var token=p.public_token||'';
+    var cardUrl=token?'https://stamup.app/loyalty/card/?token='+encodeURIComponent(token):'https://stamup.app/loyalty/card/';
+    var stopUrl='https://stamup.app/loyalty/stop/';
+    var req=Number(v.points_required)||10,reward=v.reward_description||'Votre récompense fidélité';
+    var subj=esc(opts.subject||('Une offre spéciale chez '+shop));
+    var badgeTxt=esc(opts.badge||'OFFRE FIDÉLITÉ');
+    var paras=String(opts.body||'').trim().split(/\n\s*\n/).filter(Boolean).map(function(para){
+      return'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#4A473F;text-align:left;">'+esc(para).replace(/\n/g,'<br>')+'</p>';
+    }).join('')||'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#4A473F;text-align:left;">Bonjour,<br><br>Présentez votre carte de fidélité digitale lors de votre prochaine visite en boutique et profitez de votre avantage.</p>';
+    var headMark=logo?'<img src="'+esc(logo)+'" width="56" height="56" alt="'+esc(shop)+'" style="display:block;margin:0 auto 10px;width:56px;height:56px;object-fit:contain;border-radius:12px;background:#ffffff;padding:4px;">':'<img src="https://stamup.app/images/stamup-brand/email/stamup-butterfly-yellow.png" width="44" height="44" alt="" style="display:block;margin:0 auto 10px;width:44px;height:44px;border:0;">';
+    return'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+subj+'</title></head>'+
+      '<body style="margin:0;padding:0;background:#F8F7F2;font-family:\'Plus Jakarta Sans\',Inter,Arial,sans-serif;">'+
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F7F2;padding:24px 12px;"><tr><td align="center">'+
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#FFFFFF;border-radius:20px;overflow:hidden;border:1px solid #EAE7DE;">'+
+      '<tr><td align="center" bgcolor="#171717" style="background:#171717;padding:26px 28px 22px;">'+headMark+'<p style="margin:0;font-size:20px;line-height:1.2;font-weight:800;color:#FFFFFF;">'+esc(shop)+'</p>'+(city?'<p style="margin:4px 0 0;font-size:12px;color:#BDB8AA;">'+esc(city)+'</p>':'')+'</td></tr>'+
+      '<tr><td bgcolor="#F1CA4B" style="background:#F1CA4B;height:4px;line-height:4px;font-size:0;">&nbsp;</td></tr>'+
+      '<tr><td style="padding:28px 28px 20px;">'+
+        '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#FFF5CC;border:1px solid #F1CA4B;color:#634806;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;">'+badgeTxt+'</span>'+
+        '<h1 style="margin:14px 0 14px;font-size:23px;line-height:1.25;font-weight:800;color:#171717;">'+subj+'</h1>'+
+        paras+
+        '<div style="margin:20px 0;padding:16px 18px;border-radius:14px;background:#FAF9F4;border:1px solid #EAE7DE;">'+
+          '<p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8A6200;">Votre carte de fidélité</p>'+
+          '<p style="margin:6px 0 0;font-size:15px;font-weight:700;color:#171717;">'+esc(reward)+'</p>'+
+          '<p style="margin:4px 0 0;font-size:13px;color:#5C5B55;">Carte à '+req+' tampons · Disponible sur votre téléphone, Apple Wallet et Google Wallet.</p>'+
+        '</div>'+
+        '<p style="margin:22px 0 4px;"><a href="'+cardUrl+'" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">Ouvrir ma carte de fidélité →</a></p>'+
+      '</td></tr>'+
+      '<tr><td align="center" bgcolor="#F8F7F2" style="background:#F8F7F2;padding:18px 28px;border-top:1px solid #EAE7DE;">'+
+        '<p style="margin:0;font-size:12px;color:#6E6A5E;">Envoyé par <strong>'+esc(shop)+'</strong> · Propulsé par <strong>Stamup</strong></p>'+
+        '<p style="margin:6px 0 0;font-size:11px;color:#8E897D;">Vous recevez cet e-mail car vous êtes inscrit à la carte de fidélité. <a href="'+stopUrl+'" style="color:#5C5B55;text-decoration:underline;">Se désabonner</a></p>'+
+      '</td></tr>'+
+      '</table></td></tr></table></body></html>';
+  }
   // Email marketing (#email) — available on Free Stamp (100 emails/mo + 2 Wallet campaigns/mo) and Bloom/Grow (unlimited).
   // Allows selecting Email, Wallet (Apple/Google Wallet), or both, plus SMS (coming soon).
   function emailMarketingView(){
     var shop=(state.profile&&state.profile.business_name)||'Votre commerce',pack=window.StamupPacks.get(state.features&&state.features.pack),free=pack.id==='stamp',active=state.program&&state.program.status==='active';
     var optIn=state.members.filter(function(m){return m.email&&m.email_marketing!==false});
     var approved=state.visits.filter(function(x){return x.status==='approved'});
-    var IDEAS=[['Offre du moment',shop+' : une offre vous attend !','Aujourd’hui seulement : -10 % sur votre commande en présentant votre carte de fidélité en caisse.'],['Nouveauté','Nouveau chez '+shop,'Venez découvrir notre nouveauté de la semaine et cumulez vos tampons à chaque passage !'],['On vous attend','Vous nous manquez chez '+shop,'Cela fait un moment… Passez nous voir cette semaine, une attention vous attend sur votre carte.']];
+    var IDEAS=[['Offre du moment','OFFRE FIDÉLITÉ',shop+' : une offre vous attend !','Bonjour,\n\nAujourd’hui seulement : -10 % sur votre commande en présentant votre carte de fidélité en caisse.'],['Nouveauté','NOUVEAUTÉ','Nouveau chez '+shop,'Bonjour,\n\nVenez découvrir notre nouveauté de la semaine et cumulez vos tampons à chaque passage !'],['On vous attend','RELANCE CLIENT','Vous nous manquez chez '+shop,'Bonjour,\n\nCela fait un moment… Passez nous voir cette semaine, une attention vous attend sur votre carte.']];
     function audienceMembers(aud){
       var now=Date.now(),d30=30*86400000;
       if(aud==='new30')return optIn.filter(function(m){return m.enrolled_at&&(now-new Date(m.enrolled_at).getTime())<=d30});
@@ -752,63 +790,114 @@
           '<section class="panel"><h2 class="push-step"><i>2</i>Public et message</h2>'+
             '<label class="lp-field"><span>Destinataires</span><select name="audience"><option value="all">Tous les clients abonnés</option><option value="top10">Meilleurs clients (top 10 %)</option><option value="inactive30">Clients inactifs (30 jours)</option><option value="new30">Nouveaux clients (30 jours)</option></select></label>'+
             '<div class="push-estimate" data-em-estimate>'+icon('users')+'<div><strong>Estimation des destinataires</strong><p data-em-count></p></div></div>'+
-            '<div class="push-ideas" style="margin-top:14px" aria-label="Idées de campagne">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-em-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
-            '<label class="lp-field"><span>Objet de l’e-mail / Titre Wallet</span><input name="subject" maxlength="80" placeholder="Ex. Une offre spéciale chez '+esc(shop)+'"></label>'+
-            '<label class="lp-field" style="margin-top:12px"><span>Message</span><textarea name="body" maxlength="500" rows="4" placeholder="Bonjour, présentez votre carte en boutique cette semaine et profitez de votre avantage !"></textarea></label>'+
+            '<div class="push-ideas" style="margin-top:14px" aria-label="Modèles e-mail prêts à l’emploi">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-em-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
+            '<div class="form-grid"><label class="lp-field"><span>Badge du modèle</span><input name="badge" maxlength="32" value="OFFRE FIDÉLITÉ" placeholder="Ex. OFFRE FIDÉLITÉ"></label>'+
+            '<label class="lp-field wide"><span>Objet de l’e-mail / Titre Wallet</span><input name="subject" maxlength="80" placeholder="Ex. Une offre spéciale chez '+esc(shop)+'"></label></div>'+
+            '<label class="lp-field" style="margin-top:12px"><span>Message</span><textarea name="body" maxlength="1000" rows="5" placeholder="Bonjour,&#10;&#10;Présentez votre carte en boutique cette semaine et profitez de votre avantage !"></textarea></label>'+
           '</section>'+
           '<section class="panel"><h2 class="push-step"><i>3</i>Envoi</h2>'+
             '<p class="push-note" data-em-send-note></p>'+
-            '<div class="push-actions"><p class="lp-message" data-em-msg role="alert"></p><button class="lp-primary push-send" type="submit" data-em-submit'+(active?'':' disabled')+'>Envoyer sur Wallet</button></div>'+
+            '<div class="push-actions"><p class="lp-message" data-em-msg role="alert"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-btn" type="button" data-em-copy-html>Copier le template HTML</button><button class="lp-primary push-send" type="submit" data-em-submit>Envoyer la campagne</button></div></div>'+
             askStamupBox('email_campaign')+
           '</section>'+
         '</form>'+
         '<aside class="push-side magic-preview">'+
-          '<p class="push-phone-label">Aperçu e-mail client</p>'+
-          '<div class="magic-mail"><small>De : '+esc(shop)+' · via Stamup</small><h3 data-em-prev-sub>Votre titre apparaîtra ici</h3><p data-em-prev-body>Votre message promotionnel apparaîtra ici avec le lien vers la carte de fidélité du client.</p><span class="badge active" data-em-prev-chan>E-mail + Wallet</span></div>'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="push-phone-label" style="margin:0">Template e-mail client</p><span class="badge active" data-em-prev-chan>E-mail + Wallet</span></div>'+
+          '<iframe data-em-preview-frame title="Aperçu du template e-mail Stamup" sandbox style="width:100%;height:560px;border:1px solid var(--border);border-radius:14px;background:#F8F7F2"></iframe>'+
         '</aside>'+
       '</div>';
     bindAskStamup(content);
     var f=content.querySelector('[data-email-form]'),msg=content.querySelector('[data-em-msg]'),sub=content.querySelector('[data-em-submit]'),note=content.querySelector('[data-em-send-note]');
-    var prevSub=content.querySelector('[data-em-prev-sub]'),prevBody=content.querySelector('[data-em-prev-body]'),prevChan=content.querySelector('[data-em-prev-chan]'),cnt=content.querySelector('[data-em-count]');
+    var prevChan=content.querySelector('[data-em-prev-chan]'),frame=content.querySelector('[data-em-preview-frame]'),cnt=content.querySelector('[data-em-count]');
+    function currentHtml(){
+      return buildMarketingEmailHtml({
+        badge:f.badge.value.trim()||'OFFRE FIDÉLITÉ',
+        subject:f.subject.value.trim()||('Une offre spéciale chez '+shop),
+        body:f.body.value.trim()
+      });
+    }
     function sync(){
       var useEmail=f.ch_email.checked,useWallet=f.ch_wallet.checked,noWallet=f.without_wallet.checked;
       var list=audienceMembers(f.audience.value);
       if(cnt)cnt.textContent=list.length+' client'+(list.length>1?'s':'')+' abonné'+(list.length>1?'s':'')+' e-mail · '+state.members.length+' carte'+(state.members.length>1?'s':'')+' au total.';
-      prevSub.textContent=f.subject.value.trim()||'Une offre spéciale chez '+shop;
-      prevBody.textContent=f.body.value.trim()||'Bonjour, présentez votre carte en boutique cette semaine et profitez de votre avantage !';
-      var ch=[];if(useEmail)ch.push('E-mail');if(useWallet)ch.push('Wallet');if(noWallet)ch.push('Carte web');
+      var ch=[];if(useEmail)ch.push('E-mail');if(useWallet)ch.push('Wallet');if(noWallet)ch.push('Sans Wallet');
       if(prevChan)prevChan.textContent=ch.length?ch.join(' + '):'Sélectionnez un canal';
+      if(frame)frame.srcdoc=currentHtml();
+      sub.disabled=!useEmail&&!useWallet;
       if(!useEmail&&!useWallet){
-        sub.disabled=true;sub.textContent='Choisissez un canal';
-        note.innerHTML=icon('info')+'<span>Sélectionnez E-mail et/ou Wallet pour préparer votre campagne. Le canal SMS est bientôt disponible.</span>';
-      }else if(useWallet&&!useEmail){
-        sub.disabled=!active;sub.textContent='Envoyer sur Wallet';
-        note.innerHTML=icon('info')+'<span>Envoie la campagne directement sur les cartes Wallet'+(free?' (dans la limite de 2 campagnes Wallet / mois sur Stamp)':'')+'.</span>';
-      }else if(useWallet&&useEmail){
-        sub.disabled=!active;sub.textContent='Envoyer sur Wallet maintenant';
-        note.innerHTML=icon('info')+'<span>L’envoi immédiat diffuse sur Wallet maintenant. L’envoi automatique groupé par e-mail sera connecté prochainement — vous pouvez confier l’envoi e-mail à Stamup ci-dessous.</span>';
+        sub.textContent='Choisissez un canal';
+        note.innerHTML=icon('info')+'<span>Sélectionnez E-mail et/ou Wallet pour envoyer votre campagne. Le canal SMS est bientôt disponible.</span>';
+      }else if(useEmail&&useWallet){
+        sub.textContent='Envoyer E-mail + Wallet';
+        note.innerHTML=icon('info')+'<span>Envoie le template e-mail aux '+list.length+' abonné'+(list.length>1?'s':'')+' et la notification aux cartes Wallet'+(free?' (100 e-mails & 2 Wallet/mois inclus)':'')+'.</span>';
+      }else if(useEmail){
+        sub.textContent='Envoyer l’e-mail ('+list.length+')';
+        note.innerHTML=icon('info')+'<span>Envoie le template e-mail officiel aux '+list.length+' client'+(list.length>1?'s':'')+' ayant accepté vos e-mails'+(noWallet?' (y compris sans Wallet)':'')+'.</span>';
       }else{
-        sub.disabled=true;sub.textContent='E-mail automatique bientôt disponible';
-        note.innerHTML=icon('info')+'<span>L’envoi automatique par e-mail depuis cet espace arrive bientôt (100 e-mails gratuits / mois inclus). Sélectionnez Wallet pour diffuser maintenant ou demandez l’envoi à l’équipe Stamup ci-dessous.</span>';
+        sub.textContent='Envoyer sur Wallet';
+        note.innerHTML=icon('info')+'<span>Diffuse la campagne directement sur les cartes Apple Wallet et Google Wallet'+(free?' (2 campagnes / mois sur Stamp)':'')+'.</span>';
       }
     }
     f.addEventListener('input',sync);f.addEventListener('change',sync);
-    content.querySelectorAll('[data-em-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.emIdea)];if(!x)return;f.subject.value=x[1];f.body.value=x[2];sync()}});
+    content.querySelectorAll('[data-em-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.emIdea)];if(!x)return;f.badge.value=x[1];f.subject.value=x[2];f.body.value=x[3];sync()}});
+    content.querySelector('[data-em-copy-html]').onclick=async function(){
+      msg.textContent='';
+      try{await navigator.clipboard.writeText(currentHtml());msg.style.color='#15803D';msg.textContent='Template HTML copié ✓';toast('Template HTML copié ✓')}
+      catch(x){msg.style.color='#c53939';msg.textContent='Copie impossible dans le presse-papiers.'}
+    };
     f.onsubmit=async function(ev){
-      ev.preventDefault();msg.textContent='';
-      if(!f.ch_wallet.checked){return}
+      ev.preventDefault();msg.textContent='';msg.style.color='';
+      var useEmail=f.ch_email.checked,useWallet=f.ch_wallet.checked;
+      if(!useEmail&&!useWallet)return;
       var title=f.subject.value.trim(),body=f.body.value.trim();
-      if(title.length<2){msg.textContent='L’objet doit faire au moins 2 caractères.';f.subject.focus();return}
-      if(body.length<2){msg.textContent='Le message doit faire au moins 2 caractères.';f.body.focus();return}
+      if(title.length<2){msg.style.color='#c53939';msg.textContent='L’objet doit faire au moins 2 caractères.';f.subject.focus();return}
+      if(body.length<2){msg.style.color='#c53939';msg.textContent='Le message doit faire au moins 2 caractères.';f.body.focus();return}
+      if(useWallet&&!active){msg.style.color='#c53939';msg.textContent='Activez d’abord votre carte de fidélité pour diffuser sur Wallet.';return}
       sub.disabled=true;sub.textContent='Envoi…';
-      try{
-        var r=await db.rpc('merchant_push_create',{p_title:title.slice(0,60),p_body:body.slice(0,200),p_audience:f.audience.value,p_send_at:null});
-        if(r.error)throw r.error;
-        if(r.data&&r.data.error){msg.textContent=r.data.error==='campaign_limit'||r.data.error==='monthly_limit'?'Limite mensuelle de 2 campagnes Wallet atteinte sur le pack Stamp.':r.data.error;sub.disabled=false;sync();return}
-        try{await db.functions.invoke('loyalty-push',{body:{action:'process'}})}catch(x){}
-        toast('Campagne Wallet envoyée ✓');f.subject.value='';f.body.value='';sync();
-      }catch(x){msg.textContent='Envoi impossible : '+(x.message||x)}
-      sub.disabled=!active;sync();
+      var results=[],errs=[];
+      if(useWallet){
+        try{
+          var rw=await db.rpc('merchant_push_create',{p_title:title.slice(0,60),p_body:body.slice(0,200),p_audience:f.audience.value,p_send_at:null});
+          if(rw.error)throw rw.error;
+          if(rw.data&&rw.data.error)throw new Error(rw.data.error==='campaign_limit'||rw.data.error==='monthly_limit'?'Limite mensuelle de 2 campagnes Wallet atteinte sur Stamp.':rw.data.error);
+          try{await db.functions.invoke('loyalty-push',{body:{action:'process'}})}catch(x){}
+          results.push('Wallet envoyé ✓');
+        }catch(x){errs.push('Wallet : '+(x.message||x))}
+      }
+      if(useEmail){
+        try{
+          var re=await db.functions.invoke('loyalty-email',{body:{
+            action:'send_campaign',
+            establishment_id:state.profile&&state.profile.id,
+            audience:f.audience.value,
+            include_without_wallet:f.without_wallet.checked,
+            subject:title,
+            badge_label:f.badge.value.trim()||'OFFRE FIDÉLITÉ',
+            body:body,
+            html:currentHtml()
+          }});
+          if(re.error){
+            var detail='';try{if(re.error.context&&typeof re.error.context.json==='function'){var ej=await re.error.context.json();detail=(ej&&(ej.error||ej.message))||''}}catch(y){}
+            throw new Error(detail||re.error.message);
+          }
+          if(re.data&&re.data.error)throw new Error(re.data.error);
+          var sentN=Number((re.data&&re.data.sent)!=null?re.data.sent:audienceMembers(f.audience.value).length);
+          results.push('E-mail envoyé ('+sentN+') ✓');
+        }catch(x){
+          var txt=String((x&&x.message)||x||'');
+          errs.push(/404|not found|failed to send|edge function/i.test(txt)?'E-mail : fonction Supabase `loyalty-email` non déployée (utilisez « Copier le template HTML » ou « Demander » ci-dessous).':'E-mail : '+txt);
+        }
+      }
+      if(results.length&&!errs.length){
+        msg.style.color='#15803D';msg.textContent=results.join(' · ');
+        toast(results.join(' · '));f.subject.value='';f.body.value='';
+      }else if(results.length&&errs.length){
+        msg.style.color='#b45309';msg.textContent=results.join(' · ')+' — '+errs.join(' · ');
+        toast(results.join(' · '));
+      }else{
+        msg.style.color='#c53939';msg.textContent=errs.join(' · ');
+      }
+      sub.disabled=false;sync();
     };
     sync();
   }
