@@ -289,9 +289,13 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   assert.equal(packs.customerLimit({ pack: 'bloom' }), null);
   assert.equal(packs.customerLimit({ pack: 'grow' }), null);
   const stampItems = packs.get('stamp').items.join('\n');
-  for (const part of ['100 clients inscrits', 'portefeuilles mobiles', '2 campagnes Wallet', '100 e-mails gratuits', 'bienvenue', 'avis Google', '10 crédits', 'iOS & Android', 'téléphone']) {
+  for (const part of ['100 clients inscrits', 'portefeuilles mobiles', '2 campagnes Wallet', '100 e-mails gratuits', 'bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', '10 crédits', 'iOS & Android', 'téléphone']) {
     assert.ok(stampItems.includes(part), `Stamp item missing: ${part}`);
   }
+  assert.doesNotMatch(stampItems, /avis Google/i);
+  const bloomItems = packs.get('bloom').items.join('\n');
+  assert.match(bloomItems, /Avis Google/);
+  assert.match(bloomItems, /Magic Avis/);
   // Same lists as admin_set_client_pack() in the SbMarketing repo.
   const bloom = ['analytics', 'google_reviews', 'support_chat', 'team'];
   assert.deepEqual([...packs.get('bloom').features].sort(), bloom);
@@ -306,10 +310,10 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
   }
   const [frPricing, enPricing] = await Promise.all([file('tarifs/index.html'), file('en/digital-loyalty-card/pricing/index.html')]);
-  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'iOS &amp; Android', 'e-mail et téléphone']) {
+  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone']) {
     assert.ok(frPricing.includes(token), `tarifs/index.html missing: ${token}`);
   }
-  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts']) {
+  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts']) {
     assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
 
