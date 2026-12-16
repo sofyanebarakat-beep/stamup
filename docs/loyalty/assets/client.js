@@ -740,9 +740,10 @@
         '</div>'+
         '<p style="margin:22px 0 4px;"><a href="'+cardUrl+'" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">Ouvrir ma carte de fidélité →</a></p>'+
       '</td></tr>'+
-      '<tr><td align="center" bgcolor="#F8F7F2" style="background:#F8F7F2;padding:18px 28px;border-top:1px solid #EAE7DE;">'+
-        '<p style="margin:0;font-size:12px;color:#6E6A5E;">Envoyé par <strong>'+esc(shop)+'</strong> · Propulsé par <strong>Stamup</strong></p>'+
-        '<p style="margin:6px 0 0;font-size:11px;color:#8E897D;">Vous recevez cet e-mail car vous êtes inscrit à la carte de fidélité. <a href="'+stopUrl+'" style="color:#5C5B55;text-decoration:underline;">Se désabonner</a></p>'+
+      '<tr><td align="center" bgcolor="#F8F7F2" style="background:#F8F7F2;padding:22px 28px;border-top:1px solid #EAE7DE;">'+
+        '<p style="margin:0 0 10px;font-size:12px;color:#6E6A5E;">Envoyé par <strong>'+esc(shop)+'</strong> · Propulsé par <a href="https://stamup.app/" target="_blank" rel="noopener" style="color:#171717;font-weight:700;text-decoration:underline;">Stamup</a></p>'+
+        '<p style="margin:0 0 10px;"><a href="https://stamup.app/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;"><img src="https://stamup.app/images/stamup-brand/email/stamup-logo-light.png" width="112" height="28" alt="Stamup" style="display:block;margin:0 auto;width:112px;height:auto;border:0;"></a></p>'+
+        '<p style="margin:0;font-size:11px;color:#8E897D;">Vous recevez cet e-mail car vous êtes inscrit à la carte de fidélité. <a href="'+stopUrl+'" style="color:#5C5B55;text-decoration:underline;">Se désabonner</a></p>'+
       '</td></tr>'+
       '</table></td></tr></table></body></html>';
   }

@@ -585,6 +585,7 @@ test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) 
   assert.match(client, /email:emailMarketingView/);
   assert.match(client, /name="ch_email"[\s\S]*name="ch_wallet"[\s\S]*name="ch_sms" disabled[\s\S]*Bientôt/);
   assert.match(client, /buildMarketingEmailHtml[\s\S]*data-em-copy-html[\s\S]*data-em-preview-frame[\s\S]*loyalty-email/);
+  assert.match(client, /Propulsé par <a href="https:\/\/stamup\.app\/"[\s\S]*stamup-logo-light\.png/);
   assert.match(css, /\.em-channels/);
 });
 
