@@ -82,7 +82,13 @@ html{font-size:calc(.8126951092611863rem + .20811654526534862vw)}
 .lp-pack h2{margin:0 0 .4rem;font-size:1.7rem;line-height:1.2;font-weight:600}
 .lp-pack .lp-badge{position:absolute;top:2.1rem;right:1.5rem;margin:0;font-size:.7rem}
 .lp-pack .lp-plan__for{min-height:3em}.lp-pack .lp-price{flex-wrap:wrap}.lp-pack .lp-price strong{font-size:3rem}
-.lp-pack .lp-ticks{grid-template-columns:1fr;margin-top:1.75rem;padding-top:1.75rem;border-top:1px solid #e3e6e3}
+.lp-pack .lp-ticks{grid-template-columns:1fr;margin:1.75rem 0 1.5rem;padding-top:1.75rem;border-top:1px solid #e3e6e3}
+.lp-pack-extra{display:flex;align-items:flex-start;gap:.85rem;margin-top:auto;padding:.95rem 1rem;border:1px solid #e7e2d3;border-radius:.9rem;background:#faf9f4;text-align:left}
+.lp-pack-extra-icon{display:grid;place-items:center;flex:none;width:2.35rem;height:2.35rem;border-radius:50%;border:1px solid #f1ca4b;background:#fff5cc;color:#0d1b17}
+.lp-pack-extra-icon svg{width:1.1rem;height:1.1rem}
+.lp-pack-extra strong{display:block;font-size:.9rem;font-weight:700;line-height:1.35;color:#0d1b17}
+.lp-pack-extra p{margin:.2rem 0 0;font-size:.84rem;line-height:1.45;color:#4a5550}
+.lp-pack-extra em{font-style:normal;font-weight:700;color:#8a6200}
 .lp-packs__client{margin:1.75rem 0 0;color:#4a5550;text-align:center}.lp-packs__client a{color:inherit;text-decoration:underline}
 .lp-compare--packs{padding-top:0}
 .lp-billing{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-bottom:2rem}

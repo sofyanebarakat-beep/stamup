@@ -553,6 +553,8 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
   assert.match(en, /Pay monthly[\s\S]*Pay yearly[\s\S]*Save up to 20% with yearly/);
   assert.match(en, /€23\.99/);
   assert.match(en, /€119\.99/);
+  assert.match(fr, /Comprend 1 établissement et 1 carte de fidélité[\s\S]*17 €\/mois/);
+  assert.match(en, /Includes 1 location and 1 loyalty card[\s\S]*€17\/month\./);
   assert.match(css, /\.lp-table--notion thead th\{position:sticky/);
   assert.match(js, /setBilling/);
 });
