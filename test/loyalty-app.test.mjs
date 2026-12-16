@@ -76,14 +76,11 @@ test('reviews, ads, team and support chat are wired in the client and super admi
   for (const token of ['data-google-connect', 'adsView', 'data-ads-tab', 'teamView', 'client-team', 'staffMembership', 'chatView', 'send_support_message']) {
     assert.ok(clientJs.includes(token), `missing ${token} in client.js`);
   }
-  const [wsJs, packsJs] = await Promise.all([file('loyalty/assets/admin-workspace.js'), file('loyalty/assets/packs.js')]);
-  for (const token of ['client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'StamupPacks.select', 'StamupPacks.assign']) {
+  const wsJs = await file('loyalty/assets/admin-workspace.js');
+  for (const token of ['google_reviews', 'client_google_reviews_metrics', 'client_ads_entries', 'data-seed-ads', 'renderChat', 'support_chat', 'StamupPacks.select', 'StamupPacks.assign']) {
     assert.ok(wsJs.includes(token), `missing ${token} in admin-workspace.js`);
   }
-  for (const token of ['google_reviews', 'support_chat']) {
-    assert.ok(packsJs.includes(token), `missing ${token} in packs.js`);
-  }
-  assert.doesNotMatch(wsJs, /data-feat=/, 'individual feature toggles removed from admin #features');
+  assert.match(wsJs, /data-feat=/, 'individual feature toggles available in admin #features');
 });
 
 test('manual clients discover inactive modules and activate pack modules or request activation', async () => {

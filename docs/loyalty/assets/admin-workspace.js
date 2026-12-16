@@ -58,35 +58,72 @@ window.StamupAdminWorkspace = (function () {
     var box = ctx.box, db = ctx.db, state = ctx.state;
     var byClient = {};
     (state.features || []).forEach(function (f) { byClient[f.client_id] = f; });
+    var cols = [
+      ['loyalty', 'Loyalty'],
+      ['analytics', 'Analytics'],
+      ['seo_geo', 'SEO / GEO'],
+      ['social_media', 'Social Media'],
+      ['content_calendar', 'Content Calendar'],
+      ['credits', 'Crédits'],
+      ['google_reviews', 'Avis Google'],
+      ['ads', 'Publicité'],
+      ['team', 'Équipe'],
+      ['support_chat', 'Messagerie'],
+    ];
     var rows = (state.profiles || []).map(function (p) {
-      var f = byClient[p.id] || { pack: 'stamp', loyalty: true, credits: true };
-      return '<tr data-client-id="' + e(p.id) + '"><td><strong>' + e(p.business_name || 'Commerce') + '</strong><br><small>' + e(p.city || p.contact_name || p.id.slice(0, 8)) + '</small></td><td>' + window.StamupPacks.select(p.id, f, e(p.business_name || 'Commerce')) + '</td><td><span class="ws-muted" data-feat-status>—</span></td></tr>';
+      var f = byClient[p.id] || { loyalty: true, analytics: false, seo_geo: false, social_media: false, content_calendar: false, credits: true, google_reviews: false, ads: false, team: false, support_chat: false };
+      return '<tr data-client-id="' + e(p.id) + '"><td><strong>' + e(p.business_name || 'Commerce') + '</strong><br><small>' + e(p.city || p.contact_name || p.id.slice(0, 8)) + '</small></td><td>' + window.StamupPacks.select(p.id, f, e(p.business_name || 'Commerce')) + '</td>' +
+        cols.map(function (c) {
+          var on = c[0] === 'loyalty' || c[0] === 'credits' ? f[c[0]] !== false : !!f[c[0]];
+          return '<td style="text-align:center"><label class="ws-switch"><input type="checkbox" data-feat="' + c[0] + '"' + (on ? ' checked' : '') + ' aria-label="' + e(c[1]) + ' pour ' + e(p.business_name || '') + '"><span></span></label></td>';
+        }).join('') +
+        '<td><span class="ws-muted" data-feat-status>—</span></td></tr>';
     }).join('');
 
-    box.innerHTML = ctx.head('ACCÈS CLIENTS', 'Client features', 'Choisissez le pack de chaque client : Stamp (gratuit), Bloom (29,99 € HT / mois) ou Grow (149,99 € HT / mois).') +
-      '<section class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th><th>Pack</th><th>Statut</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="3"><div class="empty-state">Aucun client.</div></td></tr>') + '</tbody></table></div></section><div data-google-overview style="margin-top:16px"></div>';
+    box.innerHTML = ctx.head('ACCÈS CLIENTS', 'Client features', 'Choisissez le pack de chaque client : Stamp (gratuit), Bloom (29,99 € HT / mois) ou Grow (149,99 € HT / mois). Les boutons ajoutent ou retirent un seul module.') +
+      '<section class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th><th>Pack</th>' +
+      cols.map(function (c) { return '<th style="text-align:center">' + e(c[1]) + '</th>'; }).join('') +
+      '<th>Statut</th></tr></thead><tbody>' + (rows || '<tr><td colspan="13"><div class="empty-state">Aucun client.</div></td></tr>') + '</tbody></table></div></section><div data-google-overview style="margin-top:16px"></div>';
     var googleBox = box.querySelector('[data-google-overview]');
     window.StamupGoogle.admin(googleBox, db);
 
     box.querySelectorAll('tr[data-client-id]').forEach(function (tr) {
       tr.addEventListener('change', async function (ev) {
-        if (!ev.target.matches('[data-client-pack]')) return;
         var cid = tr.dataset.clientId;
         var st = tr.querySelector('[data-feat-status]');
-        var before = byClient[cid] || { pack: 'stamp' }, shop = (state.profiles.find(function (x) { return x.id === cid; }) || {}).business_name || 'ce commerce';
-        try {
-          var row = await window.StamupPacks.assign(db, cid, ev.target.value, before, shop);
-          if (!row) { ev.target.value = window.StamupPacks.get(before.pack).id; return; }
-          var at = state.features.findIndex(function (x) { return x.client_id === cid; });
-          if (at >= 0) state.features[at] = row; else state.features.push(row);
-          renderFeatures(ctx);
-          st = box.querySelector('tr[data-client-id="' + cid + '"] [data-feat-status]');
-          st.textContent = 'Pack enregistré ✓'; st.style.color = '#15803D';
-        } catch (x) {
-          ev.target.value = window.StamupPacks.get(before.pack).id;
-          st.textContent = 'Erreur : ' + x.message; st.style.color = '#c53939';
+        if (ev.target.matches('[data-client-pack]')) {
+          var before = byClient[cid] || { pack: 'stamp' }, shop = (state.profiles.find(function (x) { return x.id === cid; }) || {}).business_name || 'ce commerce';
+          try {
+            var row = await window.StamupPacks.assign(db, cid, ev.target.value, before, shop);
+            if (!row) { ev.target.value = window.StamupPacks.get(before.pack).id; return; }
+            var at = state.features.findIndex(function (x) { return x.client_id === cid; });
+            if (at >= 0) state.features[at] = row; else state.features.push(row);
+            renderFeatures(ctx);
+            st = box.querySelector('tr[data-client-id="' + cid + '"] [data-feat-status]');
+            st.textContent = 'Pack enregistré ✓'; st.style.color = '#15803D';
+          } catch (x) {
+            ev.target.value = window.StamupPacks.get(before.pack).id;
+            st.textContent = 'Erreur : ' + x.message; st.style.color = '#c53939';
+          }
+          return;
         }
+        var payload = { client_id: cid, updated_at: new Date().toISOString() };
+        cols.forEach(function (c) { payload[c[0]] = !!tr.querySelector('[data-feat="' + c[0] + '"]').checked; });
+        var sess = (await db.auth.getSession()).data.session;
+        if (sess && sess.user) payload.updated_by = sess.user.id;
+        st.textContent = 'Enregistrement…';
+        var r = await db.from('client_feature_access').upsert(payload, { onConflict: 'client_id' });
+        if (r.error) {
+          st.textContent = 'Erreur : ' + r.error.message;
+          st.style.color = '#c53939';
+          return;
+        }
+        st.textContent = 'Enregistré ✓';
+        st.style.color = '#15803D';
+        payload = byClient[cid] = Object.assign({}, byClient[cid], payload); // keeps the pack
+        var idx = state.features.findIndex(function (x) { return x.client_id === cid; });
+        if (idx >= 0) state.features[idx] = payload; else state.features.push(payload);
+        if (ev.target.dataset.feat === 'google_reviews') window.StamupGoogle.admin(googleBox, db);
       });
     });
   }
