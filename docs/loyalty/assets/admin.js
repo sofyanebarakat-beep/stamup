@@ -276,7 +276,20 @@ function printStudio(id){
   f.querySelector('[data-rgb]').onclick=function(){make(this,function(){return P.pdf(ready,studio.model,[studio.size],slug+'-'+studio.model+'-'+studio.size+'.pdf')})};
   refresh().catch(function(x){m.textContent='Aperçu impossible : '+x.message});
 }
-// Super Admin push broadcasts to Stamup Business merchant phones.
+// Stamup branded email HTML using the official header & footer template.
+function buildEmailHtml(opts){
+  var subj=e(opts.subject||'Message Stamup'),title=e(opts.heading||''),ctaLabel=e(opts.ctaLabel||''),ctaUrl=e(opts.ctaUrl||'');
+  var paras=String(opts.body||'').trim().split(/\n\s*\n/).filter(Boolean).map(function(p){
+    return'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#4A473F;text-align:left;">'+e(p).replace(/\n/g,'<br>')+'</p>';
+  }).join('');
+  var cta=ctaLabel&&/^https?:\/\//i.test(opts.ctaUrl||'')?'<p style="margin:20px 0 8px;text-align:left;"><a href="'+ctaUrl+'" style="display:inline-block;padding:12px 24px;border-radius:48px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">'+ctaLabel+'</a></p>':'';
+  return'<!doctype html><html lang="fr"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>'+subj+'</title><style>a{color:#171717;}@media (max-width:620px){.st-card{border-radius:0!important;}}</style></head><body style="margin:0;padding:0;background:#F8F7F2;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F7F2;padding:28px 12px;"><tr><td align="center"><table role="presentation" class="st-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;border:1px solid #EAE7DE;">'+
+    '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#171717" style="background:#171717;padding:30px 32px 28px;"><a href="https://stamup.app" style="text-decoration:none;"><img src="https://stamup.app/images/stamup-brand/email/stamup-logo-animated-dark.gif" width="188" height="44" alt="Stamup" style="display:block;margin:0 auto;width:188px;height:44px;border:0;outline:none;text-decoration:none;color:#ffffff;font-family:Arial,sans-serif;font-size:22px;font-weight:bold;"></a></td></tr><tr><td bgcolor="#F1CA4B" style="background:#F1CA4B;height:4px;line-height:4px;font-size:0;">&nbsp;</td></tr></table></td></tr>'+
+    '<tr><td style="padding:30px 0 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+(title?'<tr><td style="padding:6px 32px 14px;"><h1 style="margin:0;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;font-size:26px;line-height:1.25;font-weight:800;color:#171717;text-align:left;">'+title+'</h1></td></tr>':'')+'</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 32px 4px;">'+(paras||'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#8E897D;text-align:left;">Votre message apparaîtra ici…</p>')+cta+'</td></tr></table></td></tr>'+
+    '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#171717" style="background:#171717;padding:32px 32px 28px;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;"><img src="https://stamup.app/images/stamup-brand/email/stamup-butterfly-yellow.png" width="40" height="40" alt="" style="display:block;margin:0 auto 10px;width:40px;height:40px;border:0;"><p style="margin:0;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.5px;color:#ffffff;">stamup<span style="color:#F1CA4B;">.</span></p><p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#BDB8AA;">Chaque tampon fait grandir votre commerce.</p><p style="margin:18px 0 0;"><a href="https://stamup.app/loyalty/?lang=fr&amp;source=email" style="display:inline-block;padding:11px 22px;border-radius:48px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">Ouvrir mon espace</a></p><p style="margin:20px 0 0;font-size:13px;line-height:1.6;"><a href="https://stamup.app" style="color:#ffffff;text-decoration:none;font-weight:600;">stamup.app</a><span style="color:#5C5A54;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="https://stamup.app/tarifs/" style="color:#ffffff;text-decoration:none;font-weight:600;">Tarifs</a><span style="color:#5C5A54;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="mailto:contact@sbmarketing.fr" style="color:#ffffff;text-decoration:none;font-weight:600;">Contact</a></p></td></tr><tr><td align="center" bgcolor="#F8F7F2" style="background:#F8F7F2;padding:20px 32px 24px;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;"><p style="margin:0;font-size:11px;line-height:1.6;color:#8E897D;">Stamup · Communication directe à nos commerçants partenaires.</p><p style="margin:8px 0 0;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#C79D18;">Stamp. Bloom. Grow.</p></td></tr></table></td></tr>'+
+    '</table></td></tr></table></body></html>';
+}
+// Super Admin push broadcasts to Stamup Business merchant phones + branded Stamup emails.
 function pushBroadcasts(){
   var activeShops={};state.devices.forEach(function(x){activeShops[x.establishment_id]=true});
   var audienceLabels={all:'Tous les commerces',inactive_14d:'Inactifs (14 jours)',missing_setup:'Configuration incomplète',single:'Un commerce'};
@@ -286,6 +299,11 @@ function pushBroadcasts(){
     ['Astuce push','Faites revenir vos clients cette semaine','Envoyez une petite offre push à vos clients fidèles en 30 secondes depuis votre espace Stamup.','#push'],
     ['Nouveauté Stamup','Nouveauté disponible sur Stamup','Découvrez les dernières améliorations de votre espace commerçant Stamup Business.','#overview']
   ];
+  var replyCc=(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com';
+  var senderEmail='Stamup <hi@stamup.app>';
+  var leadOptions=(state.leads||[]).filter(function(x){return x.email}).map(function(x){
+    return'<option value="'+e(x.email)+'" data-lead-name="'+e(x.business_name||x.full_name||'')+'">'+e((x.business_name||'Prospect')+' · '+x.email)+'</option>';
+  }).join('');
   function matching(aud,shopId){
     var list=state.devices.slice();
     if(aud==='single')list=list.filter(function(x){return x.establishment_id===shopId});
@@ -298,7 +316,7 @@ function pushBroadcasts(){
     var target=b.audience==='single'?((shopOf(b.target_establishment_id)||{}).business_name||'Commerce'):(audienceLabels[b.audience]||b.audience);
     return'<tr><td>'+d(b.created_at)+'</td><td><strong>'+e(target)+'</strong><br><small>'+n(b.targeted_shops)+' commerce'+(b.targeted_shops>1?'s':'')+'</small></td><td><strong>'+e(b.title)+'</strong><br><small>'+e(b.body)+'</small></td><td>'+e(routeLabels[b.route]||b.route)+'</td><td><span class="badge active">'+n(b.sent_count)+' envoyé'+(b.sent_count>1?'s':'')+'</span>'+(b.failed_count?' <span class="badge rejected">'+n(b.failed_count)+' échec'+(b.failed_count>1?'s':'')+'</span>':'')+'</td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="empty-state">Aucune notification envoyée aux commerçants pour le moment.</div>';
-  box.innerHTML=head('COMMUNICATION','Notifications push commerçants','Envoyez une alerte sur le téléphone Android ou iOS des commerçants utilisant l’application Stamup.')+
+  box.innerHTML=head('COMMUNICATION','Notifications push & E-mails','Envoyez une alerte sur le téléphone des commerçants ou un e-mail avec le modèle officiel Stamup.')+
     '<section class="stats-grid">'+stat('Téléphones connectés',state.devices.length,'Android & iOS')+stat('Commerces joignables',Object.keys(activeShops).length,'Avec alertes actives')+stat('Campagnes envoyées',state.broadcasts.length,'Historique super admin')+'</section>'+
     '<section class="panel"><div class="panel-head"><div><h2>Envoyer une notification push</h2><p>Choisissez une audience, rédigez votre message et sélectionnez la page ouverte au clic.</p></div></div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">'+ideas.map(function(x,i){return'<button type="button" class="small-btn" data-push-idea="'+i+'">'+e(x[0])+'</button>'}).join('')+'</div>'+
@@ -309,7 +327,23 @@ function pushBroadcasts(){
       '<label class="lp-field wide"><span>Titre</span><input name="title" required minlength="2" maxlength="120" placeholder="Ex. Faites revenir vos clients ce week-end"></label>'+
       '<label class="lp-field wide"><span>Message</span><textarea name="body" rows="3" required minlength="2" maxlength="300" placeholder="Ex. Envoyez une offre push en 30 secondes depuis votre espace Stamup."></textarea></label>'+
     '</div><p class="field-help" data-push-estimate></p><div class="form-actions"><button class="lp-primary green" type="submit">Envoyer la notification</button></div><p class="lp-message" data-push-msg role="status"></p></form></section>'+
-    '<section class="panel"><div class="panel-head"><div><h2>Historique des envois</h2><p>Toutes les campagnes envoyées aux commerçants Stamup.</p></div></div>'+rows+'</section>';
+    '<section class="panel"><div class="panel-head"><div><h2>Envoyer un e-mail</h2><p>Modèle officiel avec en-tête et pied de page Stamup. Expéditeur automatique : <strong>'+e(senderEmail)+'</strong>.</p></div></div>'+
+    '<form data-admin-email><div class="form-grid">'+
+      '<label class="lp-field"><span>Destinataire</span><select name="target"><option value="single_shop">Un commerce (client)</option><option value="all_shops">Tous les commerces ('+state.profiles.length+')</option><option value="lead">Une demande d’accès (prospect)</option><option value="custom">Adresse e-mail libre</option></select></label>'+
+      '<label class="lp-field" data-email-shop-wrap><span>Commerce</span><select name="shop_id"><option value="">Choisir un commerce…</option>'+state.profiles.map(function(p){return'<option value="'+e(p.id)+'">'+e((p.business_name||'Commerce')+(p.city?' · '+p.city:''))+'</option>'}).join('')+'</select></label>'+
+      '<label class="lp-field" data-email-lead-wrap hidden><span>Demande d’accès</span><select name="lead_email"><option value="">Choisir un prospect…</option>'+leadOptions+'</select></label>'+
+      '<label class="lp-field" data-email-to-wrap hidden><span>Adresse e-mail *</span><input name="to" type="text" placeholder="client@commerce.fr (séparées par des virgules si plusieurs)"></label>'+
+      '<label class="lp-field"><span>Expéditeur (automatique)</span><input name="from" value="'+e(senderEmail)+'" readonly></label>'+
+      '<label class="lp-field"><span>Réponse &amp; CC inclus</span><input name="cc" value="'+e(replyCc)+'" readonly></label>'+
+      '<label class="lp-field wide"><span>Objet de l’e-mail *</span><input name="subject" required maxlength="160" placeholder="Ex. Bienvenue sur votre nouvel espace Stamup"></label>'+
+      '<label class="lp-field wide"><span>Titre dans l’e-mail</span><input name="heading" maxlength="140" placeholder="Ex. Votre programme de fidélité est prêt"></label>'+
+      '<label class="lp-field wide"><span>Message *</span><textarea name="body" rows="5" required maxlength="5000" placeholder="Bonjour,&#10;&#10;Écrivez votre message ici…"></textarea></label>'+
+      '<label class="lp-field"><span>Bouton (optionnel)</span><input name="cta_label" maxlength="60" placeholder="Ex. Ouvrir mon espace"></label>'+
+      '<label class="lp-field"><span>Lien du bouton (optionnel)</span><input name="cta_url" type="url" placeholder="https://stamup.app/loyalty/dashboard/"></label>'+
+    '</div><p class="field-help">Si le destinataire répond, la réponse et une copie (CC) sont envoyées à <strong>'+e(replyCc)+'</strong>.</p>'+
+    '<div class="form-actions"><button class="small-btn" type="button" data-email-copy>Copier le HTML</button><button class="lp-primary green" type="submit">Envoyer l’e-mail</button></div><p class="lp-message" data-email-msg role="status"></p></form>'+
+    '<details style="margin-top:16px" open><summary style="cursor:pointer;font-weight:700;font-size:13px">Aperçu de l’e-mail (en-tête &amp; pied de page Stamup)</summary><iframe data-email-preview title="Aperçu de l’e-mail Stamup" sandbox style="width:100%;height:520px;margin-top:12px;border:1px solid #e5e7eb;border-radius:14px;background:#F8F7F2"></iframe></details></section>'+
+    '<section class="panel"><div class="panel-head"><div><h2>Historique des envois</h2><p>Toutes les campagnes push envoyées aux commerçants Stamup.</p></div></div>'+rows+'</section>';
   var f=box.querySelector('[data-admin-push]'),singleWrap=f.querySelector('[data-single-shop]'),est=f.querySelector('[data-push-estimate]'),msg=f.querySelector('[data-push-msg]');
   function updateEst(){
     var aud=f.elements.audience.value,shopId=f.elements.shop.value;
@@ -333,6 +367,58 @@ function pushBroadcasts(){
       await load();
     }catch(x){msg.textContent='Erreur : '+(x.message||'Impossible d’envoyer la notification.')}
     b.disabled=false;b.textContent='Envoyer la notification';
+  };
+  var ef=box.querySelector('[data-admin-email]'),eMsg=ef.querySelector('[data-email-msg]'),previewFrame=box.querySelector('[data-email-preview]');
+  var shopWrap=ef.querySelector('[data-email-shop-wrap]'),leadWrap=ef.querySelector('[data-email-lead-wrap]'),toWrap=ef.querySelector('[data-email-to-wrap]');
+  function emailHtmlNow(){
+    return buildEmailHtml({subject:ef.elements.subject.value.trim(),heading:ef.elements.heading.value.trim(),body:ef.elements.body.value,ctaLabel:ef.elements.cta_label.value.trim(),ctaUrl:ef.elements.cta_url.value.trim()});
+  }
+  function syncEmailTarget(){
+    var t=ef.elements.target.value;
+    shopWrap.hidden=t!=='single_shop';
+    leadWrap.hidden=t!=='lead';
+    toWrap.hidden=t!=='custom'&&t!=='lead';
+    if(t==='lead'&&ef.elements.lead_email.value)ef.elements.to.value=ef.elements.lead_email.value;
+  }
+  function drawEmailPreview(){previewFrame.srcdoc=emailHtmlNow()}
+  ef.elements.target.onchange=syncEmailTarget;
+  ef.elements.lead_email.onchange=function(){if(this.value)ef.elements.to.value=this.value};
+  ef.oninput=drawEmailPreview;
+  syncEmailTarget();drawEmailPreview();
+  ef.querySelector('[data-email-copy]').onclick=async function(){
+    try{await navigator.clipboard.writeText(emailHtmlNow());eMsg.style.color='#15803D';eMsg.textContent='Code HTML copié ✓'}
+    catch(x){eMsg.style.color='#c53939';eMsg.textContent='Copie impossible.'}
+  };
+  ef.onsubmit=async function(ev){
+    ev.preventDefault();eMsg.textContent='';eMsg.style.color='';
+    var b=ef.querySelector('[type=submit]'),t=ef.elements.target.value,shopId=ef.elements.shop_id.value,toRaw=ef.elements.to.value.trim();
+    if(t==='single_shop'&&!shopId){eMsg.textContent='Sélectionnez un commerce.';return}
+    if((t==='custom'||t==='lead')&&!toRaw){eMsg.textContent='Saisissez au moins une adresse e-mail.';return}
+    b.disabled=true;b.textContent='Envoi en cours…';
+    try{
+      var data=await invoke({
+        action:'send_custom_email',
+        from:senderEmail,
+        reply_to:replyCc,
+        cc:[replyCc],
+        target:t,
+        establishment_id:t==='single_shop'?shopId:null,
+        to:t==='custom'||t==='lead'?toRaw.split(/[\s,;]+/).filter(Boolean):[],
+        subject:ef.elements.subject.value.trim(),
+        heading:ef.elements.heading.value.trim(),
+        body:ef.elements.body.value.trim(),
+        cta_label:ef.elements.cta_label.value.trim(),
+        cta_url:ef.elements.cta_url.value.trim(),
+        html:emailHtmlNow()
+      });
+      var sent=Number((data&&data.sent)!=null?data.sent:1);
+      eMsg.style.color='#15803D';eMsg.textContent='E-mail envoyé ✓ ('+n(sent)+' destinataire'+(sent>1?'s':'')+', CC '+replyCc+').';
+      ef.elements.subject.value='';ef.elements.heading.value='';ef.elements.body.value='';drawEmailPreview();
+    }catch(x){
+      eMsg.style.color='#c53939';
+      eMsg.textContent='Erreur : '+(x.message||'Impossible d’envoyer l’e-mail.');
+    }
+    b.disabled=false;b.textContent='Envoyer l’e-mail';
   };
 }
 function wsCtx(){return{box:box,db:db,state:state,head:head,reload:load}}
