@@ -532,3 +532,27 @@ test('Geo Push (#geopush) and Apple/Google Wallet section is prepared and includ
   assert.match(frPricing, /Apple Wallet &amp; Google Wallet[\s\S]*Geo Push/);
   assert.match(enPricing, /Apple Wallet or Google Wallet[\s\S]*100 meters \(330 feet\)/);
 });
+
+test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly (save up to 20%) toggle', async () => {
+  const [fr, en, css, js] = await Promise.all([
+    file('tarifs/index.html'),
+    file('en/digital-loyalty-card/pricing/index.html'),
+    file('css/loyalty-pricing.css'),
+    file('js/loyalty-pricing.js'),
+  ]);
+  for (const html of [fr, en]) {
+    assert.match(html, /lp-table--notion/);
+    assert.match(html, /lp-th-cta/);
+    assert.match(html, /data-billing="monthly"/);
+    assert.match(html, /data-billing="yearly"/);
+    assert.match(html, /loyalty-pricing\.js/);
+  }
+  assert.match(fr, /Paiement mensuel[\s\S]*Paiement annuel[\s\S]*Économisez jusqu’à 20 %/);
+  assert.match(fr, /23,99 €/);
+  assert.match(fr, /119,99 €/);
+  assert.match(en, /Pay monthly[\s\S]*Pay yearly[\s\S]*Save up to 20% with yearly/);
+  assert.match(en, /€23\.99/);
+  assert.match(en, /€119\.99/);
+  assert.match(css, /\.lp-table--notion thead th\{position:sticky/);
+  assert.match(js, /setBilling/);
+});

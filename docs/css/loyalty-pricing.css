@@ -84,5 +84,37 @@ html{font-size:calc(.8126951092611863rem + .20811654526534862vw)}
 .lp-pack .lp-plan__for{min-height:3em}.lp-pack .lp-price{flex-wrap:wrap}.lp-pack .lp-price strong{font-size:3rem}
 .lp-pack .lp-ticks{grid-template-columns:1fr;margin-top:1.75rem;padding-top:1.75rem;border-top:1px solid #e3e6e3}
 .lp-packs__client{margin:1.75rem 0 0;color:#4a5550;text-align:center}.lp-packs__client a{color:inherit;text-decoration:underline}
-.lp-compare--packs{padding-top:0}.lp-table--packs col.lp-col-feature{width:43%}.lp-table--packs tr.lp-row-price td{font-weight:600}
+.lp-compare--packs{padding-top:0}
+.lp-billing{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-bottom:2rem}
+.lp-save-pill{display:inline-flex;align-items:center;padding:.45rem .9rem;border:1px solid #f1ca4b;border-radius:999px;background:#fff8df;color:#634806;font-size:.86rem;font-weight:600;transition:background .15s,color .15s}
+.lp-save-pill.is-active{background:#f1ca4b;color:#07110d}
+
+/* Notion-style sticky pack comparison matrix with Stamup branding */
+.lp-table-scroll{width:100%}
+.lp-table--notion{width:100%;border-collapse:collapse;table-layout:fixed}
+.lp-table--notion col.lp-col-feature{width:37%}
+.lp-table--notion thead th{position:sticky;top:0;z-index:4;padding:1.25rem .75rem 1.15rem;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-bottom:1px solid #e7e5e0;text-align:left;vertical-align:top}
+.lp-table--notion thead th:first-child{padding-left:0}
+.lp-th-plan{display:grid;gap:.2rem}
+.lp-th-name{font-size:1.05rem;font-weight:700;color:#0d1b17;line-height:1.25}
+.lp-th-price{font-size:.88rem;font-weight:500;color:#5b5e5c;line-height:1.35}
+.lp-th-cta{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:2.35rem;margin-top:.55rem;padding:.4rem .85rem;border-radius:999px;font-size:.86rem;font-weight:600;text-decoration:none;transition:background .15s,color .15s}
+.lp-th-cta--brand{background:#f1ca4b;color:#07110d}
+.lp-th-cta--brand:hover{background:#e3b930;color:#07110d}
+.lp-th-cta--dark{background:#07110d;color:#fff}
+.lp-th-cta--dark:hover{background:#25332d;color:#fff}
+.lp-table--notion tbody th[colspan]{padding:2.75rem 0 .75rem;border-bottom:0;color:#7a7871;font-size:.92rem;font-weight:500;text-align:left}
+.lp-table--notion tbody tr:first-child th[colspan]{padding-top:1.75rem}
+.lp-table--notion tbody td,.lp-table--notion tbody th[scope="row"]{padding:.95rem .75rem;border-bottom:1px solid #ecebe8;text-align:left;vertical-align:top;font-size:.92rem;line-height:1.45;color:#0d1b17}
+.lp-table--notion tbody th[scope="row"]{padding-left:0;font-weight:600}
+.lp-feat-label{display:inline;border-bottom:1px dotted #bdbab3;padding-bottom:1px}
+.lp-table--notion tbody td small{display:block;margin-top:.15rem;color:#7a7871;font-size:.82rem;font-weight:400}
+.lp-table--notion tbody tr.lp-row-price td{font-weight:600}
+.lp-tick{display:inline-block;width:1.05rem;height:1.05rem;vertical-align:middle;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8.5' fill='none' stroke='%230d1b17' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.lp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:899px){.lp-packs{grid-template-columns:1fr}.lp-pack .lp-plan__for{min-height:0}}
+@media (max-width:820px){
+  .lp-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .lp-table--notion{min-width:660px}
+  .lp-table--notion thead th{position:static}
+}
