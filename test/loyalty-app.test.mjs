@@ -558,3 +558,19 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
   assert.match(css, /\.lp-table--notion thead th\{position:sticky/);
   assert.match(js, /setBilling/);
 });
+
+test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) and Geo Push allows Utiliser sans Wallet', async () => {
+  const [dashboard, client, css] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/dashboard.css'),
+  ]);
+  assert.match(dashboard, /href="#email"\s+data-route="email"/);
+  assert.match(client, /Utiliser sans Wallet/);
+  assert.match(client, /name="without_wallet"/);
+  assert.match(client, /email:'E-mail marketing'/);
+  assert.match(client, /var loyaltyRoutes=\[[^\]]*'email'[^\]]*'geopush'[^\]]*\]/);
+  assert.match(client, /email:emailMarketingView/);
+  assert.match(client, /name="ch_email"[\s\S]*name="ch_wallet"[\s\S]*name="ch_sms" disabled[\s\S]*Bientôt/);
+  assert.match(css, /\.em-channels/);
+});

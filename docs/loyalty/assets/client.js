@@ -24,7 +24,7 @@
     await load();
     if(state.session)window.LoyaltyLive.watch(db,function(){return load(true)});
   }
-  var labels={overview:'Vue d’ensemble',card:'Carte de fidélité',customers:'Clients',visits:'Visites',rewards:'Récompenses',qr:'Kit Marketing',geopush:'Geo Push',reviews:'Avis Google',magic:'Magic Avis',protection:'Protection anti-fraude',settings:'Paramètres',push:'Notifications push',analytics:'Analytics','seo-geo':'SEO / GEO','social-media':'Social Media','content-calendar':'Content Calendar',credits:'Crédits',ads:'Publicité (Ads)',team:'Équipe',chat:'Messagerie',pack:'Mon pack'};
+  var labels={overview:'Vue d’ensemble',card:'Carte de fidélité',customers:'Clients',visits:'Visites',rewards:'Récompenses',qr:'Kit Marketing',email:'E-mail marketing',geopush:'Geo Push',reviews:'Avis Google',magic:'Magic Avis',protection:'Protection anti-fraude',settings:'Paramètres',push:'Notifications push',analytics:'Analytics','seo-geo':'SEO / GEO','social-media':'Social Media','content-calendar':'Content Calendar',credits:'Crédits',ads:'Publicité (Ads)',team:'Équipe',chat:'Messagerie',pack:'Mon pack'};
   // Lucide icons used inside the pages.
   var ICONS={palette:'<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H15a2 2 0 0 0-1.4 3.4c.8.9.2 2.6-1.6 2.6z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15 7.5h.01"/>',tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2c0 .5.2 1 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',clip:'<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 0 1 5.6 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',pencil:'<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8z"/><path d="m15 5 4 4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',check:'<path d="M20 6 9 17l-5-5"/>',refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M16 12h1M12 21v-1"/>',calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',star:'<path d="M11.5 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.16z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'};
   function icon(name){return'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[name]+'</svg>'}
@@ -158,6 +158,7 @@
     card_offer:{title:'Besoin d’aide pour choisir votre offre ?',desc:'L’équipe Stamup peut configurer les tampons et la récompense idéale pour votre commerce.',reqTitle:'Carte fidélité · Aide sur l’offre et les textes',category:'content_change',reqDesc:'Demande envoyée depuis Carte de fidélité : merci de nous aider à configurer l’offre, la récompense et les textes.'},
     qr_poster:{title:'Besoin d’affiches ou de stickers sur mesure ?',desc:'Confiez la préparation de vos visuels QR code ou fichiers d’impression à l’équipe Stamup.',reqTitle:'Kit Marketing · Préparation sur mesure',category:'content_change',reqDesc:'Demande envoyée depuis Kit Marketing : merci de préparer nos affiches ou stickers QR code sur mesure.'},
     push_campaign:{title:'Pas le temps de rédiger vos offres ?',desc:'L’équipe Stamup peut rédiger et préparer votre prochaine campagne de notification.',reqTitle:'Notifications push · Rédaction de campagne',category:'content_change',reqDesc:'Demande envoyée depuis Notifications push : merci de rédiger et préparer une notification pour nos clients.'},
+    email_campaign:{title:'Besoin d’envoyer une campagne e-mail sur mesure ?',desc:'Confiez la mise en forme et l’envoi de votre campagne e-mail à l’équipe Stamup.',reqTitle:'E-mail marketing · Envoi de campagne',category:'content_change',reqDesc:'Demande envoyée depuis E-mail marketing : merci de préparer et envoyer cette offre par e-mail à nos clients.'},
     protection_setup:{title:'Besoin d’aide pour la sécurité ou la position ?',desc:'L’équipe Stamup peut vérifier vos réglages anti-fraude et la géolocalisation avec vous.',reqTitle:'Protection anti-fraude · Aide à la configuration',category:'other',reqDesc:'Demande envoyée depuis Protection anti-fraude : merci de nous aider à régler la sécurité et la position du commerce.'},
     settings_setup:{title:'Besoin d’aide pour votre fiche ou position ?',desc:'Demandez à l’équipe Stamup de compléter vos informations ou de vérifier votre position.',reqTitle:'Paramètres · Mise à jour fiche commerce',category:'other',reqDesc:'Demande envoyée depuis Paramètres : merci de nous aider à configurer les informations ou la position du commerce.'}
   };
@@ -657,20 +658,22 @@
   function riskName(type){return{duplicate_scan_blocked:'Scan en double bloqué',rapid_scan_blocked:'Scan trop rapide',scan_limit_reached:'Limite quotidienne atteinte',scan_too_far:'Visite hors du commerce',card_limit_reached:'Créations de cartes inhabituelles'}[type]||type}
   // Push notifications page lives in push.js.
   function pushView(){window.LoyaltyPush.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,date:date,setDirty:function(v){dirty=v},askHtml:askStamupBox('push_campaign'),bindAsk:bindAskStamup})}
-  // Geo Push (100 m / 330 ft) & Apple/Google Wallet prepared section — available on Stamp (free), Bloom & Grow.
+  // Geo Push (100 m / 330 ft) & Apple/Google Wallet + Sans Wallet prepared section — available on Stamp (free), Bloom & Grow.
   function geopushView(){
     var shop=(state.profile&&state.profile.business_name)||'Votre commerce',posReady=hasPosition(),walletOn=!state.program||state.program.wallet_enabled!==false;
     var defaultTitle=shop+' · À proximité',defaultMsg='Vous passez devant ? Profitez de votre carte de fidélité et de nos promotions du moment.';
     var pinSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
     var walletSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M16 12h6M2 10h20"/></svg>';
+    var webSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
     var IDEAS=[['Promo à proximité',shop+' tout près !','Vous êtes à moins de 100 m : présentez votre carte et profitez de nos offres en boutique.'],['Offre du jour',shop+' · Offre du jour','-10 % aujourd’hui en présentant votre carte Wallet en caisse.'],['Rappel carte',shop+' vous attend','Vos tampons sont prêts sur votre carte : passez nous voir !']];
     content.innerHTML=head('','Geo Push','Envoyez un message à vos clients lorsqu’ils passent à moins de 100 mètres (330 pieds) de votre point de vente.')+
       (posReady?'<div class="sbx-banner info">'+pinSvg+'<div><strong>Point de vente localisé</strong><p>Zone prête autour de votre boutique : 100 mètres (330 pieds). Aucune action supplémentaire requise sur votre position.</p></div><a class="lp-secondary" href="#settings" style="margin-left:auto">Position</a></div>':'<div class="sbx-banner warning">'+icon('alert')+'<div><strong>Position du point de vente requise pour le Geo Push</strong><p>Enregistrez l’adresse GPS de votre boutique afin de définir le rayon de 100 mètres (330 pieds).</p></div><a class="lp-primary" href="#settings" style="margin-left:auto">Configurer</a></div>')+
       '<section class="panel km-section" data-geopush-wallets>'+
-        '<div class="km-section-head"><div><div class="km-badges"><span class="km-badge is-gold">Apple Wallet &amp; Google Wallet</span><span class="km-badge is-free">Inclus · Gratuit (Stamp)</span></div><h2>Une carte de fidélité digitale que vos clients gardent vraiment</h2><p>Vos clients conservent leur carte directement dans Apple Wallet ou Google Wallet pour recevoir automatiquement les rappels lorsque votre commerce est à moins de 100 mètres (330 pieds).</p></div></div>'+
+        '<div class="km-section-head"><div><div class="km-badges"><span class="km-badge is-gold">Apple Wallet &amp; Google Wallet</span><span class="km-badge is-free">Inclus · Gratuit (Stamp)</span></div><h2>Une carte de fidélité digitale que vos clients gardent vraiment</h2><p>Vos clients conservent leur carte dans Apple Wallet ou Google Wallet pour recevoir automatiquement les rappels à moins de 100 mètres (330 pieds) — ou peuvent l’utiliser sans Wallet depuis leur navigateur.</p></div></div>'+
         '<div class="geo-wallet-grid">'+
           '<article class="geo-wallet-card"><div class="geo-wallet-top"><div class="geo-wallet-brand"><span class="geo-wallet-icon">'+walletSvg+'</span><strong>Apple Wallet</strong></div><span class="badge pending">Bientôt disponible</span></div><p>Carte enregistrée dans Apple Wallet sur iPhone avec notification sur l’écran verrouillé à l’approche du point de vente (100 m / 330 ft).</p></article>'+
           '<article class="geo-wallet-card"><div class="geo-wallet-top"><div class="geo-wallet-brand"><span class="geo-wallet-icon">'+walletSvg+'</span><strong>Google Wallet</strong></div><span class="badge '+(walletOn?'active':'pending')+'">'+(walletOn?'Carte prête · Geo bientôt':'Bientôt disponible')+'</span></div><p>Carte enregistrée dans Google Wallet sur Android avec mise à jour automatique des tampons et future alerte de proximité.</p></article>'+
+          '<article class="geo-wallet-card"><div class="geo-wallet-top"><div class="geo-wallet-brand"><span class="geo-wallet-icon">'+webSvg+'</span><strong>Utiliser sans Wallet</strong></div><span class="badge active">Actif</span></div><p>Aucune obligation de Wallet : les clients sans Apple Wallet ou Google Wallet gardent leur carte dans le navigateur et reçoivent vos offres par <a href="#email">e-mail</a>.</p></article>'+
         '</div>'+
       '</section>'+
       '<div class="push-layout" style="margin-top:var(--s4)">'+
@@ -680,10 +683,11 @@
             '<div class="push-ideas" aria-label="Exemples de messages Geo Push">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-geo-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
             '<label class="lp-field"><span>Titre de l’alerte</span><input name="title" maxlength="60" value="'+esc(defaultTitle)+'"></label>'+
             '<label class="lp-field" style="margin-top:12px"><span>Message promotionnel</span><textarea name="body" maxlength="200" rows="3">'+esc(defaultMsg)+'</textarea></label>'+
+            '<label class="cx-switch" style="margin-top:14px"><input type="checkbox" name="without_wallet" checked><span aria-hidden="true"></span><b>Utiliser sans Wallet (autoriser carte navigateur &amp; e-mail)</b></label>'+
           '</section>'+
           '<section class="panel"><h2 class="push-step"><i>2</i>Déclenchement autour du commerce</h2>'+
             '<div class="geo-radius-row"><div><strong>Périmètre de déclenchement</strong><p class="push-hint" style="margin:2px 0 0">Déclenche la notification Wallet quand un client entre dans la zone du point de vente.</p></div><span class="geo-radius-pill">'+pinSvg+'100 mètres (330 pieds)</span></div>'+
-            '<div class="push-actions" style="margin-top:14px"><p class="lp-message" role="status" style="color:var(--text-2)">L’activation Geo Push (Apple Wallet &amp; Google Wallet) sera connectée prochainement.</p><button class="lp-primary km-order-btn" type="button" disabled aria-disabled="true">Activer le Geo Push — Bientôt disponible</button></div>'+
+            '<div class="push-actions" style="margin-top:14px"><p class="lp-message" role="status" data-geo-mode-note style="color:var(--text-2)">Mode préparé : Apple Wallet, Google Wallet et utilisation sans Wallet (carte web &amp; e-mail).</p><button class="lp-primary km-order-btn" type="button" disabled aria-disabled="true">Activer le Geo Push — Bientôt disponible</button></div>'+
           '</section>'+
         '</form>'+
         '<aside class="push-side">'+
@@ -695,10 +699,118 @@
             '<i class="push-home"></i></div></div>'+
         '</aside>'+
       '</div>';
-    var f=content.querySelector('[data-geopush-form]'),prevTitle=content.querySelector('[data-geo-prev-shop]'),prevBody=content.querySelector('[data-geo-prev-body]');
-    function syncPreview(){prevTitle.textContent=f.title.value.trim()||defaultTitle;prevBody.textContent=f.body.value.trim()||defaultMsg}
-    f.title.addEventListener('input',syncPreview);f.body.addEventListener('input',syncPreview);
+    var f=content.querySelector('[data-geopush-form]'),prevTitle=content.querySelector('[data-geo-prev-shop]'),prevBody=content.querySelector('[data-geo-prev-body]'),modeNote=content.querySelector('[data-geo-mode-note]');
+    function syncPreview(){
+      prevTitle.textContent=f.title.value.trim()||defaultTitle;
+      prevBody.textContent=f.body.value.trim()||defaultMsg;
+      if(modeNote)modeNote.textContent=f.without_wallet.checked?'Mode préparé : Apple Wallet, Google Wallet et utilisation sans Wallet (carte web & e-mail).':'Mode préparé : Apple Wallet et Google Wallet uniquement (bientôt disponible).';
+    }
+    f.title.addEventListener('input',syncPreview);f.body.addEventListener('input',syncPreview);f.without_wallet.addEventListener('change',syncPreview);
     content.querySelectorAll('[data-geo-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.geoIdea)];if(!x)return;f.title.value=x[1];f.body.value=x[2];syncPreview()}});
+  }
+  // Email marketing (#email) — available on Free Stamp (100 emails/mo + 2 Wallet campaigns/mo) and Bloom/Grow (unlimited).
+  // Allows selecting Email, Wallet (Apple/Google Wallet), or both, plus SMS (coming soon).
+  function emailMarketingView(){
+    var shop=(state.profile&&state.profile.business_name)||'Votre commerce',pack=window.StamupPacks.get(state.features&&state.features.pack),free=pack.id==='stamp',active=state.program&&state.program.status==='active';
+    var optIn=state.members.filter(function(m){return m.email&&m.email_marketing!==false});
+    var approved=state.visits.filter(function(x){return x.status==='approved'});
+    var IDEAS=[['Offre du moment',shop+' : une offre vous attend !','Aujourd’hui seulement : -10 % sur votre commande en présentant votre carte de fidélité en caisse.'],['Nouveauté','Nouveau chez '+shop,'Venez découvrir notre nouveauté de la semaine et cumulez vos tampons à chaque passage !'],['On vous attend','Vous nous manquez chez '+shop,'Cela fait un moment… Passez nous voir cette semaine, une attention vous attend sur votre carte.']];
+    function audienceMembers(aud){
+      var now=Date.now(),d30=30*86400000;
+      if(aud==='new30')return optIn.filter(function(m){return m.enrolled_at&&(now-new Date(m.enrolled_at).getTime())<=d30});
+      if(aud==='top10'){
+        var count={};approved.forEach(function(v){count[v.membership_id]=(count[v.membership_id]||0)+1});
+        var sorted=optIn.slice().sort(function(a,b){return(count[b.id]||0)-(count[a.id]||0)});
+        return sorted.slice(0,Math.max(1,Math.ceil(sorted.length*0.1))).filter(function(m){return optIn.length>0});
+      }
+      if(aud==='inactive30'){
+        var last={};state.visits.forEach(function(v){var t=new Date(v.requested_at||0).getTime();if(!last[v.membership_id]||t>last[v.membership_id])last[v.membership_id]=t});
+        return optIn.filter(function(m){var t=last[m.id]||(m.enrolled_at?new Date(m.enrolled_at).getTime():0);return!t||(now-t)>d30});
+      }
+      return optIn;
+    }
+    var mailSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+    var walletSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M16 12h6M2 10h20"/></svg>';
+    var smsSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    content.innerHTML=head('','E-mail marketing','Envoyez vos offres par e-mail et par Wallet à vos clients inscrits (inclus dans le pack '+esc(pack.name)+').')+
+      '<section class="stats-grid push-stats">'+
+        stat('E-mails / mois',free?100:'Illimités',free?'100 gratuits inclus (Stamp)':'Illimités ('+esc(pack.name)+')')+
+        stat('Campagnes Wallet / mois',free?2:'Illimitées',free?'2 / mois incluses (Stamp)':'Illimitées ('+esc(pack.name)+')')+
+        stat('Abonnés e-mail',optIn.length,'Sur '+fmt(state.members.length)+' client'+(state.members.length>1?'s':'')+' inscrit'+(state.members.length>1?'s':''))+
+        '<article class="stat-card"><small>E-mails de bienvenue</small><strong>Automatiques</strong><span>Inclus dès l’inscription</span></article>'+
+      '</section>'+
+      '<div class="push-layout">'+
+        '<form class="push-form" data-email-form novalidate>'+
+          '<section class="panel"><h2 class="push-step"><i>1</i>Canaux d’envoi</h2>'+
+            '<div class="em-channels">'+
+              '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_email" checked><span>'+mailSvg+' E-mail</span></label><span class="badge active">Inclus</span></div><p>'+(free?'100 e-mails gratuits par mois':'E-mails illimités')+' envoyés aux clients ayant accepté vos offres.</p></div>'+
+              '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_wallet" checked><span>'+walletSvg+' Wallet</span></label><span class="badge active">'+(free?'2 / mois':'Illimité')+'</span></div><p>Notification sur les cartes Apple Wallet &amp; Google Wallet ('+(free?'2 campagnes/mois sur Stamp':'campagnes illimitées')+').</p></div>'+
+              '<div class="em-channel is-soon"><div class="em-channel-head"><label><input type="checkbox" name="ch_sms" disabled aria-disabled="true"><span>'+smsSvg+' SMS</span></label><span class="badge pending">Bientôt</span></div><p>Campagnes SMS directes — bientôt disponible dans votre espace Stamup.</p></div>'+
+            '</div>'+
+            '<label class="cx-switch" style="margin-top:14px"><input type="checkbox" name="without_wallet" checked><span aria-hidden="true"></span><b>Utiliser sans Wallet (les clients sans Wallet reçoivent l’offre par e-mail et sur leur carte web)</b></label>'+
+          '</section>'+
+          '<section class="panel"><h2 class="push-step"><i>2</i>Public et message</h2>'+
+            '<label class="lp-field"><span>Destinataires</span><select name="audience"><option value="all">Tous les clients abonnés</option><option value="top10">Meilleurs clients (top 10 %)</option><option value="inactive30">Clients inactifs (30 jours)</option><option value="new30">Nouveaux clients (30 jours)</option></select></label>'+
+            '<div class="push-estimate" data-em-estimate>'+icon('users')+'<div><strong>Estimation des destinataires</strong><p data-em-count></p></div></div>'+
+            '<div class="push-ideas" style="margin-top:14px" aria-label="Idées de campagne">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-em-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
+            '<label class="lp-field"><span>Objet de l’e-mail / Titre Wallet</span><input name="subject" maxlength="80" placeholder="Ex. Une offre spéciale chez '+esc(shop)+'"></label>'+
+            '<label class="lp-field" style="margin-top:12px"><span>Message</span><textarea name="body" maxlength="500" rows="4" placeholder="Bonjour, présentez votre carte en boutique cette semaine et profitez de votre avantage !"></textarea></label>'+
+          '</section>'+
+          '<section class="panel"><h2 class="push-step"><i>3</i>Envoi</h2>'+
+            '<p class="push-note" data-em-send-note></p>'+
+            '<div class="push-actions"><p class="lp-message" data-em-msg role="alert"></p><button class="lp-primary push-send" type="submit" data-em-submit'+(active?'':' disabled')+'>Envoyer sur Wallet</button></div>'+
+            askStamupBox('email_campaign')+
+          '</section>'+
+        '</form>'+
+        '<aside class="push-side magic-preview">'+
+          '<p class="push-phone-label">Aperçu e-mail client</p>'+
+          '<div class="magic-mail"><small>De : '+esc(shop)+' · via Stamup</small><h3 data-em-prev-sub>Votre titre apparaîtra ici</h3><p data-em-prev-body>Votre message promotionnel apparaîtra ici avec le lien vers la carte de fidélité du client.</p><span class="badge active" data-em-prev-chan>E-mail + Wallet</span></div>'+
+        '</aside>'+
+      '</div>';
+    bindAskStamup(content);
+    var f=content.querySelector('[data-email-form]'),msg=content.querySelector('[data-em-msg]'),sub=content.querySelector('[data-em-submit]'),note=content.querySelector('[data-em-send-note]');
+    var prevSub=content.querySelector('[data-em-prev-sub]'),prevBody=content.querySelector('[data-em-prev-body]'),prevChan=content.querySelector('[data-em-prev-chan]'),cnt=content.querySelector('[data-em-count]');
+    function sync(){
+      var useEmail=f.ch_email.checked,useWallet=f.ch_wallet.checked,noWallet=f.without_wallet.checked;
+      var list=audienceMembers(f.audience.value);
+      if(cnt)cnt.textContent=list.length+' client'+(list.length>1?'s':'')+' abonné'+(list.length>1?'s':'')+' e-mail · '+state.members.length+' carte'+(state.members.length>1?'s':'')+' au total.';
+      prevSub.textContent=f.subject.value.trim()||'Une offre spéciale chez '+shop;
+      prevBody.textContent=f.body.value.trim()||'Bonjour, présentez votre carte en boutique cette semaine et profitez de votre avantage !';
+      var ch=[];if(useEmail)ch.push('E-mail');if(useWallet)ch.push('Wallet');if(noWallet)ch.push('Carte web');
+      if(prevChan)prevChan.textContent=ch.length?ch.join(' + '):'Sélectionnez un canal';
+      if(!useEmail&&!useWallet){
+        sub.disabled=true;sub.textContent='Choisissez un canal';
+        note.innerHTML=icon('info')+'<span>Sélectionnez E-mail et/ou Wallet pour préparer votre campagne. Le canal SMS est bientôt disponible.</span>';
+      }else if(useWallet&&!useEmail){
+        sub.disabled=!active;sub.textContent='Envoyer sur Wallet';
+        note.innerHTML=icon('info')+'<span>Envoie la campagne directement sur les cartes Wallet'+(free?' (dans la limite de 2 campagnes Wallet / mois sur Stamp)':'')+'.</span>';
+      }else if(useWallet&&useEmail){
+        sub.disabled=!active;sub.textContent='Envoyer sur Wallet maintenant';
+        note.innerHTML=icon('info')+'<span>L’envoi immédiat diffuse sur Wallet maintenant. L’envoi automatique groupé par e-mail sera connecté prochainement — vous pouvez confier l’envoi e-mail à Stamup ci-dessous.</span>';
+      }else{
+        sub.disabled=true;sub.textContent='E-mail automatique bientôt disponible';
+        note.innerHTML=icon('info')+'<span>L’envoi automatique par e-mail depuis cet espace arrive bientôt (100 e-mails gratuits / mois inclus). Sélectionnez Wallet pour diffuser maintenant ou demandez l’envoi à l’équipe Stamup ci-dessous.</span>';
+      }
+    }
+    f.addEventListener('input',sync);f.addEventListener('change',sync);
+    content.querySelectorAll('[data-em-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.emIdea)];if(!x)return;f.subject.value=x[1];f.body.value=x[2];sync()}});
+    f.onsubmit=async function(ev){
+      ev.preventDefault();msg.textContent='';
+      if(!f.ch_wallet.checked){return}
+      var title=f.subject.value.trim(),body=f.body.value.trim();
+      if(title.length<2){msg.textContent='L’objet doit faire au moins 2 caractères.';f.subject.focus();return}
+      if(body.length<2){msg.textContent='Le message doit faire au moins 2 caractères.';f.body.focus();return}
+      sub.disabled=true;sub.textContent='Envoi…';
+      try{
+        var r=await db.rpc('merchant_push_create',{p_title:title.slice(0,60),p_body:body.slice(0,200),p_audience:f.audience.value,p_send_at:null});
+        if(r.error)throw r.error;
+        if(r.data&&r.data.error){msg.textContent=r.data.error==='campaign_limit'||r.data.error==='monthly_limit'?'Limite mensuelle de 2 campagnes Wallet atteinte sur le pack Stamp.':r.data.error;sub.disabled=false;sync();return}
+        try{await db.functions.invoke('loyalty-push',{body:{action:'process'}})}catch(x){}
+        toast('Campagne Wallet envoyée ✓');f.subject.value='';f.body.value='';sync();
+      }catch(x){msg.textContent='Envoi impossible : '+(x.message||x)}
+      sub.disabled=!active;sync();
+    };
+    sync();
   }
   function packView(){window.StamupPacks.render({box:content,db:db,state:state,esc:esc,icon:icon,head:head,toast:toast,reload:load,adminView:adminView})}
   // Magic Avis lives in magic.js.
@@ -812,13 +924,13 @@
   function isFreePlan(){return window.StamupPacks.get(state.features&&state.features.pack).id==='stamp'}
   function featureEnabled(routeName){
     if(state.staffMembership){
-      var staffAllowed=state.staffMembership.role==='manager'?['overview','customers','visits','rewards','qr','geopush'].concat(isFreePlan()?[]:['push']):['visits','rewards'];
+      var staffAllowed=state.staffMembership.role==='manager'?['overview','customers','visits','rewards','qr','email','geopush'].concat(isFreePlan()?[]:['push']):['visits','rewards'];
       return staffAllowed.indexOf(routeName)>=0;
     }
     if(routeName==='push')return state.features.loyalty!==false&&!isFreePlan();
     if(routeName==='magic')return state.features.loyalty!==false&&state.features.google_reviews===true&&(!manualClient()||featureActive('reviews'));
     if(routeName==='reviews')return state.features.google_reviews===true;
-    var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','geopush','protection'];
+    var loyaltyRoutes=['overview','card','customers','visits','rewards','qr','email','geopush','protection'];
     if(loyaltyRoutes.indexOf(routeName)>=0)return state.features.loyalty!==false;
     var key=featureKey(routeName);
     if(manualClient()&&key)return true;
@@ -2114,7 +2226,7 @@
     }
     var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }
-  function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView,pack:packView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
+  function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,email:emailMarketingView,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView,pack:packView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
   // A tab left open keeps the code it was opened with: reload it when a newer dashboard is published,
   // but never while the shop is typing, recording, reading a window or has just used the page.
   function watchVersion(){

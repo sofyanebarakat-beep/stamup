@@ -1019,7 +1019,7 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 @media(max-width:640px){.km-section{padding:var(--s4)}.km-print-grid,.km-physical-grid{grid-template-columns:1fr}.km-order-cta{width:100%;justify-items:stretch}.km-order-btn{width:100%}.km-order-status{text-align:left;max-width:none}.km-kit-actions>*{flex:1;justify-content:center;text-align:center}}
 
 /* Geo Push (#geopush): Apple Wallet & Google Wallet proximity alerts (100 m / 330 ft) */
-.geo-wallet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.geo-wallet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
 .geo-wallet-card{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
 .geo-wallet-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .geo-wallet-brand{display:flex;align-items:center;gap:10px}
@@ -1029,7 +1029,18 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .geo-radius-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
 .geo-radius-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand);color:var(--text);font-size:12px;font-weight:700}
 .geo-geo-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);font-weight:600}
-@media(max-width:760px){.geo-wallet-grid{grid-template-columns:1fr}}
+@media(max-width:960px){.geo-wallet-grid{grid-template-columns:1fr}}
+
+/* Email Marketing (#email) channel cards */
+.em-channels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.em-channel{position:relative;display:grid;gap:6px;align-content:start;padding:14px;border:1px solid var(--border-strong);border-radius:var(--r-card);background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.em-channel:has(input:checked){border-color:var(--text);background:#FFFDF5;box-shadow:0 0 0 1px var(--text)}
+.em-channel.is-soon{background:var(--surface-2);opacity:.78;cursor:not-allowed}
+.em-channel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.em-channel-head label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text);cursor:inherit}
+.em-channel input[type=checkbox]{width:16px;height:16px;accent-color:var(--text)}
+.em-channel p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.45}
+@media(max-width:900px){.em-channels{grid-template-columns:1fr}}
 
 /* Extra location / card callout on #pack */
 .pack-extra{display:flex;align-items:flex-start;gap:12px;margin:14px 0 16px;padding:12px 14px;border:1px solid #E7E2D3;border-radius:12px;background:#FAF9F4}
