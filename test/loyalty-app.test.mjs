@@ -19,8 +19,9 @@ test('client dashboard covers the complete loyalty workflow', async () => {
 });
 
 test('super admin is role protected and manages client access', async () => {
-  const js = await file('loyalty/assets/admin.js');
-  for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard', 'send_custom_email', 'hi@stamup.app', 'sofyanebarakat@gmail.com', 'stamup-logo-animated-dark.gif', 'stamup-butterfly-yellow.png']) assert.ok(js.includes(feature), feature);
+  const [js, adminHtml] = await Promise.all([file('loyalty/assets/admin.js'), file('loyalty/admin/index.html')]);
+  assert.match(adminHtml, /data-route="email"/);
+  for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard', 'emailBroadcasts', 'send_custom_email', 'hi@stamup.app', 'contact@sbmarketing.fr', 'sofyanebarakat@gmail.com', 'stamup-logo-animated-dark.gif', 'stamup-butterfly-yellow.png']) assert.ok(js.includes(feature), feature);
 });
 
 test('card design requests reach the super admin (shops now edit their card themselves)', async () => {
