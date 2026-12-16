@@ -7,58 +7,45 @@ import {
   useVideoConfig,
 } from "remotion";
 import { COLORS, FONTS } from "../brand/tokens";
-import {
-  EditorialHeader,
-  StamupButterfly,
-  StamupFullLogo,
-} from "../brand/StamupLogo";
+import { StamupButterfly, StamupFullLogo } from "../brand/StamupLogo";
 
 const SWATCHES = [
-  { name: "Stamup Yellow", hex: "#F1CA4B", bg: COLORS.yellow, ink: COLORS.black, flex: 1.4 },
-  { name: "Obsidian", hex: "#171717", bg: COLORS.black, ink: COLORS.warmWhite, flex: 1.2 },
-  { name: "Deep Gold", hex: "#C79D18", bg: COLORS.gold, ink: COLORS.white, flex: 1 },
-  { name: "Soft Yellow", hex: "#FFF8DF", bg: COLORS.softYellow, ink: COLORS.black, flex: 1 },
-  { name: "Warm White", hex: "#F8F7F2", bg: COLORS.warmWhite, ink: COLORS.black, flex: 1 },
+  { name: "Jaune Stamup", hex: "#F1CA4B", bg: COLORS.yellow, ink: COLORS.black, flex: 1.4 },
+  { name: "Obsidienne", hex: "#171717", bg: COLORS.black, ink: COLORS.warmWhite, flex: 1.2 },
+  { name: "Or Profond", hex: "#C79D18", bg: COLORS.gold, ink: COLORS.white, flex: 1 },
+  { name: "Jaune Doux", hex: "#FFF8DF", bg: COLORS.softYellow, ink: COLORS.black, flex: 1 },
+  { name: "Blanc Chaud", hex: "#F8F7F2", bg: COLORS.warmWhite, ink: COLORS.black, flex: 1 },
 ];
 
 export const Scene03BrandSystem: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const headerOpacity = interpolate(frame, [0, 25], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Section 1: Colour Palette entrance (frames 10..70)
   const paletteTitleSpring = spring({
-    frame: Math.max(0, frame - 8),
+    frame: Math.max(0, frame - 6),
     fps,
     config: { damping: 20, stiffness: 140 },
   });
 
-  // Section 2: Typography Specimen (frames 55..130)
   const typoSpring = spring({
-    frame: Math.max(0, frame - 58),
+    frame: Math.max(0, frame - 54),
     fps,
     config: { damping: 18, stiffness: 130 },
   });
 
-  // Section 3: Logo Variations (frames 105..180)
   const varSpring = spring({
-    frame: Math.max(0, frame - 108),
+    frame: Math.max(0, frame - 104),
     fps,
     config: { damping: 18, stiffness: 130 },
   });
 
-  // Section 4: Clearspace Blueprint (frames 155..240)
   const spaceSpring = spring({
-    frame: Math.max(0, frame - 155),
+    frame: Math.max(0, frame - 150),
     fps,
     config: { damping: 18, stiffness: 120 },
   });
 
-  const guideDraw = interpolate(frame, [175, 245], [0, 1], {
+  const guideDraw = interpolate(frame, [170, 240], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -70,25 +57,19 @@ export const Scene03BrandSystem: React.FC = () => {
         overflow: "hidden",
       }}
     >
-      <EditorialHeader
-        index="03"
-        title="IDENTITY SYSTEM"
-        opacity={headerOpacity}
-      />
-
       <div
         style={{
           position: "absolute",
-          top: 196,
+          top: 110,
           left: 80,
           right: 80,
-          bottom: 96,
+          bottom: 100,
           display: "flex",
           flexDirection: "column",
-          gap: 36,
+          gap: 38,
         }}
       >
-        {/* 1. COLOUR PALETTE */}
+        {/* 1. PALETTE DE COULEURS */}
         <div
           style={{
             opacity: paletteTitleSpring,
@@ -106,13 +87,13 @@ export const Scene03BrandSystem: React.FC = () => {
             <span
               style={{
                 fontFamily: FONTS.heading,
-                fontSize: 34,
+                fontSize: 38,
                 fontWeight: 700,
                 color: COLORS.black,
                 letterSpacing: "-0.02em",
               }}
             >
-              Color Palette
+              Palette de couleurs
             </span>
             <span
               style={{
@@ -122,14 +103,14 @@ export const Scene03BrandSystem: React.FC = () => {
                 letterSpacing: "0.08em",
               }}
             >
-              05 CORE TOKENS
+              IDENTITÉ VISUELLE
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 14, height: 224 }}>
+          <div style={{ display: "flex", gap: 14, height: 244 }}>
             {SWATCHES.map((sw, idx) => {
               const s = spring({
-                frame: Math.max(0, frame - (14 + idx * 8)),
+                frame: Math.max(0, frame - (12 + idx * 8)),
                 fps,
                 config: { damping: 18, stiffness: 150 },
               });
@@ -140,10 +121,10 @@ export const Scene03BrandSystem: React.FC = () => {
                     flex: sw.flex,
                     backgroundColor: sw.bg,
                     borderRadius: 24,
-                    padding: 20,
+                    padding: 22,
                     display: "flex",
                     flexDirection: "column",
-                    justifyContent: "space-between",
+                    justifyContent: "flex-end",
                     border:
                       sw.bg === COLORS.warmWhite || sw.bg === COLORS.softYellow
                         ? `1.5px solid ${COLORS.lightBorder}`
@@ -155,39 +136,26 @@ export const Scene03BrandSystem: React.FC = () => {
                 >
                   <div
                     style={{
-                      fontFamily: FONTS.body,
-                      fontSize: 17,
-                      fontWeight: 600,
+                      fontFamily: FONTS.heading,
+                      fontSize: 21,
+                      fontWeight: 700,
                       color: sw.ink,
-                      opacity: 0.72,
+                      marginBottom: 4,
+                      lineHeight: 1.15,
                     }}
                   >
-                    0{idx + 1}
+                    {sw.name}
                   </div>
-                  <div>
-                    <div
-                      style={{
-                        fontFamily: FONTS.heading,
-                        fontSize: 20,
-                        fontWeight: 700,
-                        color: sw.ink,
-                        marginBottom: 4,
-                        lineHeight: 1.15,
-                      }}
-                    >
-                      {sw.name}
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: FONTS.body,
-                        fontSize: 18,
-                        fontWeight: 500,
-                        color: sw.ink,
-                        opacity: 0.78,
-                      }}
-                    >
-                      {sw.hex}
-                    </div>
+                  <div
+                    style={{
+                      fontFamily: FONTS.body,
+                      fontSize: 18,
+                      fontWeight: 500,
+                      color: sw.ink,
+                      opacity: 0.78,
+                    }}
+                  >
+                    {sw.hex}
                   </div>
                 </div>
               );
@@ -195,7 +163,7 @@ export const Scene03BrandSystem: React.FC = () => {
           </div>
         </div>
 
-        {/* 2. TYPOGRAPHY */}
+        {/* 2. TYPOGRAPHIE */}
         <div
           style={{
             opacity: typoSpring,
@@ -213,13 +181,13 @@ export const Scene03BrandSystem: React.FC = () => {
             <span
               style={{
                 fontFamily: FONTS.heading,
-                fontSize: 34,
+                fontSize: 38,
                 fontWeight: 700,
                 color: COLORS.black,
                 letterSpacing: "-0.02em",
               }}
             >
-              Typography
+              Typographie
             </span>
             <span
               style={{
@@ -229,17 +197,16 @@ export const Scene03BrandSystem: React.FC = () => {
                 letterSpacing: "0.08em",
               }}
             >
-              DISPLAY &amp; UI SYSTEM
+              SYSTÈME ÉDITORIAL
             </span>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
-            {/* Plus Jakarta Sans Card */}
             <div
               style={{
                 backgroundColor: COLORS.white,
                 borderRadius: 28,
-                padding: 32,
+                padding: 34,
                 border: `1.5px solid ${COLORS.lightBorder}`,
               }}
             >
@@ -253,12 +220,12 @@ export const Scene03BrandSystem: React.FC = () => {
                   marginBottom: 12,
                 }}
               >
-                HEADINGS · 700 / 800
+                TITRES · 700 / 800
               </div>
               <div
                 style={{
                   fontFamily: FONTS.heading,
-                  fontSize: 112,
+                  fontSize: 114,
                   fontWeight: 800,
                   lineHeight: 0.95,
                   letterSpacing: "-0.04em",
@@ -290,12 +257,11 @@ export const Scene03BrandSystem: React.FC = () => {
               </div>
             </div>
 
-            {/* Inter Card */}
             <div
               style={{
                 backgroundColor: COLORS.black,
                 borderRadius: 28,
-                padding: 32,
+                padding: 34,
               }}
             >
               <div
@@ -308,12 +274,12 @@ export const Scene03BrandSystem: React.FC = () => {
                   marginBottom: 12,
                 }}
               >
-                BODY &amp; UI · 400 / 500
+                CORPS &amp; UI · 400 / 500
               </div>
               <div
                 style={{
                   fontFamily: FONTS.body,
-                  fontSize: 112,
+                  fontSize: 114,
                   fontWeight: 500,
                   lineHeight: 0.95,
                   letterSpacing: "-0.03em",
@@ -338,16 +304,16 @@ export const Scene03BrandSystem: React.FC = () => {
                 style={{
                   fontFamily: FONTS.body,
                   fontSize: 20,
-                  color: "rgba(248,247,242,0.62)",
+                  color: "rgba(248,247,242,0.65)",
                 }}
               >
-                Every stamp grows your business.
+                Chaque tampon fait grandir votre commerce.
               </div>
             </div>
           </div>
         </div>
 
-        {/* 3. LOGO VARIATIONS */}
+        {/* 3. DÉCLINAISONS DU LOGO */}
         <div
           style={{
             opacity: varSpring,
@@ -365,13 +331,13 @@ export const Scene03BrandSystem: React.FC = () => {
             <span
               style={{
                 fontFamily: FONTS.heading,
-                fontSize: 34,
+                fontSize: 38,
                 fontWeight: 700,
                 color: COLORS.black,
                 letterSpacing: "-0.02em",
               }}
             >
-              Logo Variations
+              Déclinaisons du logo
             </span>
             <span
               style={{
@@ -394,7 +360,7 @@ export const Scene03BrandSystem: React.FC = () => {
           >
             <div
               style={{
-                height: 170,
+                height: 180,
                 borderRadius: 24,
                 backgroundColor: COLORS.white,
                 border: `1.5px solid ${COLORS.lightBorder}`,
@@ -407,7 +373,7 @@ export const Scene03BrandSystem: React.FC = () => {
             </div>
             <div
               style={{
-                height: 170,
+                height: 180,
                 borderRadius: 24,
                 backgroundColor: COLORS.black,
                 display: "flex",
@@ -419,7 +385,7 @@ export const Scene03BrandSystem: React.FC = () => {
             </div>
             <div
               style={{
-                height: 170,
+                height: 180,
                 borderRadius: 24,
                 backgroundColor: COLORS.black,
                 border: `2px solid ${COLORS.yellow}`,
@@ -433,7 +399,7 @@ export const Scene03BrandSystem: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. CLEARSPACE & SPACING */}
+        {/* 4. ZONE DE PROTECTION */}
         <div
           style={{
             flex: 1,
@@ -448,7 +414,7 @@ export const Scene03BrandSystem: React.FC = () => {
             translate: `0px ${(1 - spaceSpring) * 32}px`,
           }}
         >
-          <div style={{ maxWidth: 340 }}>
+          <div style={{ maxWidth: 350 }}>
             <div
               style={{
                 fontFamily: FONTS.body,
@@ -459,7 +425,7 @@ export const Scene03BrandSystem: React.FC = () => {
                 marginBottom: 10,
               }}
             >
-              EXCLUSION ZONE
+              ESPACEMENT
             </div>
             <div
               style={{
@@ -471,7 +437,7 @@ export const Scene03BrandSystem: React.FC = () => {
                 marginBottom: 12,
               }}
             >
-              Clearspace &amp; Proportion
+              Zone de protection
             </div>
             <div
               style={{
@@ -481,22 +447,20 @@ export const Scene03BrandSystem: React.FC = () => {
                 lineHeight: 1.45,
               }}
             >
-              Minimum safe margin equals 1× petal width on all sides.
+              Marge minimale égale à 1× la largeur d&apos;un pétale.
             </div>
           </div>
 
-          {/* Clearspace Blueprint Diagram */}
           <div
             style={{
               position: "relative",
               width: 440,
-              height: 280,
+              height: 290,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            {/* Outer dashed clearspace box */}
             <div
               style={{
                 position: "absolute",
@@ -506,7 +470,6 @@ export const Scene03BrandSystem: React.FC = () => {
                 backgroundColor: `rgba(255,248,223,${0.6 * guideDraw})`,
               }}
             />
-            {/* Inner mark bounding box */}
             <div
               style={{
                 position: "relative",
@@ -519,7 +482,6 @@ export const Scene03BrandSystem: React.FC = () => {
               <StamupButterfly fill={COLORS.yellow} width={160} height={120} />
             </div>
 
-            {/* Dimension labels */}
             <span
               style={{
                 position: "absolute",

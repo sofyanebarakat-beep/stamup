@@ -8,11 +8,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { COLORS, FONTS } from "../brand/tokens";
-import {
-  EditorialHeader,
-  STAMUP_PETALS,
-  StamupButterfly,
-} from "../brand/StamupLogo";
+import { STAMUP_PETALS, StamupButterfly } from "../brand/StamupLogo";
 
 const WEEKLY_BARS = [38, 56, 44, 68, 76, 94, 52];
 
@@ -20,33 +16,25 @@ export const Scene04UiMorph: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const headerOpacity = interpolate(frame, [0, 24], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Phase 1 (0..55): Butterfly sits at center, then petals separate outward
   const explode = spring({
-    frame: Math.max(0, frame - 32),
+    frame: Math.max(0, frame - 30),
     fps,
     config: { damping: 17, stiffness: 120 },
   });
 
-  // Phase 2 (55..135): Petals dissolve as UI cards materialize at their destinations
-  const petalsOpacity = interpolate(frame, [62, 102], [1, 0], {
+  const petalsOpacity = interpolate(frame, [60, 100], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   const uiSprings = [0, 1, 2, 3].map((i) =>
     spring({
-      frame: Math.max(0, frame - (68 + i * 16)),
+      frame: Math.max(0, frame - (66 + i * 16)),
       fps,
       config: { damping: 17, stiffness: 135 },
     })
   );
 
-  // Live micro-interactions inside the morphed UI components
   const progressWidth = interpolate(frame, [135, 225], [20, 72], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -59,12 +47,11 @@ export const Scene04UiMorph: React.FC = () => {
     config: { damping: 18, stiffness: 110 },
   });
 
-  const titleOpacity = interpolate(frame, [10, 42], [0, 1], {
+  const titleOpacity = interpolate(frame, [8, 38], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Petal scatter targets matching the 4 UI component quadrants
   const scatterTargets = [
     { x: -130, y: -155, rot: -12 },
     { x: 130, y: -115, rot: 14 },
@@ -79,18 +66,11 @@ export const Scene04UiMorph: React.FC = () => {
         overflow: "hidden",
       }}
     >
-      <EditorialHeader
-        index="04"
-        title="GEOMETRY TO INTERFACE"
-        dark
-        opacity={headerOpacity}
-      />
-
       {/* Editorial Headline */}
       <div
         style={{
           position: "absolute",
-          top: 196,
+          top: 136,
           left: 80,
           right: 80,
           opacity: titleOpacity,
@@ -99,27 +79,27 @@ export const Scene04UiMorph: React.FC = () => {
         <div
           style={{
             fontFamily: FONTS.heading,
-            fontSize: 64,
+            fontSize: 68,
             fontWeight: 700,
             lineHeight: 1.06,
             letterSpacing: "-0.03em",
             color: COLORS.warmWhite,
           }}
         >
-          From symbol petals
+          Des pétales du symbole
           <br />
-          <span style={{ color: COLORS.yellow }}>to modular UI.</span>
+          <span style={{ color: COLORS.yellow }}>à l&apos;interface.</span>
         </div>
       </div>
 
-      {/* Center Stage: Separating Butterfly Petals */}
+      {/* Separating Butterfly Petals */}
       <div
         style={{
           position: "absolute",
-          top: 430,
+          top: 390,
           left: 0,
           right: 0,
-          height: 1100,
+          height: 1120,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -140,10 +120,7 @@ export const Scene04UiMorph: React.FC = () => {
             const rot = target.rot * explode;
             const sc = 1 + 0.35 * explode;
             return (
-              <g
-                key={petal.id}
-                transform={`translate(${tx}, ${ty})`}
-              >
+              <g key={petal.id} transform={`translate(${tx}, ${ty})`}>
                 <path
                   d={petal.d}
                   fill={COLORS.yellow}
@@ -162,15 +139,15 @@ export const Scene04UiMorph: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: 440,
+          top: 390,
           left: 80,
           right: 80,
           display: "flex",
           flexDirection: "column",
-          gap: 28,
+          gap: 30,
         }}
       >
-        {/* Component 1: Primary Pill CTA + Status Chip Row */}
+        {/* Row 1: Primary Pill CTA + Status Chip */}
         <div
           style={{
             display: "flex",
@@ -183,10 +160,10 @@ export const Scene04UiMorph: React.FC = () => {
         >
           <div
             style={{
-              flex: 1.25,
+              flex: 1.2,
               backgroundColor: COLORS.yellow,
               borderRadius: 999,
-              padding: "34px 44px",
+              padding: "36px 44px",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -202,7 +179,7 @@ export const Scene04UiMorph: React.FC = () => {
                 letterSpacing: "-0.02em",
               }}
             >
-              Get started
+              Commencer
             </span>
             <div
               style={{
@@ -229,11 +206,11 @@ export const Scene04UiMorph: React.FC = () => {
 
           <div
             style={{
-              flex: 0.75,
+              flex: 0.8,
               backgroundColor: COLORS.darkSurface,
               border: `1.5px solid ${COLORS.darkBorder}`,
               borderRadius: 999,
-              padding: "0 34px",
+              padding: "0 30px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -244,22 +221,22 @@ export const Scene04UiMorph: React.FC = () => {
             <span
               style={{
                 fontFamily: FONTS.body,
-                fontSize: 24,
+                fontSize: 23,
                 fontWeight: 600,
                 color: COLORS.warmWhite,
               }}
             >
-              No app needed
+              Sans application
             </span>
           </div>
         </div>
 
-        {/* Component 2: Merchant Analytics Card */}
+        {/* Row 2: Merchant Analytics Card */}
         <div
           style={{
             backgroundColor: COLORS.warmWhite,
             borderRadius: 36,
-            padding: 44,
+            padding: 46,
             opacity: uiSprings[1],
             scale: String(0.88 + 0.12 * uiSprings[1]),
             translate: `0px ${(1 - uiSprings[1]) * 48}px`,
@@ -270,7 +247,7 @@ export const Scene04UiMorph: React.FC = () => {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "flex-start",
-              marginBottom: 34,
+              marginBottom: 36,
             }}
           >
             <div>
@@ -283,12 +260,12 @@ export const Scene04UiMorph: React.FC = () => {
                   marginBottom: 8,
                 }}
               >
-                Weekly Customer Visits
+                Visites cette semaine
               </div>
               <div
                 style={{
                   fontFamily: FONTS.heading,
-                  fontSize: 64,
+                  fontSize: 66,
                   fontWeight: 800,
                   color: COLORS.black,
                   letterSpacing: "-0.03em",
@@ -310,13 +287,13 @@ export const Scene04UiMorph: React.FC = () => {
                 color: COLORS.black,
               }}
             >
-              +42% repeat
+              +42% retours
             </div>
           </div>
 
           <div
             style={{
-              height: 180,
+              height: 190,
               display: "flex",
               alignItems: "flex-end",
               gap: 18,
@@ -324,7 +301,7 @@ export const Scene04UiMorph: React.FC = () => {
           >
             {WEEKLY_BARS.map((val, i) => {
               const isPeak = i === 5;
-              const h = val * 1.75 * barGrowth;
+              const h = val * 1.82 * barGrowth;
               return (
                 <div
                   key={i}
@@ -352,7 +329,7 @@ export const Scene04UiMorph: React.FC = () => {
                       color: COLORS.stone,
                     }}
                   >
-                    {["M", "T", "W", "T", "F", "S", "S"][i]}
+                    {["L", "M", "M", "J", "V", "S", "D"][i]}
                   </span>
                 </div>
               );
@@ -360,7 +337,7 @@ export const Scene04UiMorph: React.FC = () => {
           </div>
         </div>
 
-        {/* Component 3 & 4: Interactive Reward Module & Merchant Pill */}
+        {/* Row 3: Interactive Reward Module & Active Stamp Tile */}
         <div
           style={{
             display: "grid",
@@ -368,13 +345,12 @@ export const Scene04UiMorph: React.FC = () => {
             gap: 24,
           }}
         >
-          {/* Reward Progress Card */}
           <div
             style={{
               backgroundColor: COLORS.darkSurface,
               border: `1.5px solid ${COLORS.darkBorder}`,
               borderRadius: 32,
-              padding: 36,
+              padding: 38,
               opacity: uiSprings[2],
               scale: String(0.88 + 0.12 * uiSprings[2]),
               translate: `0px ${(1 - uiSprings[2]) * 44}px`,
@@ -385,7 +361,7 @@ export const Scene04UiMorph: React.FC = () => {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 22,
+                marginBottom: 24,
               }}
             >
               <span
@@ -395,7 +371,7 @@ export const Scene04UiMorph: React.FC = () => {
                   color: "rgba(248,247,242,0.65)",
                 }}
               >
-                Reward Progress
+                Récompense
               </span>
               <span
                 style={{
@@ -414,7 +390,7 @@ export const Scene04UiMorph: React.FC = () => {
                 borderRadius: 999,
                 backgroundColor: "rgba(255,255,255,0.1)",
                 overflow: "hidden",
-                marginBottom: 22,
+                marginBottom: 24,
               }}
             >
               <div
@@ -429,21 +405,20 @@ export const Scene04UiMorph: React.FC = () => {
             <div
               style={{
                 fontFamily: FONTS.heading,
-                fontSize: 26,
+                fontSize: 27,
                 fontWeight: 600,
                 color: COLORS.warmWhite,
               }}
             >
-              Free artisan coffee
+              Un café offert
             </div>
           </div>
 
-          {/* Active Stamp Tile */}
           <div
             style={{
               backgroundColor: COLORS.yellow,
               borderRadius: 32,
-              padding: 36,
+              padding: 38,
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
@@ -475,7 +450,7 @@ export const Scene04UiMorph: React.FC = () => {
                   lineHeight: 1.05,
                 }}
               >
-                1-Tap
+                1 geste
               </div>
               <div
                 style={{
@@ -486,34 +461,11 @@ export const Scene04UiMorph: React.FC = () => {
                   marginTop: 6,
                 }}
               >
-                QR &amp; NFC Stamp
+                Tampon QR &amp; NFC
               </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Bottom Caption */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 105,
-          left: 80,
-          right: 80,
-          display: "flex",
-          justifyContent: "space-between",
-          paddingTop: 22,
-          borderTop: `1px solid ${COLORS.darkBorder}`,
-          fontFamily: FONTS.body,
-          fontSize: 21,
-          color: "rgba(248,247,242,0.52)",
-          opacity: uiSprings[2],
-        }}
-      >
-        <span>DESIGN LANGUAGE · 24PX–36PX RADII</span>
-        <span style={{ color: COLORS.yellow, fontWeight: 600 }}>
-          DIGITAL SYSTEM
-        </span>
       </div>
     </AbsoluteFill>
   );

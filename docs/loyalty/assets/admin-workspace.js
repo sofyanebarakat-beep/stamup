@@ -80,7 +80,7 @@ window.StamupAdminWorkspace = (function () {
         '<td><span class="ws-muted" data-feat-status>—</span></td></tr>';
     }).join('');
 
-    box.innerHTML = ctx.head('ACCÈS CLIENTS', 'Client features', 'Choisissez le pack de chaque client : Stamp (gratuit), Bloom (29,99 € HT / mois) ou Grow (149,99 € HT / mois). Les boutons ajoutent ou retirent un seul module.') +
+    box.innerHTML = ctx.head('ACCÈS CLIENTS', 'Client features', 'Choisissez le pack de chaque client : Stamp (gratuit, jusqu’à 100 clients inscrits), Bloom (29,99 € HT / mois, clients illimités) ou Grow (149,99 € HT / mois, clients illimités). Les boutons ajoutent ou retirent un seul module.') +
       '<section class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Client</th><th>Pack</th>' +
       cols.map(function (c) { return '<th style="text-align:center">' + e(c[1]) + '</th>'; }).join('') +
       '<th>Statut</th></tr></thead><tbody>' + (rows || '<tr><td colspan="13"><div class="empty-state">Aucun client.</div></td></tr>') + '</tbody></table></div></section><div data-google-overview style="margin-top:16px"></div>';

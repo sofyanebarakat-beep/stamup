@@ -59,7 +59,7 @@ CATEGORIES = [
 # Help center home: frequent questions (also the FAQPage schema).
 FAQ = [
     ("Stamup est-il vraiment gratuit ?",
-     "Oui. Avec le pack Stamp, la carte de fidélité digitale, le QR code, les affiches et le tableau de bord sont gratuits, sans abonnement, sans engagement et sans carte bancaire. Les packs Bloom et Grow sont facultatifs et payants."),
+     "Oui. Le pack Stamp à 0 € comprend jusqu’à 100 clients inscrits, la carte de fidélité digitale avec portefeuilles mobiles (mobile wallets) et mise à jour automatique des points et tampons, les notifications liées à la carte, 2 campagnes Wallet par mois, 100 e-mails gratuits par mois et e-mails de bienvenue, les invitations gratuites aux avis Google (lien direct), 10 crédits chaque mois, le support par e-mail et téléphone, ainsi que le QR code et les affiches, sans abonnement, sans engagement et sans carte bancaire. Les packs Bloom et Grow offrent les clients inscrits illimités et des modules complémentaires en option payante."),
     ("Mes clients doivent-ils télécharger une application ?",
      "Non. Ils scannent votre QR code avec l’appareil photo de leur téléphone, remplissent un court formulaire et leur carte s’ouvre dans le navigateur."),
     ("Puis-je changer la récompense après avoir imprimé mes affiches ?",

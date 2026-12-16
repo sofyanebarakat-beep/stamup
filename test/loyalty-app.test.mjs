@@ -277,6 +277,19 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   };
   const packs = await load(false);
   assert.deepEqual(packs.LIST.map((p) => [p.id, p.price]), [['stamp', 0], ['bloom', 29.99], ['grow', 149.99]]);
+  assert.equal(packs.get('stamp').maxCustomers, 100);
+  assert.equal(packs.get('stamp').maxWalletCampaigns, 2);
+  assert.equal(packs.get('stamp').maxEmailsPerMonth, 100);
+  assert.equal(packs.get('stamp').monthlyCredits, 10);
+  assert.equal(packs.get('bloom').maxCustomers, null);
+  assert.equal(packs.get('grow').maxCustomers, null);
+  assert.equal(packs.customerLimit({ pack: 'stamp' }), 100);
+  assert.equal(packs.customerLimit({ pack: 'bloom' }), null);
+  assert.equal(packs.customerLimit({ pack: 'grow' }), null);
+  const stampItems = packs.get('stamp').items.join('\n');
+  for (const part of ['100 clients inscrits', 'portefeuilles mobiles', '2 campagnes Wallet', '100 e-mails gratuits', 'bienvenue', 'avis Google', '10 crédits', 'iOS & Android', 'téléphone']) {
+    assert.ok(stampItems.includes(part), `Stamp item missing: ${part}`);
+  }
   // Same lists as admin_set_client_pack() in the SbMarketing repo.
   const bloom = ['analytics', 'google_reviews', 'support_chat', 'team'];
   assert.deepEqual([...packs.get('bloom').features].sort(), bloom);
@@ -288,16 +301,31 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     for (const name of ['Stamp', 'Bloom', 'Grow']) assert.ok(html.includes(name), `${path}: ${name}`);
     assert.match(html, /\b149[.,]99/, path);
     assert.match(html, /\b29[.,]99/, path);
+    assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
+  }
+  const [frPricing, enPricing] = await Promise.all([file('tarifs/index.html'), file('en/digital-loyalty-card/pricing/index.html')]);
+  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'iOS &amp; Android', 'e-mail et téléphone']) {
+    assert.ok(frPricing.includes(token), `tarifs/index.html missing: ${token}`);
+  }
+  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts']) {
+    assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
 
-  const render = (api) => {
+  const render = (api, state = { features: { pack: 'bloom' }, creditRequests: [] }) => {
     const box = { innerHTML: '', querySelectorAll: () => [] };
-    api.render({ box, state: { features: { pack: 'bloom' }, creditRequests: [] }, esc: String, head: () => '', icon: () => '' });
+    api.render({ box, state, esc: String, head: () => '', icon: () => '' });
     return box.innerHTML;
   };
   assert.match(render(packs), /149,99/);
-  assert.doesNotMatch(render(await load(true)), /€/);
-  const dashboard = await file('loyalty/dashboard/index.html');
+  assert.match(render(packs, { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /100 \/ 100/);
+  assert.doesNotMatch(render(await load(true), { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /€/);
+  assert.match(packs.summary({ pack: 'stamp' }, 42), /42 \/ 100/);
+  assert.match(packs.summary({ pack: 'bloom' }, 142), /illimit/i);
+  const [client, card, dashboard] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/card.js', 'loyalty/dashboard/index.html'].map(file));
+  assert.match(client, /customerLimit\(state\.features\)/);
+  assert.match(client, /Quota du pack Stamp/);
+  assert.match(card, /customer_limit_reached/);
+  assert.match(card, /customer_limit/);
   assert.match(dashboard, /assets\/packs\.js/);
   assert.match(dashboard, /href="#pack"/);
   assert.match(await file('loyalty/admin/index.html'), /assets\/packs\.js/);

@@ -13,6 +13,8 @@ import { Scene05WebsiteReveal } from "./scenes/Scene05WebsiteReveal";
 import { Scene06LoyaltyCard } from "./scenes/Scene06LoyaltyCard";
 import { Scene07PhysicalBrand } from "./scenes/Scene07PhysicalBrand";
 import { Scene08Outro } from "./scenes/Scene08Outro";
+import { Scene09Cta } from "./scenes/Scene09Cta";
+import { StamupAudioTrack } from "./brand/StamupAudioTrack";
 
 const transitionTiming = springTiming({
   config: { damping: 200 },
@@ -22,10 +24,11 @@ const transitionTiming = springTiming({
 export const StamupBrandReel: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.black }}>
+      <StamupAudioTrack />
       <TransitionSeries>
-        {/* 01. Geometric Construction Lines */}
+        {/* 1. Geometric Construction Lines */}
         <TransitionSeries.Sequence
-          name="01 Construction"
+          name="Construction"
           durationInFrames={SCENE_DURATIONS.construction}
         >
           <Scene01Construction />
@@ -36,9 +39,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 02. 4 Elements into Complete Logo */}
+        {/* 2. 4 Elements into Complete Logo */}
         <TransitionSeries.Sequence
-          name="02 Logo Reveal"
+          name="Logo Reveal"
           durationInFrames={SCENE_DURATIONS.logoReveal}
         >
           <Scene02LogoReveal />
@@ -49,9 +52,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 03. Brand Palette, Typography, Variations & Spacing */}
+        {/* 3. Brand Palette, Typography, Variations & Spacing */}
         <TransitionSeries.Sequence
-          name="03 Brand System"
+          name="Brand System"
           durationInFrames={SCENE_DURATIONS.brandSystem}
         >
           <Scene03BrandSystem />
@@ -62,9 +65,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 04. Logo Geometry to UI Components */}
+        {/* 4. Logo Geometry to UI Components */}
         <TransitionSeries.Sequence
-          name="04 UI Morph"
+          name="UI Morph"
           durationInFrames={SCENE_DURATIONS.uiMorph}
         >
           <Scene04UiMorph />
@@ -75,9 +78,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 05. Actual Stamup Website (Desktop & Mobile) */}
+        {/* 5. Website, Google Play & App Store */}
         <TransitionSeries.Sequence
-          name="05 Website Reveal"
+          name="Website & Apps"
           durationInFrames={SCENE_DURATIONS.websiteReveal}
         >
           <Scene05WebsiteReveal />
@@ -88,9 +91,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 06. Digital Loyalty Card with Animated Visits */}
+        {/* 6. Digital Loyalty Card with Animated Visits */}
         <TransitionSeries.Sequence
-          name="06 Loyalty Card"
+          name="Loyalty Card"
           durationInFrames={SCENE_DURATIONS.loyaltyCard}
         >
           <Scene06LoyaltyCard />
@@ -101,9 +104,9 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 07. Physical NFC Stamp, Packaging & Branded Materials */}
+        {/* 7. Physical NFC Stamp, A6 Counter, Packaging & Stickers */}
         <TransitionSeries.Sequence
-          name="07 Physical Brand"
+          name="Physical Touchpoints"
           durationInFrames={SCENE_DURATIONS.physicalBrand}
         >
           <Scene07PhysicalBrand />
@@ -114,12 +117,25 @@ export const StamupBrandReel: React.FC = () => {
           timing={transitionTiming}
         />
 
-        {/* 08. Final Sign-Off */}
+        {/* 8. Loyalty Butterfly Bloom Outro (https://stamup.app/loyalty/) */}
         <TransitionSeries.Sequence
-          name="08 Outro"
+          name="Butterfly Bloom Outro"
           durationInFrames={SCENE_DURATIONS.outro}
         >
           <Scene08Outro />
+        </TransitionSeries.Sequence>
+
+        <TransitionSeries.Transition
+          presentation={slide({ direction: "from-bottom" })}
+          timing={transitionTiming}
+        />
+
+        {/* 9. White Background Big CTA */}
+        <TransitionSeries.Sequence
+          name="Project CTA"
+          durationInFrames={SCENE_DURATIONS.cta}
+        >
+          <Scene09Cta />
         </TransitionSeries.Sequence>
       </TransitionSeries>
     </AbsoluteFill>

@@ -7,17 +7,13 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import {
-  COLORS,
-  FONTS,
-} from "../brand/tokens";
-import { EditorialHeader, STAMUP_PETALS } from "../brand/StamupLogo";
+import { COLORS } from "../brand/tokens";
+import { STAMUP_PETALS } from "../brand/StamupLogo";
 
 export const Scene01Construction: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Header & subtle blueprint grid fade-in
   const gridOpacity = interpolate(frame, [0, 35], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -45,7 +41,7 @@ export const Scene01Construction: React.FC = () => {
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });
 
-  // Center origin pulse
+  // Center origin dot spring
   const originScale = spring({
     frame: Math.max(0, frame - 8),
     fps,
@@ -62,32 +58,14 @@ export const Scene01Construction: React.FC = () => {
   );
 
   // Subtle fill wash inside the constructed petals near end of scene
-  const petalFillOpacity = interpolate(frame, [185, 245], [0, 0.16], {
+  const petalFillOpacity = interpolate(frame, [185, 245], [0, 0.22], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });
 
-  // Editorial bottom copy reveal
-  const textOpacity = interpolate(frame, [105, 145], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.bezier(0.16, 1, 0.3, 1),
-  });
-  const textY = interpolate(frame, [105, 155], [36, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.bezier(0.16, 1, 0.3, 1),
-  });
-
-  // Spec badges reveal
-  const specOpacity = interpolate(frame, [145, 185], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Subtle camera push-in on the construction blueprint
-  const stageScale = interpolate(frame, [0, 270], [0.96, 1.03], {
+  // Gentle cinematic push-in on the blueprint
+  const stageScale = interpolate(frame, [0, 270], [0.95, 1.05], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.bezier(0.25, 0.1, 0.25, 1),
@@ -102,9 +80,12 @@ export const Scene01Construction: React.FC = () => {
       style={{
         backgroundColor: COLORS.black,
         overflow: "hidden",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
       }}
     >
-      {/* Subtle architectural dot/line grid */}
+      {/* Subtle architectural grid */}
       <svg
         width="1080"
         height="1920"
@@ -136,33 +117,21 @@ export const Scene01Construction: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: "44%",
+          top: "50%",
           left: "50%",
-          width: 920,
-          height: 920,
+          width: 980,
+          height: 980,
           translate: "-50% -50%",
           borderRadius: "50%",
           background:
-            "radial-gradient(circle, rgba(241,202,75,0.09) 0%, rgba(241,202,75,0.02) 45%, rgba(23,23,23,0) 70%)",
+            "radial-gradient(circle, rgba(241,202,75,0.11) 0%, rgba(241,202,75,0.03) 45%, rgba(23,23,23,0) 70%)",
           opacity: gridOpacity,
         }}
       />
 
-      <EditorialHeader
-        index="01"
-        title="GEOMETRIC CONSTRUCTION"
-        dark
-        opacity={gridOpacity}
-      />
-
-      {/* Central Construction Blueprint Stage */}
+      {/* Pure Centered Construction Blueprint Stage (zero text) */}
       <div
         style={{
-          position: "absolute",
-          top: 390,
-          left: 0,
-          right: 0,
-          height: 760,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -170,8 +139,8 @@ export const Scene01Construction: React.FC = () => {
         }}
       >
         <svg
-          width="860"
-          height="645"
+          width="940"
+          height="705"
           viewBox="-40 -30 240 180"
           style={{ overflow: "visible" }}
         >
@@ -206,7 +175,7 @@ export const Scene01Construction: React.FC = () => {
             strokeWidth="0.7"
           />
 
-          {/* Gap reference hairlines (x=76, x=84, y=57, y=64) */}
+          {/* Gap reference hairlines */}
           <g opacity={diagProgress * 0.55}>
             <line
               x1="76"
@@ -280,7 +249,7 @@ export const Scene01Construction: React.FC = () => {
             cy="60.5"
             r="34"
             fill="none"
-            stroke="rgba(241,202,75,0.35)"
+            stroke="rgba(241,202,75,0.38)"
             strokeWidth="0.6"
             strokeDasharray={innerCircleCirc}
             strokeDashoffset={innerCircleCirc * (1 - circleProgress)}
@@ -351,97 +320,10 @@ export const Scene01Construction: React.FC = () => {
           <circle
             cx="80"
             cy="60.5"
-            r={3.2 * originScale}
+            r={3.4 * originScale}
             fill={COLORS.yellow}
           />
-
-          {/* Micro blueprint coordinate callouts */}
-          <g
-            opacity={specOpacity}
-            fontFamily={FONTS.body}
-            fontSize="5.2"
-            fill="rgba(248,247,242,0.6)"
-            letterSpacing="0.8"
-          >
-            <text x="0" y="-6">
-              0, 0
-            </text>
-            <text x="160" y="-6" textAnchor="end">
-              160 × 120
-            </text>
-            <text x="80" y="136" textAnchor="middle" fill={COLORS.yellow}>
-              AXIS SYMMETRY · 4 PETALS
-            </text>
-          </g>
         </svg>
-      </div>
-
-      {/* Editorial Narrative Block */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 155,
-          left: 80,
-          right: 80,
-          opacity: textOpacity,
-          translate: `0px ${textY}px`,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: FONTS.body,
-            fontSize: 22,
-            fontWeight: 500,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: COLORS.yellow,
-            marginBottom: 20,
-          }}
-        >
-          THE BUTTERFLY BLOOM MARK
-        </div>
-        <div
-          style={{
-            fontFamily: FONTS.heading,
-            fontSize: 76,
-            fontWeight: 700,
-            lineHeight: 1.04,
-            letterSpacing: "-0.03em",
-            color: COLORS.warmWhite,
-            marginBottom: 28,
-          }}
-        >
-          Built on symmetry,
-          <br />
-          crafted for motion.
-        </div>
-        <div
-          style={{
-            display: "flex",
-            gap: 20,
-            opacity: specOpacity,
-          }}
-        >
-          {["4 Modular Petals", "8u × 7u Core Gap", "Golden Curvature"].map(
-            (tag) => (
-              <div
-                key={tag}
-                style={{
-                  fontFamily: FONTS.body,
-                  fontSize: 21,
-                  fontWeight: 500,
-                  color: "rgba(248,247,242,0.72)",
-                  padding: "12px 22px",
-                  borderRadius: 999,
-                  border: `1px solid ${COLORS.darkBorder}`,
-                  backgroundColor: "rgba(255,255,255,0.03)",
-                }}
-              >
-                {tag}
-              </div>
-            )
-          )}
-        </div>
       </div>
     </AbsoluteFill>
   );

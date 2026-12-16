@@ -8,27 +8,22 @@ import {
   useVideoConfig,
 } from "remotion";
 import { COLORS, FONTS } from "../brand/tokens";
-import { EditorialHeader, STAMUP_PETALS } from "../brand/StamupLogo";
+import { STAMUP_PETALS } from "../brand/StamupLogo";
 
 const PETAL_OFFSETS = [
-  { x: -135, y: -110, rot: -24 }, // top-left
-  { x: 135, y: -110, rot: 24 }, // top-right
-  { x: -120, y: 115, rot: 20 }, // bottom-left
-  { x: 120, y: 115, rot: -20 }, // bottom-right
+  { x: -135, y: -110, rot: -24 },
+  { x: 135, y: -110, rot: 24 },
+  { x: -120, y: 115, rot: 20 },
+  { x: 120, y: 115, rot: -20 },
 ];
 
-const KEYWORDS = ["Connect.", "Stamp.", "Bloom.", "Grow."];
+const KEYWORDS = ["Connecter.", "Tamponner.", "Fleurir.", "Grandir."];
 
 export const Scene02LogoReveal: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const headerOpacity = interpolate(frame, [0, 28], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Phase 1: 4 petals spring into the exact butterfly geometry (frames 12 -> 105)
+  // Phase 1: 4 petals spring into the exact butterfly geometry
   const petalSprings = STAMUP_PETALS.map((_, i) =>
     spring({
       frame: Math.max(0, frame - (12 + i * 11)),
@@ -37,7 +32,7 @@ export const Scene02LogoReveal: React.FC = () => {
     })
   );
 
-  // Subtle bloom ripple when all 4 petals settle (frame 78 -> 145)
+  // Bloom ripples
   const ripple1Progress = interpolate(frame, [76, 136], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -49,26 +44,24 @@ export const Scene02LogoReveal: React.FC = () => {
     easing: Easing.bezier(0.16, 1, 0.3, 1),
   });
 
-  // Phase 2: Lockup shift (butterfly moves from center to exact 0..160 slot inside 0..470 lockup)
+  // Phase 2: Lockup shift
   const lockupShift = spring({
     frame: Math.max(0, frame - 122),
     fps,
     config: { damping: 20, stiffness: 110 },
   });
 
-  // Butterfly SVG scales from large hero icon down to exact lockup proportion
   const logoContainerScale = interpolate(lockupShift, [0, 1], [1.45, 1.0]);
-  // In viewBox 0 0 470 120, butterfly center is x=80, full logo center is x=235 -> shift +155 SVG units
   const butterflyOffsetX = interpolate(lockupShift, [0, 1], [155, 0]);
 
-  // Wordmark reveal via clip-path & gentle horizontal slide
+  // Wordmark reveal via clip-path
   const wordmarkReveal = spring({
     frame: Math.max(0, frame - 142),
     fps,
     config: { damping: 22, stiffness: 120 },
   });
 
-  // Subtle butterfly flutter accent at frame 175
+  // Subtle butterfly flutter accent
   const flutterAngle = interpolate(
     frame,
     [172, 184, 198, 212],
@@ -79,12 +72,6 @@ export const Scene02LogoReveal: React.FC = () => {
       easing: Easing.inOut(Easing.ease),
     }
   );
-
-  // Bottom kinetic keywords reveal
-  const footerOpacity = interpolate(frame, [165, 200], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
 
   return (
     <AbsoluteFill
@@ -97,25 +84,19 @@ export const Scene02LogoReveal: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: "47%",
+          top: "48%",
           left: "50%",
-          width: 960,
-          height: 960,
+          width: 980,
+          height: 980,
           translate: "-50% -50%",
           borderRadius: "50%",
           background:
-            "radial-gradient(circle, rgba(241,202,75,0.20) 0%, rgba(255,248,223,0.12) 45%, rgba(248,247,242,0) 70%)",
+            "radial-gradient(circle, rgba(241,202,75,0.22) 0%, rgba(255,248,223,0.12) 45%, rgba(248,247,242,0) 70%)",
           opacity: interpolate(frame, [40, 120], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           }),
         }}
-      />
-
-      <EditorialHeader
-        index="02"
-        title="SYMBOL TO LOCKUP"
-        opacity={headerOpacity}
       />
 
       {/* Centered Logo Stage */}
@@ -127,7 +108,6 @@ export const Scene02LogoReveal: React.FC = () => {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          paddingBottom: 80,
         }}
       >
         <div
@@ -158,7 +138,6 @@ export const Scene02LogoReveal: React.FC = () => {
               </clipPath>
             </defs>
 
-            {/* Ripple rings anchored to butterfly center */}
             <g transform={`translate(${butterflyOffsetX}, 0)`}>
               <circle
                 cx="80"
@@ -213,7 +192,7 @@ export const Scene02LogoReveal: React.FC = () => {
               })}
             </g>
 
-            {/* Exact Original Wordmark (untouched geometry & typography) */}
+            {/* Exact Original Wordmark */}
             <g clipPath="url(#wordmark-reveal-clip)">
               <text
                 x="165"
@@ -230,12 +209,12 @@ export const Scene02LogoReveal: React.FC = () => {
           </svg>
         </div>
 
-        {/* Kinetic 4-pillar cadence */}
+        {/* Kinetic French 4-pillar cadence */}
         <div
           style={{
-            marginTop: 72,
+            marginTop: 76,
             display: "flex",
-            gap: 28,
+            gap: 24,
             alignItems: "center",
           }}
         >
@@ -250,7 +229,7 @@ export const Scene02LogoReveal: React.FC = () => {
                 <span
                   style={{
                     fontFamily: FONTS.heading,
-                    fontSize: 34,
+                    fontSize: 33,
                     fontWeight: 700,
                     letterSpacing: "-0.02em",
                     color: idx === 2 ? COLORS.gold : COLORS.black,
@@ -275,30 +254,6 @@ export const Scene02LogoReveal: React.FC = () => {
             );
           })}
         </div>
-      </div>
-
-      {/* Editorial Footer Note */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 110,
-          left: 80,
-          right: 80,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingTop: 24,
-          borderTop: `1px solid ${COLORS.lightBorder}`,
-          opacity: footerOpacity,
-          fontFamily: FONTS.body,
-          fontSize: 22,
-          color: COLORS.stone,
-        }}
-      >
-        <span>PRIMARY HORIZONTAL LOCKUP</span>
-        <span style={{ color: COLORS.black, fontWeight: 600 }}>
-          RATIO 470 : 120
-        </span>
       </div>
     </AbsoluteFill>
   );

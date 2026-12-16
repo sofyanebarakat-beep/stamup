@@ -10,6 +10,7 @@ import { Scene05WebsiteReveal } from "./scenes/Scene05WebsiteReveal";
 import { Scene06LoyaltyCard } from "./scenes/Scene06LoyaltyCard";
 import { Scene07PhysicalBrand } from "./scenes/Scene07PhysicalBrand";
 import { Scene08Outro } from "./scenes/Scene08Outro";
+import { Scene09Cta } from "./scenes/Scene09Cta";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -25,7 +26,7 @@ export const RemotionRoot: React.FC = () => {
 
       <Folder name="Scenes">
         <Composition
-          id="01-Construction"
+          id="Construction"
           component={Scene01Construction}
           durationInFrames={SCENE_DURATIONS.construction}
           fps={VIDEO_CONFIG.fps}
@@ -33,7 +34,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="02-LogoReveal"
+          id="LogoReveal"
           component={Scene02LogoReveal}
           durationInFrames={SCENE_DURATIONS.logoReveal}
           fps={VIDEO_CONFIG.fps}
@@ -41,7 +42,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="03-BrandSystem"
+          id="BrandSystem"
           component={Scene03BrandSystem}
           durationInFrames={SCENE_DURATIONS.brandSystem}
           fps={VIDEO_CONFIG.fps}
@@ -49,7 +50,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="04-UiMorph"
+          id="UiMorph"
           component={Scene04UiMorph}
           durationInFrames={SCENE_DURATIONS.uiMorph}
           fps={VIDEO_CONFIG.fps}
@@ -57,7 +58,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="05-WebsiteReveal"
+          id="WebsiteReveal"
           component={Scene05WebsiteReveal}
           durationInFrames={SCENE_DURATIONS.websiteReveal}
           fps={VIDEO_CONFIG.fps}
@@ -65,7 +66,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="06-LoyaltyCard"
+          id="LoyaltyCard"
           component={Scene06LoyaltyCard}
           durationInFrames={SCENE_DURATIONS.loyaltyCard}
           fps={VIDEO_CONFIG.fps}
@@ -73,7 +74,7 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="07-PhysicalBrand"
+          id="PhysicalBrand"
           component={Scene07PhysicalBrand}
           durationInFrames={SCENE_DURATIONS.physicalBrand}
           fps={VIDEO_CONFIG.fps}
@@ -81,9 +82,17 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_CONFIG.height}
         />
         <Composition
-          id="08-Outro"
+          id="ButterflyBloomOutro"
           component={Scene08Outro}
           durationInFrames={SCENE_DURATIONS.outro}
+          fps={VIDEO_CONFIG.fps}
+          width={VIDEO_CONFIG.width}
+          height={VIDEO_CONFIG.height}
+        />
+        <Composition
+          id="ProjectCta"
+          component={Scene09Cta}
+          durationInFrames={SCENE_DURATIONS.cta}
           fps={VIDEO_CONFIG.fps}
           width={VIDEO_CONFIG.width}
           height={VIDEO_CONFIG.height}

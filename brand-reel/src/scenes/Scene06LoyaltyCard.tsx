@@ -8,9 +8,8 @@ import {
   useVideoConfig,
 } from "remotion";
 import { COLORS, FONTS } from "../brand/tokens";
-import { EditorialHeader, StamupButterfly } from "../brand/StamupLogo";
+import { StamupButterfly } from "../brand/StamupLogo";
 
-// Visits 1..5 start already stamped; visits 6, 7, 8 animate in live!
 const LIVE_STAMP_FRAMES: Record<number, number> = {
   6: 72,
   7: 132,
@@ -21,19 +20,12 @@ export const Scene06LoyaltyCard: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const headerOpacity = interpolate(frame, [0, 24], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  // Hero card entrance
   const cardSpring = spring({
     frame: Math.max(0, frame - 10),
     fps,
     config: { damping: 18, stiffness: 115 },
   });
 
-  // Compute live stamp count (5 -> 6 -> 7 -> 8)
   const stampedCount =
     frame >= LIVE_STAMP_FRAMES[8]
       ? 8
@@ -43,7 +35,6 @@ export const Scene06LoyaltyCard: React.FC = () => {
           ? 6
           : 5;
 
-  // Smooth progress bar value (50% -> 60% -> 70% -> 80%)
   const progress6 = spring({
     frame: Math.max(0, frame - LIVE_STAMP_FRAMES[6]),
     fps,
@@ -62,14 +53,12 @@ export const Scene06LoyaltyCard: React.FC = () => {
 
   const progressPercent = 50 + progress6 * 10 + progress7 * 10 + progress8 * 10;
 
-  // Bottom reward pill entrance
   const pillSpring = spring({
     frame: Math.max(0, frame - 34),
     fps,
     config: { damping: 18, stiffness: 130 },
   });
 
-  // Toast notification pops on stamp 8
   const toastSpring = spring({
     frame: Math.max(0, frame - (LIVE_STAMP_FRAMES[8] + 8)),
     fps,
@@ -100,17 +89,11 @@ export const Scene06LoyaltyCard: React.FC = () => {
         }}
       />
 
-      <EditorialHeader
-        index="06"
-        title="DIGITAL LOYALTY CARD"
-        opacity={headerOpacity}
-      />
-
       {/* Editorial Headline */}
       <div
         style={{
           position: "absolute",
-          top: 196,
+          top: 136,
           left: 80,
           right: 80,
           opacity: cardSpring,
@@ -127,17 +110,17 @@ export const Scene06LoyaltyCard: React.FC = () => {
             color: COLORS.black,
           }}
         >
-          Every visit,
+          Chaque visite,
           <br />
-          rewarded in real time.
+          récompensée en temps réel.
         </div>
       </div>
 
-      {/* Hero Digital Loyalty Card (faithful to card-preview.svg & 02-loyalty-card.png) */}
+      {/* Hero Digital Loyalty Card */}
       <div
         style={{
           position: "absolute",
-          top: 430,
+          top: 390,
           left: 80,
           right: 80,
           opacity: cardSpring,
@@ -198,7 +181,7 @@ export const Scene06LoyaltyCard: React.FC = () => {
                     marginTop: 4,
                   }}
                 >
-                  Member · Marie L.
+                  Membre · Marie L.
                 </div>
               </div>
             </div>
@@ -214,7 +197,7 @@ export const Scene06LoyaltyCard: React.FC = () => {
                 color: COLORS.black,
               }}
             >
-              LOYALTY PASS
+              CARTE FIDÉLITÉ
             </div>
           </div>
 
@@ -222,17 +205,17 @@ export const Scene06LoyaltyCard: React.FC = () => {
           <div
             style={{
               fontFamily: FONTS.heading,
-              fontSize: 46,
+              fontSize: 44,
               fontWeight: 800,
               letterSpacing: "-0.025em",
               color: COLORS.black,
               marginBottom: 40,
             }}
           >
-            Your loyalty is blooming.
+            Votre fidélité s&apos;épanouit.
           </div>
 
-          {/* 10 Visit Indicators Grid (2 rows × 5) */}
+          {/* 10 Visit Indicators Grid */}
           <div
             style={{
               display: "grid",
@@ -284,7 +267,6 @@ export const Scene06LoyaltyCard: React.FC = () => {
                     justifyContent: "center",
                   }}
                 >
-                  {/* Expanding ripple halo on newly stamped visits */}
                   {isLiveStamped && rippleProgress < 1 && (
                     <div
                       style={{
@@ -298,7 +280,6 @@ export const Scene06LoyaltyCard: React.FC = () => {
                     />
                   )}
 
-                  {/* Base inactive circle */}
                   <div
                     style={{
                       position: "absolute",
@@ -317,7 +298,6 @@ export const Scene06LoyaltyCard: React.FC = () => {
                     {num}
                   </div>
 
-                  {/* Active stamped circle with official butterfly */}
                   {isActive && (
                     <div
                       style={{
@@ -329,7 +309,9 @@ export const Scene06LoyaltyCard: React.FC = () => {
                         alignItems: "center",
                         justifyContent: "center",
                         scale: String(
-                          isPreStamped ? 1 : interpolate(popSpring, [0, 1], [0.25, 1])
+                          isPreStamped
+                            ? 1
+                            : interpolate(popSpring, [0, 1], [0.25, 1])
                         ),
                         opacity: isPreStamped ? 1 : Math.min(1, popSpring * 2),
                         boxShadow: "0 10px 24px rgba(23,23,23,0.22)",
@@ -364,7 +346,7 @@ export const Scene06LoyaltyCard: React.FC = () => {
                 color: COLORS.black,
               }}
             >
-              {stampedCount} / 10 stamps collected
+              {stampedCount} / 10 tampons collectés
             </span>
             <span
               style={{
@@ -411,9 +393,9 @@ export const Scene06LoyaltyCard: React.FC = () => {
               color: "rgba(23,23,23,0.72)",
             }}
           >
-            <span>1 visit per day max.</span>
+            <span>1 visite par jour maximum.</span>
             <span>
-              Powered by <strong style={{ color: COLORS.black }}>stamup.</strong>
+              Propulsé par <strong style={{ color: COLORS.black }}>stamup.</strong>
             </span>
           </div>
         </div>
@@ -424,7 +406,7 @@ export const Scene06LoyaltyCard: React.FC = () => {
             marginTop: 28,
             backgroundColor: COLORS.black,
             borderRadius: 999,
-            padding: "28px 40px",
+            padding: "28px 38px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -433,29 +415,29 @@ export const Scene06LoyaltyCard: React.FC = () => {
             boxShadow: "0 20px 50px rgba(23,23,23,0.16)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <StamupButterfly fill={COLORS.yellow} width={44} height={33} />
             <span
               style={{
                 fontFamily: FONTS.heading,
-                fontSize: 28,
+                fontSize: 26,
                 fontWeight: 600,
                 color: COLORS.warmWhite,
               }}
             >
-              {remaining} more stamps until:{" "}
-              <span style={{ color: COLORS.yellow }}>Free Coffee</span>
+              Plus que {remaining} tampons :{" "}
+              <span style={{ color: COLORS.yellow }}>Un café offert</span>
             </span>
           </div>
           <span
             style={{
               fontFamily: FONTS.body,
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: 600,
               color: "rgba(248,247,242,0.55)",
             }}
           >
-            LIVE
+            EN DIRECT
           </span>
         </div>
 
@@ -497,7 +479,7 @@ export const Scene06LoyaltyCard: React.FC = () => {
                 color: COLORS.black,
               }}
             >
-              +1 Visit validated via NFC Stamp
+              +1 visite validée par tampon NFC
             </span>
           </div>
         </div>

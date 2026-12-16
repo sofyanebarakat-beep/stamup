@@ -367,5 +367,15 @@ a.cr-task-file:hover{background:#F2EFE6}
 .pack-text{min-height:40px;margin:6px 0 0;color:var(--text-2);font-size:13px;line-height:20px}.pack-price{margin:14px 0 0;color:var(--text-2);font-size:13px}.pack-price strong{color:var(--text);font-size:28px;line-height:34px}
 .pack-items{display:grid;gap:9px;margin:18px 0 20px;padding:16px 0 0;border-top:1px solid var(--border);list-style:none;font-size:13px;line-height:18px}.pack-items li{display:flex;gap:8px}.pack-items .i{flex:none;width:16px;height:16px;margin-top:1px;color:var(--success)}
 .pack-card button{width:100%;min-height:38px;margin-top:auto}.pack-note{margin:14px 0 0;color:var(--text-2);font-size:13px}
+.pack-quota{margin:12px 0 14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.pack-quota-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-2)}.pack-quota-row b{color:var(--text);font-variant-numeric:tabular-nums}
+.pack-meter{height:8px;margin-top:8px;border-radius:999px;background:var(--border);overflow:hidden}
+.pack-meter i{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.pack-quota.is-full{border-color:#FCA5A5;background:#FEF2F2}.pack-quota.is-full .pack-quota-row b{color:#B91C1C}.pack-quota.is-full .pack-meter i{background:#DC2626}
+.pack-quota-unlim{margin:10px 0 12px;font-size:13px;color:var(--text-2)}.pack-quota-unlim strong{color:var(--success,#15803D)}
+.pack-limit-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.pack-limit-bar.is-warn{border-color:#FCD34D;background:#FFFBEB}.pack-limit-bar.is-full{border-color:#FCA5A5;background:#FEF2F2}
+.pack-limit-info{display:grid;gap:4px;min-width:200px;flex:1}.pack-limit-info strong{font-size:14px}.pack-limit-info span{font-size:13px;color:var(--text-2)}
+.pack-limit-bar .pack-meter{width:100%;max-width:280px;margin-top:4px}
 [data-client-pack]{min-height:32px;padding:0 8px;border:1px solid var(--border-strong,#d5d7de);border-radius:8px;background:#fff;font:inherit;font-size:13px}
 @media(max-width:1020px){.pack-grid{grid-template-columns:1fr}.pack-text{min-height:0}}

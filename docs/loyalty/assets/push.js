@@ -24,7 +24,9 @@
     program_not_active: 'Votre carte doit être en ligne pour envoyer des notifications.',
     invalid_title: 'Le titre doit faire entre 2 et 60 caractères.',
     invalid_body: 'Le message doit faire entre 2 et 200 caractères.',
-    invalid_date: 'Choisissez une date dans les 60 prochains jours.'
+    invalid_date: 'Choisissez une date dans les 60 prochains jours.',
+    campaign_limit: 'Limite mensuelle atteinte sur le pack Stamp (2 campagnes Wallet par mois). Passez au pack Bloom ou Grow pour envoyer plus de campagnes.',
+    monthly_limit: 'Limite mensuelle atteinte sur le pack Stamp (2 campagnes Wallet par mois). Passez au pack Bloom ou Grow pour envoyer plus de campagnes.'
   };
 
   var TABS = [['send', 'Nouveau message', 'Message'], ['winback', 'Relance automatique', 'Relance auto'], ['track', 'Suivi des ouvertures', 'Suivi'], ['history', 'Historique', 'Historique']], tab = 'send';
@@ -185,15 +187,23 @@
       var hm = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); $('[data-clock]').textContent = hm; $('[data-clock-small]').textContent = hm;
       var day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); $('[data-day]').textContent = day.charAt(0).toUpperCase() + day.slice(1);
     }
+    var monthKey = new Date().toISOString().slice(0, 7);
+    function walletMonthCount() {
+      return ((data && data.campaigns) || []).filter(function (c) {
+        return c.status !== 'cancelled' && c.status !== 'failed' && String(c.sent_at || c.send_at || c.created_at || '').slice(0, 7) === monthKey;
+      }).length;
+    }
+    var packLimit = (window.StamupPacks && state.features) ? window.StamupPacks.get(state.features.pack).maxWalletCampaigns : null;
     function stats() {
       var all = aud('all'), sent = (data.campaigns || []).filter(function (c) { return c.status === 'sent'; });
       var reached = sent.reduce(function (s, c) { return s + (c.recipients || 0); }, 0);
+      var usedMonth = walletMonthCount();
       $('[data-push-stats]').innerHTML =
         '<div class="stat-card"><small>Clients avec la carte</small><strong>' + all.recipients + '</strong><span>Peuvent lire vos messages</span></div>' +
         '<div class="stat-card"><small>Notifications activées</small><strong>' + data.subscribers + '</strong><span>' + (all.recipients ? Math.round(data.subscribers / all.recipients * 100) : 0) + ' % de vos clients</span></div>' +
         '<div class="stat-card"><small>Messages envoyés</small><strong>' + sent.length + '</strong><span>' + reached + ' client' + (reached > 1 ? 's' : '') + ' touché' + (reached > 1 ? 's' : '') + '</span></div>' +
-        '<div class="stat-card"><small>Aujourd’hui</small><strong>' + data.sent_today + ' / 3</strong><span>Messages sur 24 h</span></div>';
-      $('[data-sum-limit]').textContent = data.sent_today + ' / 3 messages';
+        '<div class="stat-card"><small>' + (packLimit ? 'Campagnes Wallet (mois)' : 'Aujourd’hui') + '</small><strong>' + (packLimit ? usedMonth + ' / ' + packLimit : data.sent_today + ' / 3') + '</strong><span>' + (packLimit ? 'Inclus dans le pack Stamp' : 'Messages sur 24 h') + '</span></div>';
+      $('[data-sum-limit]').textContent = (packLimit ? usedMonth + ' / ' + packLimit + ' ce mois · ' : '') + data.sent_today + ' / 3 aujourd’hui';
       var pct = all.recipients ? Math.round(data.subscribers / all.recipients * 100) : 0;
       $('[data-optin-pct]').textContent = pct + ' %'; $('[data-optin-bar]').style.width = Math.min(100, pct) + '%';
       $('[data-optin-count]').textContent = data.subscribers + ' client' + (data.subscribers > 1 ? 's' : '') + ' sur ' + all.recipients + ' reçoi' + (data.subscribers > 1 ? 'vent' : 't') + ' vos messages en notification.' + (pct < 30 && all.recipients ? ' Objectif : 30 % et plus.' : '');
