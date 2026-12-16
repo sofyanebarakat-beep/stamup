@@ -1017,3 +1017,16 @@ a.health-row b:after{margin-left:6px;color:var(--text-3);content:"›"}
 .km-order-status{color:#FDE68A;font-size:12px;text-align:right;max-width:290px}
 @media(max-width:1100px){.km-print-grid,.km-physical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.km-section{padding:var(--s4)}.km-print-grid,.km-physical-grid{grid-template-columns:1fr}.km-order-cta{width:100%;justify-items:stretch}.km-order-btn{width:100%}.km-order-status{text-align:left;max-width:none}.km-kit-actions>*{flex:1;justify-content:center;text-align:center}}
+
+/* Geo Push (#geopush): Apple Wallet & Google Wallet proximity alerts (100 m / 330 ft) */
+.geo-wallet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.geo-wallet-card{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
+.geo-wallet-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.geo-wallet-brand{display:flex;align-items:center;gap:10px}
+.geo-wallet-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--text);color:var(--brand);flex:none}
+.geo-wallet-card strong{font-size:15px;font-weight:700;color:var(--text)}
+.geo-wallet-card p{margin:0;color:var(--text-2);font-size:13px;line-height:1.5}
+.geo-radius-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface-2)}
+.geo-radius-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand);color:var(--text);font-size:12px;font-weight:700}
+.geo-geo-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);font-weight:600}
+@media(max-width:760px){.geo-wallet-grid{grid-template-columns:1fr}}

@@ -513,3 +513,22 @@ test('Push notifications (#push) are hidden on the free Stamp pack and kept for 
   assert.match(frPricing, /Notifications push \(campagnes &amp; relance automatique\)/);
   assert.match(enPricing, /Push notifications \(campaigns &amp; auto win-back\)/);
 });
+
+test('Geo Push (#geopush) and Apple/Google Wallet section is prepared and included on the free Stamp pack', async () => {
+  const [dashboard, client, packs, frPricing, enPricing] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/packs.js'),
+    file('tarifs/index.html'),
+    file('en/digital-loyalty-card/pricing/index.html'),
+  ]);
+  assert.match(dashboard, /href="#geopush"\s+data-route="geopush"/);
+  assert.match(client, /geopush:'Geo Push'/);
+  assert.match(client, /var loyaltyRoutes=\[[^\]]*'geopush'[^\]]*\]/);
+  assert.match(client, /geopush:geopushView/);
+  assert.match(client, /100 mètres \(330 pieds\)/);
+  assert.match(client, /Apple Wallet[\s\S]*Google Wallet/);
+  assert.match(packs, /stamp[\s\S]*Apple Wallet & Google Wallet[\s\S]*Geo Push/);
+  assert.match(frPricing, /Apple Wallet &amp; Google Wallet[\s\S]*Geo Push/);
+  assert.match(enPricing, /Apple Wallet or Google Wallet[\s\S]*100 meters \(330 feet\)/);
+});
