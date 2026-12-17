@@ -698,3 +698,14 @@ test('Pricing Product JSON-LD passes Google Search Console Merchant listings req
     }
   }
 });
+
+test('Super Admin exposes App + Phone Access email action on businesses, simple access modal, and email templates', async () => {
+  const [admin, adminHtml] = await Promise.all([
+    file('loyalty/assets/admin.js'),
+    file('loyalty/admin/index.html'),
+  ]);
+  for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
+    assert.ok(admin.includes(token), token);
+  }
+  assert.match(adminHtml, /admin\.js\?v=34/);
+});

@@ -80,21 +80,31 @@ function bindCards(){
     finally{s.disabled=false}
   }});
 }
-function businessList(rows){return'<section class="panel"><div class="panel-head"><div><h2>Commerces</h2><p>Accès et état de chaque programme.</p></div></div><div class="admin-business-grid">'+(rows.length?rows.map(function(p){var pr=state.programs.find(function(x){return x.establishment_id===p.id}),members=state.members.filter(function(x){return x.establishment_id===p.id}).length,feat=state.features.find(function(x){return x.client_id===p.id})||{},pk=window.StamupPacks?window.StamupPacks.get(feat.pack):null,lim=pk&&pk.maxCustomers,hasGps=p.latitude!=null&&p.longitude!=null,card=cardControls(pr);return'<article class="business-card"><header><div><h3>'+e(p.business_name)+'</h3><p>'+e([p.city,p.postal_code].filter(Boolean).join(' · ')||'Localisation à compléter')+'</p></div><div class="business-card-badges">'+(hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+badge(offerOf(pr)?pr.status:'no_offer')+'</div></header><p><strong>'+n(members)+'</strong>'+(lim?' / '+lim:'')+' client'+(members>1?'s':'')+' inscrit'+(members>1?'s':'')+(pk?' · Pack '+e(pk.name)+(lim?'':' (illimités)'):'')+'</p>'+card.info+'<footer>'+card.buttons+'<a class="small-btn" href="#edit/'+e(p.id)+'">'+(offerOf(pr)?'Modifier la carte':'Préparer la carte')+'</a><a class="small-btn" href="#features/'+e(p.id)+'">Services</a><button class="small-btn dark" data-open="'+e(p.id)+'">Ouvrir l’espace</button><button class="small-btn" data-send="'+e(p.id)+'">Envoyer l’accès</button><button class="small-btn simple-access-btn" data-simple-access="'+e(p.id)+'">Créer un accès simplifié</button></footer>'+(pr?'<p class="lp-message" role="status" data-card-message="'+e(pr.id)+'"></p>':'')+'</article>'}).join(''):'<div class="empty-state">Aucun commerce créé.</div>')+'</div></section>'}
+function businessList(rows){return'<section class="panel"><div class="panel-head"><div><h2>Commerces</h2><p>Accès et état de chaque programme.</p></div></div><div class="admin-business-grid">'+(rows.length?rows.map(function(p){var pr=state.programs.find(function(x){return x.establishment_id===p.id}),members=state.members.filter(function(x){return x.establishment_id===p.id}).length,feat=state.features.find(function(x){return x.client_id===p.id})||{},pk=window.StamupPacks?window.StamupPacks.get(feat.pack):null,lim=pk&&pk.maxCustomers,hasGps=p.latitude!=null&&p.longitude!=null,card=cardControls(pr);return'<article class="business-card"><header><div><h3>'+e(p.business_name)+'</h3><p>'+e([p.city,p.postal_code].filter(Boolean).join(' · ')||'Localisation à compléter')+'</p></div><div class="business-card-badges">'+(hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+badge(offerOf(pr)?pr.status:'no_offer')+'</div></header><p><strong>'+n(members)+'</strong>'+(lim?' / '+lim:'')+' client'+(members>1?'s':'')+' inscrit'+(members>1?'s':'')+(pk?' · Pack '+e(pk.name)+(lim?'':' (illimités)'):'')+'</p>'+card.info+'<footer>'+card.buttons+'<a class="small-btn" href="#edit/'+e(p.id)+'">'+(offerOf(pr)?'Modifier la carte':'Préparer la carte')+'</a><a class="small-btn" href="#features/'+e(p.id)+'">Services</a><button class="small-btn dark" data-open="'+e(p.id)+'">Ouvrir l’espace</button><button class="small-btn" data-send="'+e(p.id)+'">Envoyer l’accès</button><button class="small-btn simple-access-btn" data-simple-access="'+e(p.id)+'">Créer un accès simplifié</button><button class="small-btn" data-send-app="'+e(p.id)+'">App + Accès tél.</button></footer>'+(pr?'<p class="lp-message" role="status" data-card-message="'+e(pr.id)+'"></p>':'')+'</article>'}).join(''):'<div class="empty-state">Aucun commerce créé.</div>')+'</div></section>'}
 function businesses(){box.innerHTML=head('GESTION','Tous les commerces','Activez les cartes, choisissez le comptage des visites et gérez les accès.')+businessList(state.profiles);}
 function create(){box.innerHTML=head('NOUVEAU CLIENT','Créer un espace fidélité','Le commerce reçoit un accès sécurisé et peut configurer sa carte immédiatement.')+'<section class="panel"><form data-create-form><div class="admin-create"><label class="lp-field"><span>Nom du commerce *</span><input name="business_name" required></label><label class="lp-field"><span>Nom complet *</span><input name="contact_name" required></label><label class="lp-field"><span>E-mail *</span><input type="email" name="email" required></label><label class="lp-field"><span>Téléphone</span><input name="phone"></label><label class="lp-field"><span>Ville *</span><input name="city" required></label><label class="lp-field"><span>Code postal</span><input name="postal_code"></label><label class="lp-field wide"><span>Adresse</span><input name="address"></label></div><div class="form-actions"><button class="lp-primary green" type="submit">Créer et envoyer l’accès</button></div><p class="lp-message" data-message></p></form></section>';box.querySelector('form').onsubmit=createClient}
 async function invoke(body){var r=await db.functions.invoke('loyalty-admin',{body:body});if(r.error){var detail='';try{if(r.error.context&&typeof r.error.context.json==='function'){var j=await r.error.context.json();detail=(j&&(j.error||j.message))||''}}catch(x){}throw new Error(detail||(r.data&&r.data.error)||r.error.message)}if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
 async function createClient(ev){ev.preventDefault();var f=ev.currentTarget,b=f.querySelector('button'),m=f.querySelector('[data-message]'),o=Object.fromEntries(new FormData(f));o.action='create_client';o.send_email=true;b.disabled=true;b.textContent='Création…';try{await invoke(o);m.style.color='#287c48';m.textContent='Espace créé et accès envoyé ✓';f.reset();await load()}catch(x){m.textContent='Erreur : '+x.message}finally{b.disabled=false;b.textContent='Créer et envoyer l’accès'}}
 function simpleAccessModal(data){
-  var url=data.url,share='Bonjour, voici votre accès privé Stamup : '+url+'\nSaisissez le numéro de téléphone associé à votre commerce. Votre appareil restera connecté.';
-  var modal=document.createElement('div');modal.className='modal simple-access-modal';modal.innerHTML='<article class="modal-card"><div class="modal-head"><div><span class="simple-access-tag">ACCÈS CLIENT</span><h2>Accès simplifié · '+e(data.business_name)+'</h2><p>Envoyez le lien ou le QR code au client. Aucun e-mail automatique ne sera envoyé.</p></div><button type="button" data-close aria-label="Fermer">×</button></div><div class="simple-access-layout"><div class="simple-access-qr"><div data-access-qr></div><button class="small-btn" type="button" data-download-qr>Télécharger le QR code</button></div><div class="simple-access-share"><label class="lp-field"><span>Lien privé</span><textarea readonly rows="3">'+e(url)+'</textarea></label><div class="simple-access-actions"><button class="lp-primary" type="button" data-copy>Copier le lien</button><a class="small-btn whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">WhatsApp</a><button class="small-btn" type="button" data-share>Partager…</button></div><p class="simple-access-trust">✓ Le client restera connecté sur cet appareil jusqu’à sa déconnexion.</p><div class="simple-access-apps"><strong>Application Stamup Business</strong><p>Les boutons Google Play et App Store apparaîtront ici dès la publication officielle.</p><button disabled>Google Play · Bientôt</button><button disabled>App Store · Bientôt</button></div></div></div></article>';
+  var url=data.url,cid=data.client_id||'',share='Bonjour, voici votre accès privé Stamup : '+url+'\nSaisissez le numéro de téléphone associé à votre commerce. Votre appareil restera connecté.';
+  var modal=document.createElement('div');modal.className='modal simple-access-modal';modal.innerHTML='<article class="modal-card"><div class="modal-head"><div><span class="simple-access-tag">ACCÈS CLIENT</span><h2>Accès simplifié · '+e(data.business_name)+'</h2><p>Envoyez le lien ou le QR code au client, ou envoyez-lui l’e-mail Télécharger l’app + Accès téléphone.</p></div><button type="button" data-close aria-label="Fermer">×</button></div><div class="simple-access-layout"><div class="simple-access-qr"><div data-access-qr></div><button class="small-btn" type="button" data-download-qr>Télécharger le QR code</button></div><div class="simple-access-share"><label class="lp-field"><span>Lien privé</span><textarea readonly rows="3">'+e(url)+'</textarea></label><div class="simple-access-actions"><button class="lp-primary" type="button" data-copy>Copier le lien</button>'+(cid?'<button class="lp-primary green" type="button" data-modal-email-app>Envoyer e-mail (App + Tél.)</button>':'')+'<a class="small-btn whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">WhatsApp</a><button class="small-btn" type="button" data-share>Partager…</button></div><p class="lp-message" data-modal-email-msg role="status"></p><p class="simple-access-trust">✓ Le client restera connecté sur cet appareil jusqu’à sa déconnexion.</p><div class="simple-access-apps"><strong>Application Stamup Business</strong><p>'+(APP_STORES.androidUrl||APP_STORES.iosUrl?'Liens des stores actifs dans votre e-mail.':'Les boutons Google Play et App Store apparaîtront ici dès la publication officielle.')+'</p><button disabled>Google Play · Bientôt</button><button disabled>App Store · Bientôt</button></div></div></div></article>';
   document.body.appendChild(modal);var qrBox=modal.querySelector('[data-access-qr]');new QRCode(qrBox,{text:url,width:210,height:210,colorDark:'#171717',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
   function close(){modal.remove()}modal.querySelector('[data-close]').onclick=close;modal.onclick=function(ev){if(ev.target===modal)close()};
   modal.querySelector('[data-copy]').onclick=async function(){await navigator.clipboard.writeText(url);this.textContent='Lien copié ✓'};
+  var emailBtn=modal.querySelector('[data-modal-email-app]'),emailMsg=modal.querySelector('[data-modal-email-msg]');
+  if(emailBtn&&cid)emailBtn.onclick=async function(){
+    emailBtn.disabled=true;emailBtn.textContent='Envoi…';emailMsg.textContent='';
+    try{
+      await sendAppAccessEmailToShop(cid,data.business_name,url);
+      emailBtn.textContent='E-mail envoyé ✓';emailMsg.style.color='#15803D';emailMsg.textContent='E-mail App + Accès téléphone envoyé ✓';
+    }catch(x){
+      emailBtn.disabled=false;emailBtn.textContent='Envoyer e-mail (App + Tél.)';emailMsg.style.color='#c53939';emailMsg.textContent='Erreur : '+(x.message||'Envoi impossible');
+    }
+  };
   var shareBtn=modal.querySelector('[data-share]');if(!navigator.share)shareBtn.hidden=true;else shareBtn.onclick=function(){navigator.share({title:'Accès Stamup · '+data.business_name,text:'Voici votre accès privé Stamup.',url:url}).catch(function(){})};
   modal.querySelector('[data-download-qr]').onclick=function(){var canvas=qrBox.querySelector('canvas'),image=qrBox.querySelector('img'),a=document.createElement('a');a.download='acces-stamup-'+String(data.business_name||'client').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';a.href=canvas?canvas.toDataURL('image/png'):image.src;a.click()};
 }
-function bindActions(){bindCards();box.querySelectorAll('[data-send]').forEach(function(b){b.onclick=async function(){this.disabled=true;this.textContent='Envoi…';try{await invoke({action:'send_access',client_id:this.dataset.send});this.textContent='Accès envoyé ✓'}catch(x){this.textContent='Erreur';alert(x.message)}}});box.querySelectorAll('[data-open]').forEach(function(b){b.onclick=async function(){this.disabled=true;try{var r=await invoke({action:'open_dashboard',client_id:this.dataset.open});window.open('/loyalty/dashboard/#access='+encodeURIComponent(r.hashed_token)+'&admin=1','_blank','noopener')}catch(x){alert(x.message)}finally{this.disabled=false}}});box.querySelectorAll('[data-simple-access]').forEach(function(b){b.onclick=async function(){var label=this.textContent;this.disabled=true;this.textContent='Création…';try{simpleAccessModal(await invoke({action:'create_simple_access',client_id:this.dataset.simpleAccess}))}catch(x){alert(x.message)}finally{this.disabled=false;this.textContent=label}}})}
+function bindActions(){bindCards();box.querySelectorAll('[data-send]').forEach(function(b){b.onclick=async function(){this.disabled=true;this.textContent='Envoi…';try{await invoke({action:'send_access',client_id:this.dataset.send});this.textContent='Accès envoyé ✓'}catch(x){this.textContent='Erreur';alert(x.message)}}});box.querySelectorAll('[data-open]').forEach(function(b){b.onclick=async function(){this.disabled=true;try{var r=await invoke({action:'open_dashboard',client_id:this.dataset.open});window.open('/loyalty/dashboard/#access='+encodeURIComponent(r.hashed_token)+'&admin=1','_blank','noopener')}catch(x){alert(x.message)}finally{this.disabled=false}}});box.querySelectorAll('[data-simple-access]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.simpleAccess;this.disabled=true;this.textContent='Création…';try{var res=await invoke({action:'create_simple_access',client_id:cid});res.client_id=cid;simpleAccessModal(res)}catch(x){alert(x.message)}finally{this.disabled=false;this.textContent=label}}});box.querySelectorAll('[data-send-app]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.sendApp,shop=(shopOf(cid)||{}).business_name||'';this.disabled=true;this.textContent='Envoi…';try{var res=await invoke({action:'create_simple_access',client_id:cid});await sendAppAccessEmailToShop(cid,shop,res.url);this.textContent='App + Tél. envoyé ✓'}catch(x){this.disabled=false;this.textContent=label;alert(x.message)}}})}
 // Every scan of a known customer: counted visits, plus repeat scans refused by the one-visit-a-day rule.
 function scans(){
   var members={};state.members.forEach(function(m){members[m.id]=m});
@@ -277,15 +287,50 @@ function printStudio(id){
   refresh().catch(function(x){m.textContent='Aperçu impossible : '+x.message});
 }
 // Stamup branded email HTML using the official header & footer template.
+var APP_STORES={androidUrl:'',iosUrl:''}; // Add Play Store & App Store links here when live.
+function appAccessEmailCopy(shopName,accessUrl){
+  var hasStore=!!(APP_STORES.androidUrl||APP_STORES.iosUrl);
+  var storeLine=hasStore
+    ?'Téléchargez l’application Stamup Business :'+(APP_STORES.androidUrl?'\n• Google Play (Android) : '+APP_STORES.androidUrl:'')+(APP_STORES.iosUrl?'\n• App Store (iPhone) : '+APP_STORES.iosUrl:'')
+    :'L’application mobile Stamup Business arrive très bientôt sur Google Play & App Store — en attendant, vous pouvez déjà connecter votre téléphone directement en 1 clic !';
+  return{
+    subject:'Téléchargez l’application Stamup & connectez votre téléphone'+(shopName?' · '+shopName:''),
+    heading:'Ouvrez Stamup avec votre numéro de téléphone',
+    body:'Bonjour'+(shopName?' '+shopName:'')+',\n\nVotre espace fidélité Stamup Business est prêt.\n\n1. '+storeLine+'\n\n2. Ouvrez le lien ci-dessous sur votre téléphone et saisissez simplement votre numéro de téléphone (aucun mot de passe) : votre session restera enregistrée automatiquement.',
+    ctaLabel:'Connecter mon téléphone →',
+    ctaUrl:accessUrl||'https://stamup.app/loyalty/',
+    stores:true
+  };
+}
+async function sendAppAccessEmailToShop(cid,shopName,accessUrl){
+  var replyCc=(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com';
+  var copy=appAccessEmailCopy(shopName,accessUrl);
+  return await invoke({
+    action:'send_custom_email',
+    from:'Stamup <admin@partners.sbmarketing.fr>',
+    reply_to:replyCc,
+    cc:[replyCc],
+    target:'single_shop',
+    establishment_id:cid,
+    to:[],
+    subject:copy.subject,
+    heading:copy.heading,
+    body:copy.body,
+    cta_label:copy.ctaLabel,
+    cta_url:copy.ctaUrl,
+    html:buildEmailHtml(copy)
+  });
+}
 function buildEmailHtml(opts){
   var subj=e(opts.subject||'Message Stamup'),title=e(opts.heading||''),ctaLabel=e(opts.ctaLabel||''),ctaUrl=e(opts.ctaUrl||'');
   var paras=String(opts.body||'').trim().split(/\n\s*\n/).filter(Boolean).map(function(p){
     return'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#4A473F;text-align:left;">'+e(p).replace(/\n/g,'<br>')+'</p>';
   }).join('');
-  var cta=ctaLabel&&/^https?:\/\//i.test(opts.ctaUrl||'')?'<p style="margin:20px 0 8px;text-align:left;"><a href="'+ctaUrl+'" style="display:inline-block;padding:12px 24px;border-radius:48px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">'+ctaLabel+'</a></p>':'';
+  var storeBadges=opts.stores?'<p style="margin:14px 0 8px;text-align:left;">'+(APP_STORES.androidUrl?'<a href="'+e(APP_STORES.androidUrl)+'" style="display:inline-block;margin:0 8px 6px 0;padding:8px 14px;border-radius:10px;background:#171717;color:#FFFFFF;font-size:12px;font-weight:700;text-decoration:none;">Google Play ↗</a>':'<span style="display:inline-block;margin:0 8px 6px 0;padding:8px 14px;border-radius:10px;background:#F3F0E6;border:1px solid #DFDAD0;color:#6E6A5E;font-size:12px;font-weight:700;">Google Play · Bientôt</span>')+(APP_STORES.iosUrl?'<a href="'+e(APP_STORES.iosUrl)+'" style="display:inline-block;margin:0 0 6px 0;padding:8px 14px;border-radius:10px;background:#171717;color:#FFFFFF;font-size:12px;font-weight:700;text-decoration:none;">App Store ↗</a>':'<span style="display:inline-block;margin:0 0 6px 0;padding:8px 14px;border-radius:10px;background:#F3F0E6;border:1px solid #DFDAD0;color:#6E6A5E;font-size:12px;font-weight:700;">App Store · Bientôt</span>')+'</p>':'';
+  var cta=ctaLabel&&/^https?:\/\//i.test(opts.ctaUrl||'')?'<p style="margin:16px 0 8px;text-align:left;"><a href="'+ctaUrl+'" style="display:inline-block;padding:12px 24px;border-radius:48px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">'+ctaLabel+'</a></p>':'';
   return'<!doctype html><html lang="fr"><head><meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>'+subj+'</title><style>a{color:#171717;}@media (max-width:620px){.st-card{border-radius:0!important;}}</style></head><body style="margin:0;padding:0;background:#F8F7F2;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F7F2;padding:28px 12px;"><tr><td align="center"><table role="presentation" class="st-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:24px;overflow:hidden;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;border:1px solid #EAE7DE;">'+
     '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#171717" style="background:#171717;padding:30px 32px 28px;"><a href="https://stamup.app" style="text-decoration:none;"><img src="https://stamup.app/images/stamup-brand/email/stamup-logo-animated-dark.gif" width="188" height="44" alt="Stamup" style="display:block;margin:0 auto;width:188px;height:44px;border:0;outline:none;text-decoration:none;color:#ffffff;font-family:Arial,sans-serif;font-size:22px;font-weight:bold;"></a></td></tr><tr><td bgcolor="#F1CA4B" style="background:#F1CA4B;height:4px;line-height:4px;font-size:0;">&nbsp;</td></tr></table></td></tr>'+
-    '<tr><td style="padding:30px 0 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+(title?'<tr><td style="padding:6px 32px 14px;"><h1 style="margin:0;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;font-size:26px;line-height:1.25;font-weight:800;color:#171717;text-align:left;">'+title+'</h1></td></tr>':'')+'</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 32px 4px;">'+(paras||'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#8E897D;text-align:left;">Votre message apparaîtra ici…</p>')+cta+'</td></tr></table></td></tr>'+
+    '<tr><td style="padding:30px 0 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+(title?'<tr><td style="padding:6px 32px 14px;"><h1 style="margin:0;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;font-size:26px;line-height:1.25;font-weight:800;color:#171717;text-align:left;">'+title+'</h1></td></tr>':'')+'</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 32px 4px;">'+(paras||'<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#8E897D;text-align:left;">Votre message apparaîtra ici…</p>')+storeBadges+cta+'</td></tr></table></td></tr>'+
     '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#171717" style="background:#171717;padding:32px 32px 28px;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;"><img src="https://stamup.app/images/stamup-brand/email/stamup-butterfly-yellow.png" width="40" height="40" alt="" style="display:block;margin:0 auto 10px;width:40px;height:40px;border:0;"><p style="margin:0;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.5px;color:#ffffff;">stamup<span style="color:#F1CA4B;">.</span></p><p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#BDB8AA;">Chaque tampon fait grandir votre commerce.</p><p style="margin:18px 0 0;"><a href="https://stamup.app/loyalty/?lang=fr&amp;source=email" style="display:inline-block;padding:11px 22px;border-radius:48px;background:#F1CA4B;color:#171717;font-size:14px;font-weight:800;text-decoration:none;">Ouvrir mon espace</a></p><p style="margin:20px 0 0;font-size:13px;line-height:1.6;"><a href="https://stamup.app" style="color:#ffffff;text-decoration:none;font-weight:600;">stamup.app</a><span style="color:#5C5A54;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="https://stamup.app/tarifs/" style="color:#ffffff;text-decoration:none;font-weight:600;">Tarifs</a><span style="color:#5C5A54;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="mailto:contact@sbmarketing.fr" style="color:#ffffff;text-decoration:none;font-weight:600;">Contact</a></p></td></tr><tr><td align="center" bgcolor="#F8F7F2" style="background:#F8F7F2;padding:20px 32px 24px;font-family:\'Plus Jakarta Sans\', Inter, Arial, Helvetica, sans-serif;"><p style="margin:0;font-size:11px;line-height:1.6;color:#8E897D;">Stamup · Communication directe à nos commerçants partenaires.</p><p style="margin:8px 0 0;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#C79D18;">Stamp. Bloom. Grow.</p></td></tr></table></td></tr>'+
     '</table></td></tr></table></body></html>';
 }
@@ -352,14 +397,17 @@ function pushBroadcasts(){
 function emailBroadcasts(){
   var replyCc=(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com';
   var senders=[
+    ['Stamup <admin@partners.sbmarketing.fr>','Stamup <admin@partners.sbmarketing.fr>'],
     ['Stamup <hi@stamup.app>','Stamup <hi@stamup.app>'],
     ['Stamup <contact@sbmarketing.fr>','Stamup <contact@sbmarketing.fr>']
   ];
   var leadOptions=(state.leads||[]).filter(function(x){return x.email}).map(function(x){
     return'<option value="'+e(x.email)+'">'+e((x.business_name||'Prospect')+' · '+x.email)+'</option>';
   }).join('');
+  var includeStores=false;
   box.innerHTML=head('COMMUNICATION','Envoyer un e-mail','Rédigez un e-mail avec l’en-tête et le pied de page officiels Stamup.')+
     '<section class="panel"><div class="panel-head"><div><h2>Composer un e-mail</h2><p>Expéditeur sélectionné automatiquement. Réponses et copie (CC) envoyées à <strong>'+e(replyCc)+'</strong>.</p></div></div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"><button type="button" class="small-btn" data-email-tpl="app_access">📱 Modèle : Télécharger l’app + Accès téléphone</button></div>'+
     '<form data-admin-email><div class="form-grid">'+
       '<label class="lp-field"><span>Destinataire</span><select name="target"><option value="single_shop">Un commerce (client)</option><option value="all_shops">Tous les commerces ('+state.profiles.length+')</option><option value="lead">Une demande d’accès (prospect)</option><option value="custom">Adresse e-mail libre</option></select></label>'+
       '<label class="lp-field" data-email-shop-wrap><span>Commerce</span><select name="shop_id"><option value="">Choisir un commerce…</option>'+state.profiles.map(function(p){return'<option value="'+e(p.id)+'">'+e((p.business_name||'Commerce')+(p.city?' · '+p.city:''))+'</option>'}).join('')+'</select></label>'+
@@ -378,7 +426,7 @@ function emailBroadcasts(){
   var ef=box.querySelector('[data-admin-email]'),eMsg=ef.querySelector('[data-email-msg]'),previewFrame=box.querySelector('[data-email-preview]');
   var shopWrap=ef.querySelector('[data-email-shop-wrap]'),leadWrap=ef.querySelector('[data-email-lead-wrap]'),toWrap=ef.querySelector('[data-email-to-wrap]');
   function emailHtmlNow(){
-    return buildEmailHtml({subject:ef.elements.subject.value.trim(),heading:ef.elements.heading.value.trim(),body:ef.elements.body.value,ctaLabel:ef.elements.cta_label.value.trim(),ctaUrl:ef.elements.cta_url.value.trim()});
+    return buildEmailHtml({subject:ef.elements.subject.value.trim(),heading:ef.elements.heading.value.trim(),body:ef.elements.body.value,ctaLabel:ef.elements.cta_label.value.trim(),ctaUrl:ef.elements.cta_url.value.trim(),stores:includeStores});
   }
   function syncEmailTarget(){
     var t=ef.elements.target.value;
@@ -388,6 +436,24 @@ function emailBroadcasts(){
     if(t==='lead'&&ef.elements.lead_email.value)ef.elements.to.value=ef.elements.lead_email.value;
   }
   function drawEmailPreview(){previewFrame.srcdoc=emailHtmlNow()}
+  var tplAppBtn=box.querySelector('[data-email-tpl="app_access"]');
+  if(tplAppBtn)tplAppBtn.onclick=async function(){
+    var t=ef.elements.target.value,shopId=ef.elements.shop_id.value,shopObj=shopId?shopOf(shopId):null,accessUrl='';
+    if(t==='single_shop'&&shopId){
+      tplAppBtn.disabled=true;tplAppBtn.textContent='Génération du lien téléphone…';
+      try{var acc=await invoke({action:'create_simple_access',client_id:shopId});accessUrl=acc&&acc.url||''}
+      catch(x){eMsg.style.color='#b45309';eMsg.textContent=(x.message||'Lien standard utilisé.')}
+      tplAppBtn.disabled=false;tplAppBtn.textContent='📱 Modèle : Télécharger l’app + Accès téléphone';
+    }
+    var copy=appAccessEmailCopy(shopObj?shopObj.business_name:'',accessUrl);
+    includeStores=true;
+    ef.elements.subject.value=copy.subject;
+    ef.elements.heading.value=copy.heading;
+    ef.elements.body.value=copy.body;
+    ef.elements.cta_label.value=copy.ctaLabel;
+    ef.elements.cta_url.value=copy.ctaUrl;
+    drawEmailPreview();
+  };
   ef.elements.target.onchange=syncEmailTarget;
   ef.elements.lead_email.onchange=function(){if(this.value)ef.elements.to.value=this.value};
   ef.oninput=drawEmailPreview;
