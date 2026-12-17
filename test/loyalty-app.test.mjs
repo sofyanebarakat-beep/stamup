@@ -648,16 +648,20 @@ test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggl
     assert.ok(client.includes(token), token);
   }
   assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
-  assert.match(dashboard, /client\.js\?v=89/);
+  assert.match(dashboard, /client\.js\?v=90/);
 });
 
 test('Settings exposes Position du commerce and Informations du commerce tabs with auto-detect confirmation and green verified state', async () => {
-  const [client, css] = await Promise.all([
+  const [client, admin, cardView, css] = await Promise.all([
     file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin.js'),
+    file('loyalty/assets/card-view.js'),
     file('loyalty/assets/dashboard.css'),
   ]);
-  for (const token of ['data-set-tab="position"', 'data-set-tab="info"', 'reverseGeocode', 'data-pos-confirm', 'data-confirm-position', 'data-retry-position', 'pos-verified-tag', 'is-verified']) {
+  for (const token of ['data-set-tab="position"', 'data-set-tab="info"', 'reverseGeocode', 'forwardGeocode', 'miniMapHtml', 'data-pos-search', 'data-pos-radius-verified', 'data-pos-radius-confirm', 'data-pos-confirm', 'data-confirm-position', 'data-retry-position', 'pos-verified-tag', 'is-verified']) {
     assert.ok(client.includes(token), token);
   }
-  assert.match(css, /\.set-tabs[\s\S]*\.position-panel\.is-verified[\s\S]*\.pos-confirm-card/);
+  assert.match(admin, /gps-pill is-ok[\s\S]*GPS manquant/);
+  assert.match(cardView, /background:#171717!important[\s\S]*background:#F1CA4B/);
+  assert.match(css, /\.set-tabs[\s\S]*\.position-panel\.is-verified[\s\S]*\.pos-confirm-card[\s\S]*\.pos-map[\s\S]*\.gps-pill\.is-miss/);
 });

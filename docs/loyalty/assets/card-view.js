@@ -1,7 +1,6 @@
-// Official shared Stamup digital loyalty card template ("Butterfly Bloom").
+// Official shared Stamup digital loyalty card template ("Butterfly Bloom" — Black & Gold matching Google Wallet).
 // Used by the public customer card, the shop dashboard preview and the super admin preview.
-// One shared visual system for every business: #F1CA4B yellow card, #171717 deep black ink,
-// butterfly stamps, progress bar and "Powered by stamup." branding.
+// Unified visual system: #171717 deep black card, #F1CA4B gold stamps & accents, crisp white ink.
 window.LoyaltyCard=(function(){
   'use strict';
   function e(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -34,46 +33,46 @@ window.LoyaltyCard=(function(){
     if(typeof d.tagline==='string'&&d.tagline.trim())o.tagline=d.tagline.trim().slice(0,80);
     return o;
   }
-  // Official Stamup brand palette.
-  var BRAND={paper:'#F1CA4B',ink:'#171717',accent:'#C79D18',inactive:'#E0B83C',soft:'#FFF8DF',warm:'#F8F7F2'};
+  // Official Stamup brand palette matching Google Wallet (#171717 deep black + #F1CA4B gold).
+  var BRAND={paper:'#171717',ink:'#FFFFFF',accent:'#F1CA4B',inactive:'#262520',soft:'#FFF8DF',warm:'#F8F7F2'};
   var S='.public-loyalty.lc';
-  var CSS=S+'{position:relative;display:flex;flex-direction:column;min-height:0;padding:24px;border-radius:28px;background:#F1CA4B!important;color:#171717!important;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden;box-shadow:0 20px 44px -22px rgba(23,23,23,.28)}'
+  var CSS=S+'{position:relative;display:flex;flex-direction:column;min-height:0;padding:24px;border:1px solid rgba(255,255,255,.1);border-radius:28px;background:#171717!important;color:#FFFFFF!important;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden;box-shadow:0 22px 46px -20px rgba(17,24,39,.48)}'
     +S+'::before,'+S+'::after{display:none!important}'
     +S+' header{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:0;margin:0 0 18px}'
     +S+' .lc-biz{display:flex;gap:10px;align-items:center;min-width:0}'
-    +S+' .lc-biz small{color:#171717;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:15px;font-weight:800;line-height:1.2;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    +S+' .lc-mark{display:grid;flex:none;place-items:center;width:36px;height:36px;border-radius:10px;background:rgba(23,23,23,.08);color:#171717}'
-    +S+' .lc-mark .lc-bf{width:24px;height:18px;fill:#171717}'
-    +S+' .lc-wordmark{display:inline-flex;align-items:center;gap:5px;flex:none;color:#171717;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:15px;font-weight:800;letter-spacing:-.03em;opacity:.92}'
-    +S+' .lc-wordmark .lc-bf{width:20px;height:15px;fill:#171717}'
-    +S+' .public-logo{display:block;max-width:96px;max-height:38px;padding:4px 6px;border-radius:10px;background:#FFFFFF;object-fit:contain;box-shadow:0 2px 8px rgba(23,23,23,.08)}'
-    +S+' .logo-placeholder{display:grid;flex:none;place-items:center;width:46px;height:36px;border:1.5px dashed rgba(23,23,23,.4);border-radius:10px;color:#171717;font-size:9px;font-weight:700;line-height:1.1;text-align:center}'
-    +S+' .lc-label{margin:0 0 18px;color:#171717!important;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}'
-    +S+' .card-tagline{margin:-12px 0 16px;color:rgba(23,23,23,.76);font-size:13px;line-height:1.4}'
+    +S+' .lc-biz small{color:#FFFFFF;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:15px;font-weight:800;line-height:1.2;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    +S+' .lc-mark{display:grid;flex:none;place-items:center;width:36px;height:36px;border-radius:50%;background:#F1CA4B;color:#171717}'
+    +S+' .lc-mark .lc-bf{width:22px;height:17px;fill:#171717}'
+    +S+' .lc-wordmark{display:inline-flex;align-items:center;gap:5px;flex:none;color:#F1CA4B;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:15px;font-weight:800;letter-spacing:-.03em}'
+    +S+' .lc-wordmark .lc-bf{width:20px;height:15px;fill:#F1CA4B}'
+    +S+' .public-logo{display:block;max-width:96px;max-height:38px;padding:4px 6px;border-radius:10px;background:#FFFFFF;object-fit:contain;box-shadow:0 2px 8px rgba(0,0,0,.22)}'
+    +S+' .logo-placeholder{display:grid;flex:none;place-items:center;width:46px;height:36px;border:1.5px dashed rgba(241,202,75,.6);border-radius:10px;color:#F1CA4B;font-size:9px;font-weight:700;line-height:1.1;text-align:center}'
+    +S+' .lc-label{margin:0 0 18px;color:#FFFFFF!important;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}'
+    +S+' .card-tagline{margin:-12px 0 16px;color:#BDB8AA;font-size:13px;line-height:1.4}'
     +S+' .stamp-row{display:grid;grid-template-columns:repeat(var(--stamps,5),minmax(0,1fr));gap:12px;max-width:none;margin:0 0 20px}'
-    +S+' .stamp-row i{display:grid;place-items:center;aspect-ratio:1;width:auto;height:auto;border:0;border-radius:50%;background:#E0B83C;color:#171717;font-style:normal;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:14px;font-weight:700;box-shadow:none;transition:transform .25s ease}'
-    +S+' .stamp-row i .lc-bf{width:58%;height:auto;fill:#F1CA4B;display:block}'
-    +S+' .stamp-row i.filled{border:0;background:#171717;color:#F1CA4B;box-shadow:0 6px 14px -8px rgba(23,23,23,.55)}'
-    +S+' .stamp-row i.lc-tier:not(.filled){box-shadow:inset 0 0 0 2px #171717}'
+    +S+' .stamp-row i{display:grid;place-items:center;aspect-ratio:1;width:auto;height:auto;border:0;border-radius:50%;background:#262520;color:#9E998B;font-style:normal;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .25s ease}'
+    +S+' .stamp-row i .lc-bf{width:58%;height:auto;fill:#171717;display:block}'
+    +S+' .stamp-row i.filled{border:0;background:#F1CA4B;color:#171717;box-shadow:0 6px 14px -6px rgba(241,202,75,.5)}'
+    +S+' .stamp-row i.lc-tier:not(.filled){box-shadow:inset 0 0 0 2px #F1CA4B;color:#F1CA4B}'
     +S+' .stamp-row i.fresh{animation:lcStamp .65s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.25s + var(--i,0) * 55ms)}'
     +'@keyframes lcStamp{0%{transform:scale(.25) rotate(-20deg);opacity:0}60%{transform:scale(1.14) rotate(5deg);opacity:1}100%{transform:none}}'
     +'@media (prefers-reduced-motion:reduce){'+S+' .stamp-row i.fresh{animation:none}}'
     +S+' .lc-prog{margin:0}'
-    +S+' .lc-prog-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:#171717;font-variant-numeric:tabular-nums}'
-    +S+' .lc-prog-bar{height:8px;border-radius:999px;background:#E0B83C;overflow:hidden}'
-    +S+' .lc-prog-bar span{display:block;height:100%;border-radius:999px;background:#171717;transition:width .6s cubic-bezier(.2,.8,.2,1)}'
+    +S+' .lc-prog-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:#FFFFFF;font-variant-numeric:tabular-nums}'
+    +S+' .lc-prog-bar{height:8px;border-radius:999px;background:#2A2925;overflow:hidden}'
+    +S+' .lc-prog-bar span{display:block;height:100%;border-radius:999px;background:#F1CA4B;transition:width .6s cubic-bezier(.2,.8,.2,1)}'
     +S+' .lc-steps{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0}'
-    +S+' .lc-steps span{display:inline-flex;gap:5px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(23,23,23,.09);color:#171717;font-size:11.5px;font-weight:600;line-height:1.2}'
-    +S+' .lc-steps span.is-done{background:#171717;color:#F1CA4B}'
+    +S+' .lc-steps span{display:inline-flex;gap:5px;align-items:center;padding:4px 10px;border-radius:999px;background:#262520;color:#E5E2D7;font-size:11.5px;font-weight:600;line-height:1.2}'
+    +S+' .lc-steps span.is-done{background:#F1CA4B;color:#171717}'
     +S+' .lc-steps svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'
     +S+' .lc-steps b{font-weight:800}'
-    +S+' .lc-terms{margin:14px 0 0;padding:0;color:rgba(23,23,23,.72);font-size:11.5px;line-height:1.45}'
-    +S+' .lc-powered{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(23,23,23,.12);color:rgba(23,23,23,.78);font-size:12px;font-weight:600;text-align:center;letter-spacing:-.01em}'
-    +S+' .lc-powered strong{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:800;color:#171717}'
+    +S+' .lc-terms{margin:14px 0 0;padding:0;color:#BDB8AA;font-size:11.5px;line-height:1.45}'
+    +S+' .lc-powered{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);color:#BDB8AA;font-size:12px;font-weight:600;text-align:center;letter-spacing:-.01em}'
+    +S+' .lc-powered strong{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:800;color:#F1CA4B}'
     +'.lc-wrap{display:grid;gap:10px}'
-    +'.lc-banner{display:flex;gap:12px;align-items:center;margin:0;padding:14px 18px;border-radius:18px;background:#171717;color:#FFFFFF;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:14.5px;font-weight:700;line-height:1.35;box-shadow:0 12px 26px -18px rgba(23,23,23,.45)}'
-    +'.lc-banner svg{flex:none;width:24px;height:24px;fill:none;stroke:#F1CA4B;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'
-    +'.lc-banner .lc-bf{width:26px;height:20px;fill:#F1CA4B;stroke:none}'
+    +'.lc-banner{display:flex;gap:12px;align-items:center;margin:0;padding:14px 18px;border-radius:18px;background:#F1CA4B;color:#171717;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:14.5px;font-weight:700;line-height:1.35;box-shadow:0 12px 26px -18px rgba(23,23,23,.45)}'
+    +'.lc-banner svg{flex:none;width:24px;height:24px;fill:none;stroke:#171717;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'
+    +'.lc-banner .lc-bf{width:26px;height:20px;fill:#171717;stroke:none}'
     +'.lc-banner.is-done{background:#15803D;color:#FFFFFF}'
     +'.lc-banner.is-done svg{stroke:#FFFFFF}.lc-banner.is-done .lc-bf{fill:#FFFFFF}'
     +S+'.is-preview{padding:18px;border-radius:20px}'+S+'.is-preview .lc-label{font-size:17px;margin-bottom:14px}'+S+'.is-preview .stamp-row{gap:8px;margin-bottom:14px}'+S+'.is-preview .stamp-row i{font-size:12px}'+S+'.is-preview .lc-prog-head{font-size:12.5px}'
