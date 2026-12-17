@@ -615,3 +615,10 @@ test('Dashboard start-up: the script runs to its end before any shop data has ar
   runInNewContext(await file('loyalty/assets/client.js'), { window, document, location: { hash: '', pathname: '/', search: '' }, history: { replaceState() {} }, navigator: {}, sessionStorage: storage, localStorage: storage, URLSearchParams, Intl, console, setTimeout() {}, setInterval() {}, clearTimeout() {}, requestAnimationFrame() {} });
   assert.equal(asked, 1);
 });
+
+test('E-mail marketing: agreed customers counted by the database, no HTML sent from the browser, no repeated Wallet message', async () => {
+  const [client, card] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/card.js'].map(file));
+  const view = client.slice(client.indexOf('function emailMarketingView'), client.indexOf('function packView'));
+  for (const part of ['merchant_email_info', "invoke('loyalty-email'", 'monthly_limit', 'empty_audience', 'f.ch_wallet.checked=false']) assert.ok(view.includes(part), part);
+  assert.doesNotMatch(view, /email_marketing|html:currentHtml|non déployée/); assert.match(card, /ses offres/);
+});
