@@ -1027,30 +1027,78 @@
       '<div data-google-data></div><div data-google-connect></div><div data-google-manual>'+figures+'</div>';
     window.StamupGoogle.mount(content.querySelector('[data-google-connect]'),{db:db,data:content.querySelector('[data-google-data]'),chart:enhanceChart,growth:growthBadge,adminView:adminView,clientId:state.session.user.id});
   }
-  // The shop's position, used to count only the visits made on site. Required: without it the QR code works from anywhere.
+  // The shop's position, used for on-site verification and Google Wallet nearby reminders.
+  var settingsTab='position';
   function hasPosition(){return state.profile.latitude!=null&&state.profile.longitude!=null}
+  function savedAddressLabel(){try{return localStorage.getItem('sb_pos_addr_'+(state.session&&state.session.user?state.session.user.id:''))||''}catch(x){return''}}
+  async function reverseGeocode(lat,lng){
+    try{
+      var ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},5000):null;
+      var r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&accept-language=fr',{signal:ac?ac.signal:undefined});
+      if(tm)clearTimeout(tm);
+      if(!r.ok)return null;
+      var d=await r.json(),a=d&&d.address||{};
+      var street=[a.house_number,a.road||a.pedestrian||a.footway].filter(Boolean).join(' '),city=a.city||a.town||a.village||a.municipality||'',pc=a.postcode||'';
+      var line=[street,[pc,city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||(d&&d.display_name||'');
+      return{label:line.slice(0,180),city:city,postal_code:pc};
+    }catch(x){return null}
+  }
   function positionPanel(){
-    var p=state.profile,known=hasPosition(),prog=state.program||{},verify=!!prog.location_required;
-    if(known)return'<section class="panel position-panel is-done"><div class="panel-head"><div><h2>Position du commerce</h2><p>Position enregistrée. '+(verify?'Seules les visites faites dans votre commerce sont comptées.':'La vérification sur place est désactivée : activez-la dans Protection anti-fraude.')+' <a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+esc(p.latitude+','+p.longitude)+'">Voir sur la carte</a></p></div><span class="badge active">Enregistrée</span></div><div class="position-actions"><button class="small-btn" type="button" data-save-position>Mettre à jour la position</button><small>À refaire depuis le commerce si vous déménagez.</small></div><p class="lp-message" role="status" data-position-message></p></section>';
-    return'<section class="panel position-panel is-required"><div class="panel-head"><div><h2>Enregistrez la position de votre commerce</h2><p>Action obligatoire pour protéger votre programme de fidélité.</p></div><span class="badge rejected">Obligatoire</span></div>'+
-      '<div class="position-why"><p><strong>Pourquoi c’est obligatoire ?</strong> Sans la position, votre QR code fonctionne de n’importe où. Une simple photo de votre affiche, partagée entre amis ou sur les réseaux, suffit pour cumuler des visites sans venir, et vous offrez des récompenses à des personnes qui ne sont pas vos clients.</p><ul><li>Seules les visites faites <strong>dans votre commerce</strong> sont comptées.</li><li>Les scans à distance sont bloqués et signalés dans Protection anti-fraude.</li><li>Vos récompenses vont à vos vrais clients fidèles.</li></ul><p><strong>Comment faire ?</strong> Depuis votre <strong>téléphone</strong>, à l’intérieur du commerce, touchez le bouton ci-dessous et autorisez la localisation. Cela prend 10 secondes. Sur ordinateur, la position est souvent trop imprécise.</p></div>'+
-      (state.program?'<label class="switch-field"><input type="checkbox" data-position-verify checked><span></span><b>Compter uniquement les visites faites sur place</b><small>Recommandé. Le client confirme sa position quand il scanne votre QR code.</small></label>':'')+
-      '<div class="position-actions"><button class="lp-primary" type="button" data-save-position>Enregistrer la position maintenant</button></div><p class="lp-message" role="status" data-position-message></p></section>';
+    var p=state.profile,known=hasPosition(),prog=state.program||{},verify=!!prog.location_required,savedAddr=savedAddressLabel()||[p.postal_code,p.city].filter(Boolean).join(' ');
+    return'<section class="panel position-panel '+(known?'is-verified':'is-required')+'" data-pos-panel>'+
+      (known?'<div class="panel-head"><div><div class="pos-verified-tag"><span aria-hidden="true">✓</span>Position vérifiée</div><h2>Position du commerce</h2><p>'+(savedAddr?'<strong>'+esc(savedAddr)+'</strong> · ':'')+esc(p.latitude+', '+p.longitude)+' · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+esc(p.latitude+','+p.longitude)+'">Voir sur la carte</a></p><p class="pos-sub-note">'+(verify?'Vérification sur place activée · ':'Vérification sur place désactivée · ')+'Votre protection anti-fraude et Google Wallet utilisent cette position.</p></div><span class="badge active">Vérifiée ✓</span></div><div class="position-actions"><button class="lp-secondary" type="button" data-save-position>↻ Détecter à nouveau</button><small>À refaire depuis le commerce si vous déménagez.</small></div>'
+        :'<div class="panel-head"><div><h2>Position du commerce</h2><p>Détectez automatiquement l’adresse de votre boutique et confirmez-la en un clic.</p></div><span class="badge rejected">À vérifier</span></div>'+
+        '<div class="position-why"><p><strong>Pourquoi vérifier votre position ?</strong> Elle protège votre QR code contre les scans à distance et active les rappels à proximité sur Google Wallet.</p><ul><li>Seules les visites faites <strong>dans votre commerce</strong> sont comptées.</li><li>Détection automatique depuis votre appareil (conseillé depuis votre <strong>téléphone</strong> en boutique).</li></ul></div>'+
+        '<div class="position-actions"><button class="lp-primary" type="button" data-save-position>Détecter ma position automatiquement</button></div>')+
+      '<div class="pos-confirm-card" data-pos-confirm hidden>'+
+        '<div class="pos-confirm-head"><span class="badge pending">À confirmer</span><strong>Adresse détectée : vérifiez s’il s’agit bien de votre commerce</strong></div>'+
+        '<p class="pos-confirm-addr" data-pos-addr>Recherche de l’adresse…</p>'+
+        '<p class="pos-confirm-meta" data-pos-meta></p>'+
+        (state.program?'<label class="switch-field" style="margin-top:10px"><input type="checkbox" data-position-verify checked><span></span><b>Compter uniquement les visites faites sur place</b><small>Recommandé. Bloque les scans faits en dehors du commerce.</small></label>':'')+
+        '<div class="pos-confirm-actions"><button class="lp-primary green" type="button" data-confirm-position>✓ Oui, confirmer cette adresse</button><button class="small-btn" type="button" data-retry-position>↻ Recommencer</button></div>'+
+      '</div>'+
+      '<p class="lp-message" role="status" data-position-message></p></section>';
   }
   function bindPosition(){
-    var b=content.querySelector('[data-save-position]'),m=content.querySelector('[data-position-message]'),verify=content.querySelector('[data-position-verify]');if(!b)return;
-    b.onclick=function(){
-      function stop(text){m.style.color='';m.textContent=text;b.disabled=false}
-      if(!navigator.geolocation)return stop('Cet appareil ne donne pas sa position. Utilisez votre téléphone.');
-      b.disabled=true;m.style.color='';m.textContent='Recherche de la position…';
+    var panel=content.querySelector('[data-pos-panel]'),detectBtn=content.querySelector('[data-save-position]'),retryBtn=content.querySelector('[data-retry-position]'),confirmBtn=content.querySelector('[data-confirm-position]'),confirmBox=content.querySelector('[data-pos-confirm]'),addrEl=content.querySelector('[data-pos-addr]'),metaEl=content.querySelector('[data-pos-meta]'),msg=content.querySelector('[data-position-message]'),verify=content.querySelector('[data-position-verify]'),detected=null;
+    if(!detectBtn)return;
+    function setBusy(on){detectBtn.disabled=on;if(retryBtn)retryBtn.disabled=on;if(confirmBtn)confirmBtn.disabled=on}
+    function runDetect(){
+      if(!navigator.geolocation){msg.style.color='#c53939';msg.textContent='Cet appareil ne donne pas sa position. Ouvrez cet espace depuis votre téléphone.';return}
+      setBusy(true);msg.style.color='';msg.textContent='Détection de votre position en cours…';if(confirmBox)confirmBox.hidden=true;
       navigator.geolocation.getCurrentPosition(async function(x){
-        var c=x.coords;if(c.accuracy>100)return stop('Position trop imprécise ('+Math.round(c.accuracy)+' m). Utilisez un téléphone, dans le commerce, avec la position exacte activée.');
-        var r=await db.from('butcher_profiles').update({latitude:Number(c.latitude.toFixed(6)),longitude:Number(c.longitude.toFixed(6))}).eq('id',state.session.user.id);
-        if(r.error)return stop('Erreur : '+r.error.message);
-        state.profile.latitude=c.latitude;state.profile.longitude=c.longitude;
-        if(verify&&verify.checked&&state.program&&!state.program.location_required){var f=await db.rpc('save_my_loyalty_features',featurePayload({p_location_required:true}));if(f.error){await load();return stop('Position enregistrée, mais la vérification n’a pas pu être activée : '+f.error.message)}}
-        await load();toast('Position du commerce enregistrée');
-      },function(x){stop(x.code===1?'Autorisez la position pour ce site, puis réessayez.':'Position introuvable. Activez la localisation, puis réessayez.')},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+        var c=x.coords,lat=Number(c.latitude.toFixed(6)),lng=Number(c.longitude.toFixed(6)),acc=Math.round(c.accuracy||0);
+        detected={lat:lat,lng:lng,acc:acc,addr:'',city:'',postal_code:''};
+        msg.textContent='Adresse trouvée · vérification de la rue…';
+        var geo=await reverseGeocode(lat,lng);
+        if(!panel.isConnected)return;
+        if(geo){detected.addr=geo.label;detected.city=geo.city;detected.postal_code=geo.postal_code}
+        if(addrEl)addrEl.textContent=detected.addr||('Position GPS : '+lat+', '+lng);
+        if(metaEl)metaEl.innerHTML='Coordonnées : <code>'+esc(lat+', '+lng)+'</code> · Précision ±'+acc+' m · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+esc(lat+','+lng)+'">Voir sur Google Maps ↗</a>'+(acc>150?'<br><small class="pos-warn-note">Précision large (±'+acc+' m) : vérifiez la carte ci-dessus ou refaites depuis votre téléphone en boutique.</small>':'');
+        if(confirmBox)confirmBox.hidden=false;
+        msg.textContent='';setBusy(false);
+      },function(x){
+        setBusy(false);msg.style.color='#c53939';
+        msg.textContent=x.code===1?'Autorisez la localisation dans votre navigateur, puis réessayez.':'Position introuvable. Activez le GPS sur votre appareil, puis réessayez.';
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    }
+    detectBtn.onclick=runDetect;
+    if(retryBtn)retryBtn.onclick=runDetect;
+    if(confirmBtn)confirmBtn.onclick=async function(){
+      if(!detected)return;
+      setBusy(true);msg.style.color='';msg.textContent='Enregistrement et vérification…';
+      var patch={latitude:detected.lat,longitude:detected.lng};
+      if(!state.profile.city&&detected.city)patch.city=detected.city;
+      if(!state.profile.postal_code&&detected.postal_code)patch.postal_code=detected.postal_code;
+      var r=await db.from('butcher_profiles').update(patch).eq('id',state.session.user.id);
+      if(r.error){setBusy(false);msg.style.color='#c53939';msg.textContent='Erreur : '+r.error.message;return}
+      try{if(detected.addr)localStorage.setItem('sb_pos_addr_'+state.session.user.id,detected.addr)}catch(y){}
+      state.profile.latitude=detected.lat;state.profile.longitude=detected.lng;
+      if(verify&&verify.checked&&state.program&&!state.program.location_required){
+        var f=await db.rpc('save_my_loyalty_features',featurePayload({p_location_required:true}));
+        if(f.error){await load();toast('Position enregistrée ✓');return}
+      }
+      await load();toast('Position du commerce vérifiée ✓');
     };
   }
   function appInfoPanel(){
@@ -1069,7 +1117,32 @@
       msg.textContent=res&&res.ok?'Alerte envoyée sur votre téléphone ✓':'Activez les notifications dans les réglages du téléphone (et configurez Firebase FCM).';
     };
   }
-  function settings(){content.innerHTML=head('','Paramètres','Informations utilisées pour personnaliser votre espace et votre carte.')+positionPanel()+'<section class="panel"><div class="panel-head"><div><h2>Informations du commerce</h2></div></div><form data-profile-form><div class="form-grid"><label class="lp-field"><span>Nom du commerce</span><input name="business_name" value="'+esc(state.profile.business_name||'')+'" required></label><label class="lp-field"><span>Téléphone</span><input name="phone" value="'+esc(state.profile.phone||'')+'"></label><label class="lp-field"><span>Ville</span><input name="city" value="'+esc(state.profile.city||'')+'"></label><label class="lp-field"><span>Code postal</span><input name="postal_code" value="'+esc(state.profile.postal_code||'')+'"></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form>'+askStamupBox('settings_setup')+'</section>'+appInfoPanel();bindPosition();bindAppInfo();bindAskStamup(content);content.querySelector('[data-profile-form]').onsubmit=async function(e){e.preventDefault();var f=e.currentTarget,d=new FormData(f),r=await db.from('butcher_profiles').update({business_name:d.get('business_name'),phone:d.get('phone')||null,city:d.get('city')||null,postal_code:d.get('postal_code')||null}).eq('id',state.session.user.id);var m=f.querySelector('[data-form-message]');m.textContent=r.error?'Erreur : '+r.error.message:'Informations enregistrées ✓';m.style.color=r.error?'':'#287c48';if(!r.error)load()}}
+  function settings(){
+    var posOk=hasPosition();
+    if(settingsTab!=='position'&&settingsTab!=='info')settingsTab='position';
+    content.innerHTML=head('','Paramètres','Vérifiez la position de votre commerce et gérez vos informations.')+
+      '<div class="cx-board-nav set-tabs" role="tablist" aria-label="Sections des paramètres">'+
+        '<button type="button" role="tab" aria-selected="'+(settingsTab==='position')+'" class="cx-board-tab'+(settingsTab==='position'?' is-active':'')+'" data-set-tab="position"><i>1</i><span>Position du commerce</span><em class="set-tab-dot '+(posOk?'is-ok':'is-todo')+'">'+(posOk?'Vérifiée ✓':'À vérifier')+'</em></button>'+
+        '<button type="button" role="tab" aria-selected="'+(settingsTab==='info')+'" class="cx-board-tab'+(settingsTab==='info'?' is-active':'')+'" data-set-tab="info"><i>2</i><span>Informations du commerce</span></button>'+
+      '</div>'+
+      '<div data-set-pane="position"'+(settingsTab==='position'?'':' hidden')+'>'+positionPanel()+'</div>'+
+      '<div data-set-pane="info"'+(settingsTab==='info'?'':' hidden')+'>'+
+        '<section class="panel"><div class="panel-head"><div><h2>Informations du commerce</h2><p>Nom, coordonnées et ville affichés sur votre espace et vos supports.</p></div></div><form data-profile-form><div class="form-grid"><label class="lp-field"><span>Nom du commerce</span><input name="business_name" value="'+esc(state.profile.business_name||'')+'" required></label><label class="lp-field"><span>Téléphone</span><input name="phone" value="'+esc(state.profile.phone||'')+'"></label><label class="lp-field"><span>Ville</span><input name="city" value="'+esc(state.profile.city||'')+'"></label><label class="lp-field"><span>Code postal</span><input name="postal_code" value="'+esc(state.profile.postal_code||'')+'"></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form>'+askStamupBox('settings_setup')+'</section>'+appInfoPanel()+
+      '</div>';
+    content.querySelectorAll('[data-set-tab]').forEach(function(tab){
+      tab.onclick=function(){
+        settingsTab=tab.dataset.setTab;
+        content.querySelectorAll('[data-set-tab]').forEach(function(b){var on=b===tab;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on))});
+        content.querySelectorAll('[data-set-pane]').forEach(function(pane){pane.hidden=pane.dataset.setPane!==settingsTab});
+      };
+    });
+    bindPosition();bindAppInfo();bindAskStamup(content);
+    content.querySelector('[data-profile-form]').onsubmit=async function(e){
+      e.preventDefault();var f=e.currentTarget,d=new FormData(f),r=await db.from('butcher_profiles').update({business_name:d.get('business_name'),phone:d.get('phone')||null,city:d.get('city')||null,postal_code:d.get('postal_code')||null}).eq('id',state.session.user.id);
+      var m=f.querySelector('[data-form-message]');m.textContent=r.error?'Erreur : '+r.error.message:'Informations enregistrées ✓';m.style.color=r.error?'':'#287c48';
+      if(!r.error)load();
+    };
+  }
   // Visits waiting for the shop, and rewards handed over at the till.
   content.addEventListener('click',function(ev){var row=ev.target.closest('tr[data-href]');if(row&&!ev.target.closest('button,a'))location.hash=row.dataset.href});
   content.addEventListener('keydown',function(ev){var row=ev.target.closest&&ev.target.closest('tr[data-href]');if(row&&ev.target===row&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();location.hash=row.dataset.href}});

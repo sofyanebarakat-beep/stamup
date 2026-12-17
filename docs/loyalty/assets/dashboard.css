@@ -1139,3 +1139,20 @@ dialog.pack-modal::backdrop{background:rgba(17,24,39,.55);backdrop-filter:blur(4
 .em-wallet-prev-head small{display:block;font-size:11px;color:#F1CA4B;font-weight:700}
 .em-wallet-prev-head strong{display:block;font-size:13.5px;color:#FFFFFF}
 .em-wallet-prev p{margin:0;font-size:12.5px;line-height:1.45;color:#E5E2D7}
+
+/* Settings (#settings) tabs & client-verified GPS auto-detect flow */
+.set-tabs{margin-bottom:var(--s4);border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface)}
+.set-tab-dot{display:inline-flex;align-items:center;margin-left:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-style:normal;font-weight:700}
+.set-tab-dot.is-ok{background:#DCFCE7;color:#15803D}
+.set-tab-dot.is-todo{background:#FEF3C7;color:#92400E}
+.position-panel.is-verified{border-color:#86EFAC;background:#F0FDF4}
+.pos-verified-tag{display:inline-flex;align-items:center;gap:6px;margin-bottom:6px;padding:3px 10px;border-radius:999px;background:#16A34A;color:#FFFFFF;font-size:11.5px;font-weight:700}
+.pos-sub-note{margin-top:4px;font-size:12.5px;color:#166534}
+.pos-confirm-card{margin-top:16px;padding:16px;border:1.5px solid #171717;border-radius:14px;background:#FFFFFF;display:grid;gap:8px;box-shadow:0 8px 24px rgba(17,24,39,.08)}
+.pos-confirm-card[hidden]{display:none}
+.pos-confirm-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--text)}
+.pos-confirm-addr{margin:0;font-size:16px;font-weight:700;color:var(--text)}
+.pos-confirm-meta{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.5}
+.pos-confirm-meta code{padding:2px 6px;border-radius:6px;background:var(--surface-2);font-size:12px}
+.pos-warn-note{display:inline-block;margin-top:4px;color:#92400E;font-weight:600}
+.pos-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
