@@ -679,3 +679,20 @@ test('Credits expose organized messages inbox, reply templates, custom CTA link,
   assert.match(client, /function renderWaCard[\s\S]*cr-wa-thread[\s\S]*Pas encore de réponse/);
   assert.match(css, /\.cr-admin-inbox[\s\S]*\.cr-msg-bubble[\s\S]*\.cr-email-confirm[\s\S]*\.cr-wa-card\{[^\}]*animation:none/);
 });
+
+test('Pricing Product JSON-LD passes Google Search Console Merchant listings requirements', async () => {
+  for (const p of ['tarifs/index.html', 'en/digital-loyalty-card/pricing/index.html']) {
+    const html = await file(p);
+    const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(match, p);
+    const schema = JSON.parse(match[1]);
+    const prod = schema['@graph'].find((n) => n['@type'] === 'Product');
+    assert.ok(prod && Array.isArray(prod.image) && prod.image.length >= 1, `${p}: image`);
+    assert.equal(prod.brand['@type'], 'Brand', `${p}: brand`);
+    assert.equal(prod.offers.length, 3, `${p}: offers`);
+    for (const offer of prod.offers) {
+      assert.equal(offer.shippingDetails['@type'], 'OfferShippingDetails', `${p}: shippingDetails`);
+      assert.equal(offer.hasMerchantReturnPolicy['@type'], 'MerchantReturnPolicy', `${p}: returnPolicy`);
+    }
+  }
+});
