@@ -648,7 +648,7 @@ test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggl
     assert.ok(client.includes(token), token);
   }
   assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
-  assert.match(dashboard, /client\.js\?v=91/);
+  assert.match(dashboard, /client\.js\?v=92/);
 });
 
 test('Settings exposes Position du commerce and Informations du commerce tabs with auto-detect confirmation and green verified state', async () => {
@@ -676,5 +676,6 @@ test('Credits expose organized messages inbox, reply templates, custom CTA link,
     assert.ok(ws.includes(token), token);
   }
   assert.match(client, /parseAdminReplyPreview[\s\S]*ctaUrl[\s\S]*is-cta/);
-  assert.match(css, /\.cr-admin-inbox[\s\S]*\.cr-msg-bubble[\s\S]*\.cr-email-confirm/);
+  assert.match(client, /function renderWaCard[\s\S]*cr-wa-thread[\s\S]*Pas encore de réponse/);
+  assert.match(css, /\.cr-admin-inbox[\s\S]*\.cr-msg-bubble[\s\S]*\.cr-email-confirm[\s\S]*\.cr-wa-card\{[^\}]*animation:none/);
 });

@@ -1523,6 +1523,22 @@
         return'<button type="button" role="tab" class="cr-filter" data-cr-filter="'+f[0]+'" aria-selected="'+(creditsFilter===f[0])+'">'+f[1]+' <b>'+f[2]+'</b></button>';
       }).join('')+'</div>':'';
 
+    function renderWaCard(r){
+      var parsed=splitCreditAttachments(r.description),adminPrev=parseAdminReplyPreview(r.admin_reply,r.page_url);
+      var adminMediaHtml=(adminPrev.imageUrl||(adminPrev.linkUrl&&r.admin_reply)||adminPrev.ctaUrl)?'<div class="cr-task-files" style="margin-top:8px">'+(adminPrev.imageUrl?'<button type="button" class="cr-task-file" data-preview-img="'+esc(adminPrev.imageUrl)+'" data-preview-title="'+esc(r.title)+'" data-preview-req="'+esc(r.id)+'" data-preview-approve="'+(r.status==='in_review'?'1':'0')+'"><img src="'+esc(adminPrev.imageUrl)+'" alt=""><span>Voir l’aperçu</span></button>':'')+(adminPrev.linkUrl&&adminPrev.linkUrl!==r.page_url?'<a class="cr-task-file" href="'+esc(adminPrev.linkUrl)+'" target="_blank" rel="noopener"><span>Ouvrir le lien</span></a>':'')+(adminPrev.ctaUrl?'<a class="cr-task-file is-cta" href="'+esc(adminPrev.ctaUrl)+'" target="_blank" rel="noopener"><span>'+esc(adminPrev.ctaLabel||'Ouvrir le lien')+' ↗</span></a>':'')+'</div>':'';
+      var quickHtml=r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait, je valide !</button></div>':'';
+      return'<article class="cr-wa-card" data-req-id="'+esc(r.id)+'">'+
+        '<div class="cr-wa-head"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+' · '+date(r.created_at)+' · '+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+'</small></div><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div>'+
+        '<div class="cr-wa-thread">'+
+          '<div class="cr-wa-msg is-me"><small>Vous · '+date(r.created_at)+'</small><p>'+esc(parsed.text).replace(/\n/g,'<br>')+'</p>'+(r.page_url?'<p class="cr-wa-url"><a href="'+esc(r.page_url)+'" target="_blank" rel="noopener">'+esc(r.page_url)+'</a></p>':'')+renderCreditAttachments(parsed.files)+'</div>'+
+          (r.admin_reply?'<div class="cr-wa-msg is-team"><small>Équipe Stamup</small>'+(adminPrev.text?'<p>'+esc(adminPrev.text).replace(/\n/g,'<br>')+'</p>':'')+adminMediaHtml+'</div>'
+            :'<div class="cr-wa-msg is-team is-waiting"><small>Équipe Stamup</small><p>Pas encore de réponse</p></div>')+
+          (r.client_feedback?'<div class="cr-wa-msg is-me"><small>Votre réponse</small><p>'+esc(r.client_feedback).replace(/\n/g,'<br>')+'</p></div>':'')+
+        '</div>'+
+        quickHtml+
+        (r.status!=='cancelled'?'<form class="cr-wa-reply" data-client-reply="'+esc(r.id)+'"><input name="feedback" maxlength="1000" placeholder="Écrire une réponse ou confirmer…" value=""><button class="lp-primary" type="submit">Envoyer</button></form>':'')+
+      '</article>';
+    }
     function renderCard(r,idx,withReply){
       var st=stageOf(r.status),parsed=splitCreditAttachments(r.description);
       var adminPrev=parseAdminReplyPreview(r.admin_reply,r.page_url);
@@ -1547,15 +1563,9 @@
     }
 
     var listTabHtml='<section class="panel" data-cr-pane="list" style="margin-top:14px"'+(creditsTab==='list'?'':' hidden')+'>'+
-      '<div class="panel-head"><div><h2>Demandes envoyées</h2><p>Toutes les demandes que vous avez envoyées à l’équipe Stamup.</p></div><button type="button" class="lp-primary" data-go-ask>+ Nouvelle demande</button></div>'+
-      '<section class="stats-grid" style="margin-bottom:16px">'+
-        stat('Crédits disponibles',remaining,'Sur '+fmt(total)+' · '+(sum.renewsOn?'recharge le '+sum.renewsOn:'crédits'))+
-        stat('En attente (réservés)',pendingReserved,activeCount+' active'+(activeCount>1?'s':''))+
-        stat('Crédits validés',used,'Déjà utilisés')+
-        stat('Demandes terminées',doneCount,'Mises en ligne')+
-      '</section>'+
+      '<div class="panel-head"><div><h2>Mes demandes</h2><p>Vos messages envoyés et les réponses de l’équipe Stamup · <strong>'+plural(remaining,'crédit disponible','crédits disponibles')+'</strong> sur '+fmt(total)+'.</p></div><button type="button" class="lp-primary" data-go-ask>+ Nouvelle demande</button></div>'+
       filterBar+
-      (filtered.length?filtered.map(function(r,idx){return renderCard(r,idx,true)}).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
+      (filtered.length?'<div class="cr-wa-list">'+filtered.map(renderWaCard).join('')+'</div>':'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
     '</section>';
 
     var focusReq=reqs.find(function(r){return r.id===creditsFollowId})||activeReqs[0]||reqs[0]||null;

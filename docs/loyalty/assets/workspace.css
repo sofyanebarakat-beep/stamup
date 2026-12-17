@@ -412,3 +412,23 @@ a.cr-task-file:hover{background:#F2EFE6}
 .cr-admin-frame{width:100%;height:420px;border:1px solid var(--border);border-radius:10px;background:#F8F7F2}
 .cr-task-file.is-cta{background:#171717;color:#FFFFFF;border-color:#171717;font-weight:700}
 @media(max-width:960px){.cr-admin-inbox{grid-template-columns:1fr}.cr-admin-list{max-height:280px}}
+
+/* Clean static WhatsApp-style Mes demandes conversation cards (no animation) */
+.cr-wa-list{display:grid;gap:14px}
+.cr-wa-card{padding:16px;border:1px solid #E6E2D8;border-radius:14px;background:#FFFFFF;animation:none}
+.cr-wa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cr-wa-head strong{display:block;font-size:15px;font-weight:700;color:#171717}
+.cr-wa-head small{display:block;margin-top:2px;font-size:12px;color:#6E6A5E}
+.cr-wa-thread{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#F5F2EA}
+.cr-wa-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.45}
+.cr-wa-msg small{display:block;margin-bottom:3px;font-size:11px;font-weight:700;color:#6E6A5E}
+.cr-wa-msg p{margin:0;color:#171717}
+.cr-wa-msg.is-me{align-self:flex-end;background:#FEF3C7;border:1px solid #F1CA4B;border-bottom-right-radius:4px}
+.cr-wa-msg.is-team{align-self:flex-start;background:#FFFFFF;border:1px solid #E6E2D8;border-bottom-left-radius:4px}
+.cr-wa-msg.is-team.is-waiting{background:#FAF8F3;border-style:dashed}
+.cr-wa-msg.is-team.is-waiting p{color:#6E6A5E;font-style:italic}
+.cr-wa-url{margin-top:4px;font-size:12px;word-break:break-all}
+.cr-wa-reply{display:flex;gap:8px;margin-top:10px}
+.cr-wa-reply input{flex:1;min-width:0;min-height:40px;padding:0 12px;border:1px solid #DCD7CA;border-radius:999px;background:#FAF9F5;color:#171717;font:inherit;font-size:13.5px}
+.cr-wa-reply button{flex:none;border-radius:999px}
+@media(max-width:640px){.cr-wa-msg{max-width:94%}.cr-wa-reply input{font-size:16px}}
