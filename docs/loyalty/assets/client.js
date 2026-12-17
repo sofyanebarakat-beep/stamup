@@ -64,7 +64,7 @@
     repairMissingCard();
   }
   function head(k,title,sub,action){return'<header class="view-head"><div><h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(action?'<div class="view-head-actions">'+action+'</div>':'')+'</header>'}
-  function stat(label,value,hint,href){var tag=href?'a':'article';return'<'+tag+' class="stat-card"'+(href?' href="'+href+'"':'')+'><small>'+label+'</small><strong>'+fmt(value)+'</strong><span>'+hint+'</span></'+tag+'>'}
+  function stat(label,value,hint,href){var tag=href?'a':'article',val=typeof value==='number'||/^\d+$/.test(String(value))?fmt(value):esc(String(value==null?'—':value));return'<'+tag+' class="stat-card"'+(href?' href="'+href+'"':'')+'><small>'+label+'</small><strong>'+val+'</strong><span>'+hint+'</span></'+tag+'>'}
   function buttonBusy(button,busy,label){if(!button)return;button.disabled=busy;button.classList.toggle('is-loading',busy);if(label)button.textContent=label}
   function toast(message){window.LoyaltyLive.toast(message)}
   function scans(){
@@ -786,8 +786,10 @@
   }
   // Email marketing (#email) — available on Free Stamp (100 emails/mo + 2 Wallet campaigns/mo) and Bloom/Grow (unlimited).
   // Allows selecting Email, Wallet (Apple/Google Wallet), or both, plus SMS (coming soon).
+  var emailTab='campaign';
   function emailMarketingView(){
     var shop=(state.profile&&state.profile.business_name)||'Votre commerce',pack=window.StamupPacks.get(state.features&&state.features.pack),free=pack.id==='stamp',active=state.program&&state.program.status==='active',wTotal=walletCount();
+    if(['campaign','settings','stats'].indexOf(emailTab)<0)emailTab='campaign';
     var info=null; // agreed customers of each group and e-mails of the month, counted by the database
     var IDEAS=[['Offre du moment','OFFRE FIDÉLITÉ',shop+' : une offre vous attend !','Bonjour,\n\nAujourd’hui seulement : -10 % sur votre commande en présentant votre carte de fidélité en caisse.'],['Nouveauté','NOUVEAUTÉ','Nouveau chez '+shop,'Bonjour,\n\nVenez découvrir notre nouveauté de la semaine et cumulez vos tampons à chaque passage !'],['On vous attend','RELANCE CLIENT','Vous nous manquez chez '+shop,'Bonjour,\n\nCela fait un moment… Passez nous voir cette semaine, une attention vous attend sur votre carte.']];
     function agreed(){return info?Number(info.audiences[f.audience.value])||0:0}
@@ -795,47 +797,66 @@
     var mailSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
     var walletSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M16 12h6M2 10h20"/></svg>';
     var smsSvg='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    var statsHtml='<section class="stats-grid push-stats">'+
+      stat('E-mails / mois',free?100:'Illimités',free?'100 gratuits inclus (Stamp)':'Illimités ('+esc(pack.name)+')')+
+      stat('Campagnes Wallet / mois',free?2:'Illimitées',free?'2 / mois incluses (Stamp)':'Illimitées ('+esc(pack.name)+')')+
+      '<article class="stat-card"><small>Abonnés e-mail</small><strong data-em-agreed>—</strong><span>Ont accepté vos e-mails, sur '+fmt(state.members.length)+' client'+(state.members.length>1?'s':'')+' inscrit'+(state.members.length>1?'s':'')+'</span></article>'+
+      '<article class="stat-card"><small>E-mails de bienvenue</small><strong>Automatiques</strong><span>Inclus dès l’inscription</span></article>'+
+    '</section>';
+    var channelsHtml='<section class="panel"><h2 class="push-step"><i>1</i>Canaux d’envoi</h2>'+
+      '<div class="em-channels">'+
+        '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_email" checked><span>'+mailSvg+' E-mail</span></label><span class="badge active">Inclus</span></div><p>'+(free?'100 e-mails gratuits par mois':'E-mails illimités')+' envoyés aux clients ayant accepté vos offres.</p></div>'+
+        '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_wallet" checked><span>'+walletSvg+' Wallet</span></label><span class="badge active">'+(free?'2 / mois':'Illimité')+'</span></div><p>Notification sur les cartes Apple Wallet &amp; Google Wallet ('+fmt(wTotal)+' enregistrée'+(wTotal>1?'s':'')+(free?' · 2 campagnes/mois sur Stamp':' · campagnes illimitées')+').</p></div>'+
+        '<div class="em-channel is-soon"><div class="em-channel-head"><label><input type="checkbox" name="ch_sms" disabled aria-disabled="true"><span>'+smsSvg+' SMS</span></label><span class="badge pending">Bientôt</span></div><p>Campagnes SMS directes — bientôt disponible dans votre espace Stamup.</p></div>'+
+      '</div>'+
+      '<label class="cx-switch" style="margin-top:14px"><input type="checkbox" name="without_wallet" checked><span aria-hidden="true"></span><b>Utiliser sans Wallet (les clients sans Wallet reçoivent l’offre par e-mail et sur leur carte web)</b></label>'+
+    '</section>';
     content.innerHTML=head('','E-mail marketing','Envoyez vos offres par e-mail et par Wallet à vos clients inscrits (inclus dans le pack '+esc(pack.name)+').')+
-      '<section class="stats-grid push-stats">'+
-        stat('E-mails / mois',free?100:'Illimités',free?'100 gratuits inclus (Stamp)':'Illimités ('+esc(pack.name)+')')+
-        stat('Campagnes Wallet / mois',free?2:'Illimitées',free?'2 / mois incluses (Stamp)':'Illimitées ('+esc(pack.name)+')')+
-        '<article class="stat-card"><small>Abonnés e-mail</small><strong data-em-agreed>—</strong><span>Ont accepté vos e-mails, sur '+fmt(state.members.length)+' client'+(state.members.length>1?'s':'')+' inscrit'+(state.members.length>1?'s':'')+'</span></article>'+
-        '<article class="stat-card"><small>E-mails de bienvenue</small><strong>Automatiques</strong><span>Inclus dès l’inscription</span></article>'+
-      '</section>'+
-      '<div class="push-layout">'+
-        '<form class="push-form" data-email-form novalidate>'+
-          '<section class="panel"><h2 class="push-step"><i>1</i>Canaux d’envoi</h2>'+
-            '<div class="em-channels">'+
-              '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_email" checked><span>'+mailSvg+' E-mail</span></label><span class="badge active">Inclus</span></div><p>'+(free?'100 e-mails gratuits par mois':'E-mails illimités')+' envoyés aux clients ayant accepté vos offres.</p></div>'+
-              '<div class="em-channel"><div class="em-channel-head"><label><input type="checkbox" name="ch_wallet" checked><span>'+walletSvg+' Wallet</span></label><span class="badge active">'+(free?'2 / mois':'Illimité')+'</span></div><p>Notification sur les cartes Apple Wallet &amp; Google Wallet ('+fmt(wTotal)+' enregistrée'+(wTotal>1?'s':'')+(free?' · 2 campagnes/mois sur Stamp':' · campagnes illimitées')+').</p></div>'+
-              '<div class="em-channel is-soon"><div class="em-channel-head"><label><input type="checkbox" name="ch_sms" disabled aria-disabled="true"><span>'+smsSvg+' SMS</span></label><span class="badge pending">Bientôt</span></div><p>Campagnes SMS directes — bientôt disponible dans votre espace Stamup.</p></div>'+
+      '<div class="cr-main-tabs em-tabs" role="tablist" aria-label="Navigation E-mail marketing">'+
+        '<button type="button" role="tab" data-em-tab="campaign" aria-selected="'+(emailTab==='campaign')+'">Public &amp; message</button>'+
+        '<button type="button" role="tab" data-em-tab="settings" aria-selected="'+(emailTab==='settings')+'">Paramètres</button>'+
+        '<button type="button" role="tab" data-em-tab="stats" aria-selected="'+(emailTab==='stats')+'">Statistiques</button>'+
+      '</div>'+
+      '<form data-email-form novalidate style="margin-top:14px">'+
+        '<div data-em-pane="campaign"'+(emailTab==='campaign'?'':' hidden')+'>'+
+          '<div class="push-layout">'+
+            '<div class="push-form">'+
+              '<section class="panel"><div class="panel-head" style="margin-bottom:10px"><h2 class="push-step" style="margin:0"><i>1</i>Public et message</h2><button type="button" class="small-btn" data-em-open-settings>Canaux : <span data-em-chan-mini>E-mail + Wallet</span></button></div>'+
+                '<label class="lp-field"><span>Destinataires</span><select name="audience"><option value="all">Tous les clients abonnés</option><option value="top10">Meilleurs clients (top 10 %)</option><option value="inactive30">Clients inactifs (30 jours)</option><option value="new30">Nouveaux clients (30 jours)</option></select></label>'+
+                '<div class="push-estimate" data-em-estimate>'+icon('users')+'<div><strong>Estimation des destinataires</strong><p data-em-count></p></div></div>'+
+                '<div class="push-ideas" style="margin-top:14px" aria-label="Modèles e-mail prêts à l’emploi">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-em-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
+                '<div class="form-grid"><label class="lp-field"><span>Badge du modèle</span><input name="badge" maxlength="32" value="OFFRE FIDÉLITÉ" placeholder="Ex. OFFRE FIDÉLITÉ"></label>'+
+                '<label class="lp-field wide"><span>Objet de l’e-mail / Titre Wallet</span><input name="subject" maxlength="80" placeholder="Ex. Une offre spéciale chez '+esc(shop)+'"></label></div>'+
+                '<label class="lp-field" style="margin-top:12px"><span>Message</span><textarea name="body" maxlength="1000" rows="5" placeholder="Bonjour,&#10;&#10;Présentez votre carte en boutique cette semaine et profitez de votre avantage !"></textarea></label>'+
+              '</section>'+
+              '<section class="panel"><h2 class="push-step"><i>2</i>Envoi</h2>'+
+                '<p class="push-note" data-em-send-note></p>'+
+                '<div class="push-actions"><p class="lp-message" data-em-msg role="alert"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="lp-secondary em-mobile-preview-btn" type="button" data-em-mobile-preview>Aperçu e-mail &amp; Wallet</button><button class="lp-primary push-send" type="submit" data-em-submit>Envoyer la campagne</button></div></div>'+
+                askStamupBox('email_campaign')+
+              '</section>'+
             '</div>'+
-            '<label class="cx-switch" style="margin-top:14px"><input type="checkbox" name="without_wallet" checked><span aria-hidden="true"></span><b>Utiliser sans Wallet (les clients sans Wallet reçoivent l’offre par e-mail et sur leur carte web)</b></label>'+
-          '</section>'+
-          '<section class="panel"><h2 class="push-step"><i>2</i>Public et message</h2>'+
-            '<label class="lp-field"><span>Destinataires</span><select name="audience"><option value="all">Tous les clients abonnés</option><option value="top10">Meilleurs clients (top 10 %)</option><option value="inactive30">Clients inactifs (30 jours)</option><option value="new30">Nouveaux clients (30 jours)</option></select></label>'+
-            '<div class="push-estimate" data-em-estimate>'+icon('users')+'<div><strong>Estimation des destinataires</strong><p data-em-count></p></div></div>'+
-            '<div class="push-ideas" style="margin-top:14px" aria-label="Modèles e-mail prêts à l’emploi">'+IDEAS.map(function(x,i){return'<button type="button" class="push-idea" data-em-idea="'+i+'">'+esc(x[0])+'</button>'}).join('')+'</div>'+
-            '<div class="form-grid"><label class="lp-field"><span>Badge du modèle</span><input name="badge" maxlength="32" value="OFFRE FIDÉLITÉ" placeholder="Ex. OFFRE FIDÉLITÉ"></label>'+
-            '<label class="lp-field wide"><span>Objet de l’e-mail / Titre Wallet</span><input name="subject" maxlength="80" placeholder="Ex. Une offre spéciale chez '+esc(shop)+'"></label></div>'+
-            '<label class="lp-field" style="margin-top:12px"><span>Message</span><textarea name="body" maxlength="1000" rows="5" placeholder="Bonjour,&#10;&#10;Présentez votre carte en boutique cette semaine et profitez de votre avantage !"></textarea></label>'+
-          '</section>'+
-          '<section class="panel"><h2 class="push-step"><i>3</i>Envoi</h2>'+
-            '<p class="push-note" data-em-send-note></p>'+
-            '<div class="push-actions"><p class="lp-message" data-em-msg role="alert"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-btn" type="button" data-em-copy-html>Copier le template HTML</button><button class="lp-primary push-send" type="submit" data-em-submit>Envoyer la campagne</button></div></div>'+
-            askStamupBox('email_campaign')+
-          '</section>'+
-        '</form>'+
-        '<aside class="push-side magic-preview">'+
-          '<div class="em-wallet-prev" data-em-wallet-preview><div class="em-wallet-prev-head"><img src="/images/stamup-brand/wallet/stamup-wallet-icon.png" alt=""><span><small>Notification Google Wallet · '+fmt(wTotal)+' carte'+(wTotal>1?'s':'')+'</small><strong data-em-wallet-title></strong></span></div><p data-em-wallet-body></p></div>'+
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="push-phone-label" style="margin:0">Template e-mail client</p><span class="badge active" data-em-prev-chan>E-mail + Wallet</span></div>'+
-          '<iframe data-em-preview-frame title="Aperçu du template e-mail Stamup" sandbox style="width:100%;height:560px;border:1px solid var(--border);border-radius:14px;background:#F8F7F2"></iframe>'+
-        '</aside>'+
-      '</div>';
+            '<aside class="push-side magic-preview em-preview-aside">'+
+              '<div class="em-wallet-prev" data-em-wallet-preview><div class="em-wallet-prev-head"><img src="/images/stamup-brand/wallet/stamup-wallet-icon.png" alt=""><span><small>Notification Google Wallet · '+fmt(wTotal)+' carte'+(wTotal>1?'s':'')+'</small><strong data-em-wallet-title></strong></span></div><p data-em-wallet-body></p></div>'+
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="push-phone-label" style="margin:0">Template e-mail client</p><span class="badge active" data-em-prev-chan>E-mail + Wallet</span></div>'+
+              '<iframe data-em-preview-frame title="Aperçu du template e-mail Stamup" sandbox style="width:100%;height:560px;border:1px solid var(--border);border-radius:14px;background:#F8F7F2"></iframe>'+
+            '</aside>'+
+          '</div>'+
+        '</div>'+
+        '<div data-em-pane="settings"'+(emailTab==='settings'?'':' hidden')+'>'+channelsHtml+'</div>'+
+        '<div data-em-pane="stats"'+(emailTab==='stats'?'':' hidden')+'>'+statsHtml+'</div>'+
+      '</form>';
     bindAskStamup(content);
     var EMAIL_ERRORS={empty_audience:'Aucun client de ce groupe n’a encore accepté vos e-mails. Ils peuvent l’accepter sur leur carte.',monthly_limit:'Ce groupe dépasse vos e-mails restants ce mois-ci. Choisissez un groupe plus petit, ou changez de pack.',daily_limit:'Vous avez déjà envoyé 3 campagnes en 24 heures. Réessayez demain.',already_sent:'Cette campagne vient déjà d’être envoyée.',program_not_active:'Activez d’abord votre carte de fidélité.',invalid_subject:'L’objet doit faire entre 2 et 80 caractères.',invalid_body:'Le message doit faire entre 2 et 1000 caractères.',auth_required:'Votre session a expiré. Reconnectez-vous.'};
     var busy=false,f=content.querySelector('[data-email-form]'),msg=content.querySelector('[data-em-msg]'),sub=content.querySelector('[data-em-submit]'),note=content.querySelector('[data-em-send-note]');
-    var prevChan=content.querySelector('[data-em-prev-chan]'),frame=content.querySelector('[data-em-preview-frame]'),cnt=content.querySelector('[data-em-count]'),wBox=content.querySelector('[data-em-wallet-preview]'),wTitle=content.querySelector('[data-em-wallet-title]'),wBody=content.querySelector('[data-em-wallet-body]');
+    var prevChan=content.querySelector('[data-em-prev-chan]'),miniChan=content.querySelector('[data-em-chan-mini]'),frame=content.querySelector('[data-em-preview-frame]'),cnt=content.querySelector('[data-em-count]'),wBox=content.querySelector('[data-em-wallet-preview]'),wTitle=content.querySelector('[data-em-wallet-title]'),wBody=content.querySelector('[data-em-wallet-body]');
+    function setEmailTab(t){
+      emailTab=t;
+      content.querySelectorAll('[data-em-tab]').forEach(function(b){var on=b.dataset.emTab===t;b.setAttribute('aria-selected',String(on))});
+      content.querySelectorAll('[data-em-pane]').forEach(function(pane){pane.hidden=pane.dataset.emPane!==t});
+    }
+    content.querySelectorAll('[data-em-tab]').forEach(function(b){b.onclick=function(){setEmailTab(b.dataset.emTab)}});
+    var openSettingsBtn=content.querySelector('[data-em-open-settings]');
+    if(openSettingsBtn)openSettingsBtn.onclick=function(){setEmailTab('settings')};
     function currentHtml(){
       return buildMarketingEmailHtml({
         badge:f.badge.value.trim()||'OFFRE FIDÉLITÉ',
@@ -847,14 +868,17 @@
       var useEmail=f.ch_email.checked,useWallet=f.ch_wallet.checked,noWallet=f.without_wallet.checked;
       var n=agreed(),rest=left(),none=useEmail&&info&&!n,over=useEmail&&rest!=null&&n>rest;
       if(cnt)cnt.textContent=info?n+' client'+(n>1?'s ont':' a')+' accepté vos e-mails · '+state.members.length+' carte'+(state.members.length>1?'s':'')+' au total · '+fmt(wTotal)+' sur Google Wallet.'+(rest!=null?' Il vous reste '+rest+' e-mail'+(rest>1?'s':'')+' ce mois-ci.':''):'Calcul en cours…';
-      if(wBox){wBox.hidden=!useWallet;if(wTitle)wTitle.textContent=(f.subject.value.trim()||('Une offre spéciale chez '+shop)).slice(0,60);if(wBody)wBody.textContent=(f.body.value.trim()||'Présentez votre carte en boutique cette semaine et profitez de votre avantage !').slice(0,140)}
+      var walletTitle=(f.subject.value.trim()||('Une offre spéciale chez '+shop)).slice(0,60),walletBody=(f.body.value.trim()||'Présentez votre carte en boutique cette semaine et profitez de votre avantage !').slice(0,140);
+      if(wBox){wBox.hidden=!useWallet;if(wTitle)wTitle.textContent=walletTitle;if(wBody)wBody.textContent=walletBody}
       var ch=[];if(useEmail)ch.push('E-mail');if(useWallet)ch.push('Wallet');if(noWallet)ch.push('Sans Wallet');
-      if(prevChan)prevChan.textContent=ch.length?ch.join(' + '):'Sélectionnez un canal';
+      var chLabel=ch.length?ch.join(' + '):'Sélectionnez un canal';
+      if(prevChan)prevChan.textContent=chLabel;
+      if(miniChan)miniChan.textContent=chLabel;
       if(frame)frame.srcdoc=currentHtml();
       sub.disabled=busy||!useEmail&&!useWallet||useEmail&&(!info||over||none&&!useWallet);
       if(!useEmail&&!useWallet){
         sub.textContent='Choisissez un canal';
-        note.innerHTML=icon('info')+'<span>Sélectionnez E-mail et/ou Wallet pour envoyer votre campagne. Le canal SMS est bientôt disponible.</span>';
+        note.innerHTML=icon('info')+'<span>Sélectionnez E-mail et/ou Wallet dans Paramètres pour envoyer votre campagne.</span>';
       }else if(useEmail&&useWallet){
         sub.textContent='Envoyer E-mail + Wallet';
         note.innerHTML=icon('info')+'<span>Envoie l’e-mail à '+n+' client'+(n>1?'s':'')+' et la notification aux '+fmt(wTotal)+' carte'+(wTotal>1?'s':'')+' Wallet'+(free?' (100 e-mails & 2 Wallet/mois inclus)':'')+'.</span>';
@@ -871,14 +895,21 @@
     async function count(){
       var r=await db.rpc('merchant_email_info').then(function(x){return x},function(){return{error:true}});if(!f.isConnected)return;
       if(r.error){cnt.textContent='Le nombre d’abonnés n’a pas pu être lu. Rechargez la page.';return}
-      info=r.data;content.querySelector('[data-em-agreed]').textContent=fmt(info.audiences.all);sync();
+      info=r.data;var agEl=content.querySelector('[data-em-agreed]');if(agEl)agEl.textContent=fmt(info.audiences.all);sync();
     }
     f.addEventListener('input',sync);f.addEventListener('change',sync);
     content.querySelectorAll('[data-em-idea]').forEach(function(b){b.onclick=function(){var x=IDEAS[Number(b.dataset.emIdea)];if(!x)return;f.badge.value=x[1];f.subject.value=x[2];f.body.value=x[3];sync()}});
-    content.querySelector('[data-em-copy-html]').onclick=async function(){
-      msg.textContent='';
-      try{await navigator.clipboard.writeText(currentHtml());msg.style.color='#15803D';msg.textContent='Template HTML copié ✓';toast('Template HTML copié ✓')}
-      catch(x){msg.style.color='#c53939';msg.textContent='Copie impossible dans le presse-papiers.'}
+    var mobPrevBtn=content.querySelector('[data-em-mobile-preview]');
+    if(mobPrevBtn)mobPrevBtn.onclick=function(){
+      var old=document.querySelector('dialog.em-preview-modal');if(old)old.remove();
+      var useWallet=f.ch_wallet.checked,walletTitle=(f.subject.value.trim()||('Une offre spéciale chez '+shop)).slice(0,60),walletBody=(f.body.value.trim()||'Présentez votre carte en boutique cette semaine et profitez de votre avantage !').slice(0,140);
+      var d=document.createElement('dialog');d.className='em-preview-modal';
+      d.innerHTML='<div class="em-preview-modal-box"><div class="pack-modal-head"><div><span class="badge active">'+(miniChan?esc(miniChan.textContent):'Aperçu')+'</span><h3>Template e-mail client</h3></div><button type="button" class="pack-modal-close" aria-label="Fermer">×</button></div>'+(useWallet?'<div class="em-wallet-prev" style="margin-bottom:0"><div class="em-wallet-prev-head"><img src="/images/stamup-brand/wallet/stamup-wallet-icon.png" alt=""><span><small>Notification Google Wallet · '+fmt(wTotal)+' carte'+(wTotal>1?'s':'')+'</small><strong>'+esc(walletTitle)+'</strong></span></div><p>'+esc(walletBody)+'</p></div>':'')+'<iframe title="Aperçu e-mail client" sandbox style="width:100%;height:460px;border:1px solid var(--border);border-radius:12px;background:#F8F7F2"></iframe></div>';
+      document.body.appendChild(d);
+      d.querySelector('iframe').srcdoc=currentHtml();
+      d.querySelector('.pack-modal-close').onclick=function(){d.close?d.close():d.remove()};
+      d.addEventListener('click',function(ev){if(ev.target===d)(d.close?d.close():d.remove())});
+      if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
     };
     f.onsubmit=async function(ev){
       ev.preventDefault();msg.textContent='';msg.style.color='';

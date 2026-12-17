@@ -585,9 +585,10 @@ test('Free plan exposes E-mail marketing (#email with Email, Wallet & SMS soon) 
   assert.match(client, /var loyaltyRoutes=\[[^\]]*'email'[^\]]*'geopush'[^\]]*\]/);
   assert.match(client, /email:emailMarketingView/);
   assert.match(client, /name="ch_email"[\s\S]*name="ch_wallet"[\s\S]*name="ch_sms" disabled[\s\S]*Bientôt/);
-  assert.match(client, /buildMarketingEmailHtml[\s\S]*data-em-copy-html[\s\S]*data-em-preview-frame[\s\S]*loyalty-email/);
+  assert.match(client, /buildMarketingEmailHtml[\s\S]*data-em-tab="campaign"[\s\S]*data-em-tab="settings"[\s\S]*data-em-tab="stats"[\s\S]*data-em-mobile-preview[\s\S]*data-em-preview-frame[\s\S]*loyalty-email/);
+  assert.doesNotMatch(client, /data-em-copy-html/);
   assert.match(client, /Propulsé par <a href="https:\/\/stamup\.app\/"[\s\S]*stamup-logo-light\.png/);
-  assert.match(css, /\.em-channels/);
+  assert.match(css, /\.em-channels[\s\S]*\.em-preview-modal[\s\S]*\.em-preview-aside\{display:none\}/);
 });
 
 test('notification bell opens dropdown with titles and redirects on item click', async () => {
@@ -649,7 +650,7 @@ test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggl
     assert.ok(client.includes(token), token);
   }
   assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
-  assert.match(dashboard, /client\.js\?v=92/);
+  assert.match(dashboard, /client\.js\?v=93/);
 });
 
 test('Settings exposes Position du commerce and Informations du commerce tabs with auto-detect confirmation and green verified state', async () => {

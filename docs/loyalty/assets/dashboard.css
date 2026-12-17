@@ -1172,3 +1172,9 @@ dialog.pack-modal::backdrop{background:rgba(17,24,39,.55);backdrop-filter:blur(4
 .gps-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
 .gps-pill.is-ok{background:#DCFCE7;color:#15803D}
 .gps-pill.is-miss{background:#FEF3C7;color:#92400E;border:1px solid #F1CA4B}
+.em-tabs{margin-bottom:0}
+.em-mobile-preview-btn{display:none}
+dialog.em-preview-modal{width:min(600px,calc(100vw - 24px));max-width:none;margin:auto;padding:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 24px 64px rgba(17,24,39,.25)}
+dialog.em-preview-modal::backdrop{background:rgba(17,24,39,.55);backdrop-filter:blur(4px)}
+.em-preview-modal-box{display:grid;gap:12px;padding:18px}
+@media(max-width:960px){.em-mobile-preview-btn{display:inline-flex}.em-preview-aside{display:none}}
