@@ -637,3 +637,16 @@ test('Public card renders visible Add to Google Wallet button without retired Go
   assert.ok(statSync('docs/images/stamup-brand/wallet/stamup-wallet-icon.png').size > 1000);
   assert.ok(statSync('docs/images/stamup-brand/wallet/stamup-wallet-hero.png').size > 1000);
 });
+
+test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggle, and GPS readiness', async () => {
+  const [client, css, dashboard] = await Promise.all([
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/dashboard.css'),
+    file('loyalty/dashboard/index.html'),
+  ]);
+  for (const token of ['walletPassSet', 'walletGeoNotice', 'walletCardPreviewHtml', 'data-prev-mode="wallet"', 'name="wallet_enabled"', 'gw-pill is-saved', 'data-em-wallet-preview']) {
+    assert.ok(client.includes(token), token);
+  }
+  assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
+  assert.match(dashboard, /client\.js\?v=88/);
+});

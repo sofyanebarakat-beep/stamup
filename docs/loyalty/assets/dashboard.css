@@ -1105,3 +1105,37 @@ dialog.pack-modal::backdrop{background:rgba(17,24,39,.55);backdrop-filter:blur(4
 .pack-modal-packs small{display:block;color:var(--text-2);font-size:11.5px;font-weight:600}
 .pack-modal-packs strong{display:block;margin-top:2px;font-size:13px;color:var(--text)}
 @media(max-width:640px){.pack-compare{padding:14px}.pack-modal-packs{grid-template-columns:1fr}}
+
+/* Google Wallet dashboard pills, pass preview & GPS readiness */
+.gw-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:11.5px;font-weight:600;white-space:nowrap}
+.gw-pill.is-saved{border-color:#171717;background:#171717;color:#FFFFFF}
+.gw-pill.is-saved i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);flex:none}
+.gw-status-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text)}
+.gw-status-bar.is-ready{border-color:#CFEAD9;background:#F3FBF6;color:#14532D}
+.gw-status-bar.is-warn{border-color:#F1CA4B;background:#FFFDF0;color:#634806}
+.gw-status-bar.is-off{border-color:var(--border-strong);background:var(--surface-2);color:var(--text-2)}
+.gw-status-bar a{color:var(--text);font-weight:700;text-decoration:underline;white-space:nowrap}
+.cx-prev-tabs{display:inline-flex;gap:4px;padding:4px;margin:0 auto 12px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface)}
+.cx-prev-tabs button{min-height:30px;padding:4px 12px;border:0;border-radius:999px;background:transparent;color:var(--text-2);font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.cx-prev-tabs button.is-active{background:#171717;color:#FFFFFF}
+.gw-pass{display:grid;gap:12px;padding:16px 14px 0;border-radius:18px;background:#171717;color:#FFFFFF;overflow:hidden;text-align:left;box-shadow:0 12px 26px rgba(17,24,39,.25)}
+.gw-pass-head{display:flex;align-items:center;gap:10px}
+.gw-pass-logo{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#F1CA4B;border:1px solid rgba(255,255,255,.15)}
+.gw-pass-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.gw-pass-head small{display:block;font-size:11px;color:#D6D2C6;line-height:1.2}
+.gw-pass-head strong{display:block;font-size:15px;font-weight:700;color:#FFFFFF;line-height:1.25}
+.gw-pass-row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.gw-pass-row small{display:block;font-size:10px;color:#BDB8AA;text-transform:uppercase;letter-spacing:.04em}
+.gw-pass-row b{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:#FFFFFF;word-break:break-word}
+.gw-pass-qr{display:grid;justify-items:center;gap:6px;padding:10px;border-radius:12px;background:#FFFFFF;color:#171717}
+.gw-pass-qr span{display:block;width:72px;height:72px;border-radius:6px;background:repeating-conic-gradient(#171717 0% 25%,#FFFFFF 0% 50%) 50%/12px 12px}
+.gw-pass-qr small{font-size:10px;font-weight:700;color:#5C5B55}
+.gw-pass-hero{margin:2px -14px 0}
+.gw-pass-hero img{display:block;width:100%;height:auto}
+.em-wallet-prev{margin-bottom:14px;padding:12px 14px;border:1px solid #171717;border-radius:14px;background:#171717;color:#FFFFFF;display:grid;gap:6px}
+.em-wallet-prev[hidden]{display:none}
+.em-wallet-prev-head{display:flex;align-items:center;gap:10px}
+.em-wallet-prev-head img{width:32px;height:32px;border-radius:50%;flex:none}
+.em-wallet-prev-head small{display:block;font-size:11px;color:#F1CA4B;font-weight:700}
+.em-wallet-prev-head strong{display:block;font-size:13.5px;color:#FFFFFF}
+.em-wallet-prev p{margin:0;font-size:12.5px;line-height:1.45;color:#E5E2D7}
