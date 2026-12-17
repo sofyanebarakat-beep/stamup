@@ -672,7 +672,7 @@ test('Credits expose organized messages inbox, reply templates, custom CTA link,
     file('loyalty/assets/client.js'),
     file('loyalty/assets/workspace.css'),
   ]);
-  for (const token of ['REPLY_TEMPLATES', 'data-reply-tpl', 'name="cta_url"', 'name="cta_label"', 'data-admin-email-frame', 'cr-admin-inbox', 'buildReplyEmailHtml']) {
+  for (const token of ['REPLY_TEMPLATES', 'data-reply-tpl', 'name="cta_url"', 'name="cta_label"', 'data-admin-email-frame', 'cr-admin-inbox', 'buildReplyEmailHtml', 'Vérifier ma position', 'loyalty/dashboard/#settings']) {
     assert.ok(ws.includes(token), token);
   }
   assert.match(client, /parseAdminReplyPreview[\s\S]*ctaUrl[\s\S]*is-cta/);

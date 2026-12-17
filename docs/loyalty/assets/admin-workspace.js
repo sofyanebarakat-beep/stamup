@@ -740,7 +740,8 @@ window.StamupAdminWorkspace = (function () {
     { key: 'ready', label: '✓ Prêt à vérifier', status: 'in_review', ctaLabel: 'Vérifier & confirmer', text: 'Votre demande est prête ! Vérifiez l’aperçu et confirmez directement depuis votre espace Crédits.' },
     { key: 'wip', label: '⏳ Prise en charge', status: 'in_progress', ctaLabel: 'Suivre ma demande', text: 'Nous avons bien reçu votre message. Notre équipe travaille actuellement sur votre demande.' },
     { key: 'done', label: '✓ Confirmée & en ligne', status: 'completed', ctaLabel: 'Voir le résultat', text: 'Votre demande est terminée et mise en ligne ✓ Merci pour votre confiance !' },
-    { key: 'ask', label: '? Précision demandée', status: 'in_progress', ctaLabel: 'Répondre à l’équipe', text: 'Pour finaliser cette demande au mieux, pourriez-vous nous confirmer ou préciser ce point ?' }
+    { key: 'ask', label: '? Précision demandée', status: 'in_progress', ctaLabel: 'Répondre à l’équipe', text: 'Pour finaliser cette demande au mieux, pourriez-vous nous confirmer ou préciser ce point ?' },
+    { key: 'gps', label: '📍 Vérifier la position', status: 'in_review', ctaLabel: 'Vérifier ma position', ctaUrl: 'https://stamup.app/loyalty/dashboard/#settings', text: 'Bonjour,\n\nMerci de vous rendre dans les paramètres de votre tableau de bord :\nhttps://stamup.app/loyalty/dashboard/#settings\n\nVeuillez vérifier si l’adresse et la localisation de votre commerce sont correctes. Dans le cas contraire, cliquez sur « ↻ Détecter à nouveau ».\n\n⚠️ Important : vous devez être physiquement présent dans votre commerce au moment de la détection pour obtenir une localisation précise.\n\nN’hésitez pas à nous contacter si vous avez besoin d’aide.\n\nL’équipe Stamup' }
   ];
 
   function renderCredits(ctx) {
@@ -1004,6 +1005,7 @@ window.StamupAdminWorkspace = (function () {
           rf.elements.status.value = tpl.status;
           rf.elements.admin_reply.value = tpl.text;
           rf.elements.cta_label.value = tpl.ctaLabel;
+          rf.elements.cta_url.value = tpl.ctaUrl || 'https://stamup.app/loyalty/dashboard/#credits';
           syncEmailPreview();
         };
       });
