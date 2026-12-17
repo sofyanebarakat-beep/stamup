@@ -230,18 +230,19 @@
 
   function walletStorageKey(){return 'sb_google_wallet_'+token+'_'+getMember()}
   function walletWasOpened(){try{return localStorage.getItem(walletStorageKey())==='1'}catch(x){return false}}
+  function walletIcon(){return '<svg class="cp-wallet-ic" width="26" height="22" viewBox="0 0 28 24" aria-hidden="true"><rect x="2" y="3" width="24" height="14" rx="2.5" fill="#4285F4"/><rect x="2" y="6.5" width="24" height="13" rx="2.5" fill="#34A853"/><rect x="2" y="10" width="24" height="11" rx="2.5" fill="#FBBC04"/><path d="M2 13.5h6.6a1.4 1.4 0 0 1 1.2.68 4.8 4.8 0 0 0 8.4 0 1.4 1.4 0 0 1 1.2-.68H26v5.2A3.3 3.3 0 0 1 22.7 22H5.3A3.3 3.3 0 0 1 2 18.7v-5.2Z" fill="#EA4335"/></svg>'}
   function walletBox(p,isNew,visit){
     if(p.wallet_enabled===false)return '';
     var opened=walletWasOpened(),remind=!opened&&!isNew&&visit&&visit.result&&visit.result!=='view';
-    return '<section class="cp-wallet'+(isNew?' is-new':'')+(opened?' is-opened':'')+'"><div class="cp-wallet-copy"><strong>'+t.walletTitle+'</strong><p>'+(isNew?t.walletNew:remind?t.walletReminder:t.walletBenefits)+'</p></div><button type="button" data-wallet><img src="https://pay.google.com/gp/v/save/button?size=large&hl='+(english?'en-US':'fr')+'" alt=""><span class="cp-wallet-action">'+(opened?t.walletView:t.wallet)+'</span></button><p class="cp-message" role="alert" data-wallet-message></p></section>';
+    return '<section class="cp-wallet'+(isNew?' is-new':'')+(opened?' is-opened':'')+'"><div class="cp-wallet-copy"><strong>'+t.walletTitle+'</strong><p>'+(isNew?t.walletNew:remind?t.walletReminder:t.walletBenefits)+'</p></div><button type="button" data-wallet>'+walletIcon()+'<span class="cp-wallet-action">'+(opened?t.walletView:t.wallet)+'</span></button><p class="cp-message" role="alert" data-wallet-message></p></section>';
   }
   function bindWallet(){
     var b=root.querySelector('[data-wallet]'),msg=root.querySelector('[data-wallet-message]');if(!b)return;
     b.onclick=async function(){
-      b.disabled=true;b.querySelector('span').textContent=t.walletLoading;msg.textContent='';
+      b.disabled=true;b.querySelector('.cp-wallet-action').textContent=t.walletLoading;msg.textContent='';
       try{
         var r=await fetch(cfg.url+'/functions/v1/loyalty-wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,member:getMember()})});
-        var out=await r.json();if(!r.ok||!out.saveUrl)throw new Error('wallet');
+        var out=await r.json();if(!r.ok||!out.saveUrl){console.warn('loyalty-wallet error',r.status,out);throw new Error(out&&out.error||'wallet')}
         try{localStorage.setItem(walletStorageKey(),'1')}catch(y){}
         location.href=out.saveUrl;
       }catch(x){msg.textContent=t.walletError;b.disabled=false;b.querySelector('.cp-wallet-action').textContent=walletWasOpened()?t.walletView:t.wallet}

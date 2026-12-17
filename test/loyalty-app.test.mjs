@@ -622,3 +622,15 @@ test('E-mail marketing: agreed customers counted by the database, no HTML sent f
   for (const part of ['merchant_email_info', "invoke('loyalty-email'", 'monthly_limit', 'empty_audience', 'f.ch_wallet.checked=false']) assert.ok(view.includes(part), part);
   assert.doesNotMatch(view, /email_marketing|html:currentHtml|non déployée/); assert.match(card, /ses offres/);
 });
+
+test('Public card renders visible Add to Google Wallet button without retired Google Pay image URL', async () => {
+  const [card, css, html] = await Promise.all([
+    file('loyalty/assets/card.js'),
+    file('loyalty/assets/card-page.css'),
+    file('loyalty/card/index.html'),
+  ]);
+  assert.doesNotMatch(card, /pay\.google\.com\/gp\/v\/save\/button/);
+  assert.match(card, /function walletIcon\(\)[\s\S]*cp-wallet-ic[\s\S]*cp-wallet-action/);
+  assert.doesNotMatch(css, /\.cp-wallet-action\{position:absolute/);
+  assert.match(html, /card\.js\?v=32/);
+});
