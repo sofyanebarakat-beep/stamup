@@ -72,7 +72,8 @@ window.StamupAdminWorkspace = (function () {
     ];
     var rows = (state.profiles || []).map(function (p) {
       var f = byClient[p.id] || { loyalty: true, analytics: false, seo_geo: false, social_media: false, content_calendar: false, credits: true, google_reviews: false, ads: false, team: false, support_chat: false };
-      return '<tr data-client-id="' + e(p.id) + '"><td><strong>' + e(p.business_name || 'Commerce') + '</strong><br><small>' + e(p.city || p.contact_name || p.id.slice(0, 8)) + '</small></td><td>' + window.StamupPacks.select(p.id, f, e(p.business_name || 'Commerce')) + '</td>' +
+      var isSpecialGrow = /boucherie\s+de\s+la\s+gare/i.test(String(p.business_name || ''));
+      return '<tr data-client-id="' + e(p.id) + '"><td><strong>' + e(p.business_name || 'Commerce') + '</strong><br><small>' + e(p.city || p.contact_name || p.id.slice(0, 8)) + '</small>' + (isSpecialGrow ? '<br><small style="color:#15803D;font-weight:700">Tarif Grow spécial : 100 € HT / mois</small>' : '') + '</td><td>' + window.StamupPacks.select(p.id, f, e(p.business_name || 'Commerce')) + '</td>' +
         cols.map(function (c) {
           var on = c[0] === 'loyalty' || c[0] === 'credits' ? f[c[0]] !== false : !!f[c[0]];
           return '<td style="text-align:center"><label class="ws-switch"><input type="checkbox" data-feat="' + c[0] + '"' + (on ? ' checked' : '') + ' aria-label="' + e(c[1]) + ' pour ' + e(p.business_name || '') + '"><span></span></label></td>';

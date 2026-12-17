@@ -326,6 +326,7 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     return box.innerHTML;
   };
   assert.match(render(packs), /149,99/);
+  assert.match(render(packs, { features: { pack: 'grow' }, profile: { business_name: 'Boucherie de la Gare' }, creditRequests: [] }), /100,00 €/);
   assert.match(render(packs, { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /100 \/ 100/);
   assert.doesNotMatch(render(await load(true), { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /€/);
   assert.match(packs.summary({ pack: 'stamp' }, 42), /42 \/ 100/);

@@ -12,7 +12,10 @@ window.StamupPacks=(function(){
   var native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
   function get(id){return LIST.find(function(p){return p.id===id})||LIST[0]}
   function customerLimit(features){var p=get(features&&features.pack);return p.maxCustomers||null}
-  function price(p){return p.price?new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2}).format(p.price)+' €':'0 €'}
+  function isCustomShop(shopName){return/boucherie\s+de\s+la\s+gare/i.test(String(shopName||''))}
+  function effectivePrice(p,shopName){return p&&p.id==='grow'&&isCustomShop(shopName)?100:p.price}
+  function formatEur(v){return v?new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2}).format(v)+' €':'0 €'}
+  function price(p,shopName){return formatEur(effectivePrice(p,shopName))}
   function per(p){return p.price?'HT / mois':'/ mois'}
   // First pack that includes a module: "Inclus dans le pack Bloom".
   function withModule(key){return LIST.find(function(p){return p.features.indexOf(key)>=0})||null}
@@ -58,7 +61,7 @@ window.StamupPacks=(function(){
     ]}
   ];
   var yearlyBilling=false;
-  function displayPrice(p){if(!p.price)return'0 €';var v=yearlyBilling?Math.round((p.price*0.8)*100)/100:p.price;return new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2}).format(v)+' €'}
+  function displayPrice(p,shopName){var base=effectivePrice(p,shopName);if(!base)return'0 €';var v=yearlyBilling?Math.round((base*0.8)*100)/100:base;return formatEur(v)}
   function cellHtml(val,sub,esc){
     if(val===true)return'<span class="pack-tick" role="img" aria-label="Inclus"></span>';
     if(val===false)return'<span class="pack-cross" role="img" aria-label="Non inclus"></span>';
@@ -66,7 +69,7 @@ window.StamupPacks=(function(){
   }
   function cellText(val){return val===true?'Inclus ✓':val===false?'Non inclus ✕':String(val)}
   function render(ctx){
-    var f=ctx.state.features||{},now=get(f.pack),wanted=asked(ctx.state.creditRequests),more=extras(f),rank=LIST.indexOf(now),esc=ctx.esc,limit=customerLimit(f),hasCount=Array.isArray(ctx.state.members),count=hasCount?ctx.state.members.length:null;
+    var f=ctx.state.features||{},shopName=(ctx.state.profile&&ctx.state.profile.business_name)||'',now=get(f.pack),wanted=asked(ctx.state.creditRequests),more=extras(f),rank=LIST.indexOf(now),esc=ctx.esc,limit=customerLimit(f),hasCount=Array.isArray(ctx.state.members),count=hasCount?ctx.state.members.length:null;
     var quotaNotice='';
     if(hasCount&&limit){
       quotaNotice=count>=limit
@@ -78,10 +81,11 @@ window.StamupPacks=(function(){
       quotaNotice='<div class="notice" role="status"><strong>Clients inscrits illimités</strong> ('+count+' client'+(count>1?'s':'')+' inscrit'+(count>1?'s':'')+' avec le pack '+now.name+').</div>';
     }
     function card(p){
-      var current=p===now,request=p===wanted,up=LIST.indexOf(p)>rank;
+      var current=p===now,request=p===wanted,up=LIST.indexOf(p)>rank,base=effectivePrice(p,shopName),reduced=base<p.price;
+      var listDisp=yearlyBilling?formatEur(Math.round((p.price*0.8)*100)/100):formatEur(p.price);
       var extra='<div class="pack-extra"><span class="pack-extra-icon" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><div><strong>Comprend 1 établissement et 1 carte de fidélité</strong>'+(native?'':'<p>Besoin de plus ? Ajoutez tout établissement ou carte supplémentaire pour seulement <em>17 €/mois</em>.</p>')+'</div></div>';
-      return'<article class="panel pack-card'+(current?' is-current':'')+'"><div class="pack-top"><h2>'+p.name+'</h2>'+(current?'<span class="badge active">Votre pack</span>':request?'<span class="badge pending">Demande envoyée</span>':'')+'</div><p class="pack-text">'+p.text+'</p>'+
-        (native?'':'<p class="pack-price"><strong>'+displayPrice(p)+'</strong> '+per(p)+(yearlyBilling&&p.price?' <small style="font-size:12px;font-weight:700;color:#8A6200">(−20 % annuel)</small>':'')+'</p>')+
+      return'<article class="panel pack-card'+(current?' is-current':'')+'"><div class="pack-top"><h2>'+p.name+'</h2>'+(current?'<span class="badge active">Votre pack</span>':request?'<span class="badge pending">Demande envoyée</span>':reduced?'<span class="badge active">Tarif partenaire</span>':'')+'</div><p class="pack-text">'+p.text+'</p>'+
+        (native?'':'<p class="pack-price">'+(reduced?'<s style="color:#8E897D;font-size:15px;font-weight:600;margin-right:6px">'+listDisp+'</s> ':'')+'<strong>'+displayPrice(p,shopName)+'</strong> '+per(p)+(reduced?' <small style="font-size:12px;font-weight:700;color:#15803D">(Tarif spécial)</small>':'')+(yearlyBilling&&p.price?' <small style="font-size:12px;font-weight:700;color:#8A6200">(−20 % annuel)</small>':'')+'</p>')+
         '<ul class="pack-items">'+p.items.map(function(x){return'<li>'+ctx.icon('check')+'<span>'+x+'</span></li>'}).join('')+'</ul>'+
         extra+
         (current||native?'':'<button class="'+(up&&!request?'lp-primary':'lp-secondary')+'" type="button" data-pack="'+p.id+'"'+(request||ctx.adminView?' disabled':'')+'>'+(request?'Demande en cours':up?'Choisir '+p.name:'Revenir à '+p.name)+'</button>')+'</article>';
@@ -92,7 +96,7 @@ window.StamupPacks=(function(){
         return'<tr><th scope="row"><button type="button" class="pack-feat-btn" data-pack-feat="'+gi+':'+ri+'"><span class="pack-feat-label">'+esc(row.label)+'</span><span class="pack-info-ico" aria-hidden="true">i</span></button></th><td>'+cellHtml(row.stamp,row.sub,esc)+'</td><td>'+cellHtml(row.bloom,row.sub,esc)+'</td><td>'+cellHtml(row.grow,row.sub,esc)+'</td></tr>';
       }).join('');
     }).join('');
-    var compareHtml='<section class="panel pack-compare"><h2>Comparer les packs</h2><p>Cliquez sur une fonctionnalité pour voir le détail complet.</p><div class="pack-table-wrap"><table class="pack-table"><colgroup><col class="pack-col-feat"><col><col><col></colgroup><thead><tr><th>Fonctionnalité</th>'+LIST.map(function(p){return'<th><span class="pack-th-name">'+p.name+'</span>'+(native?'':'<span class="pack-th-price">'+displayPrice(p)+(p.price?' HT / mois':' / mois')+'</span>')+'</th>'}).join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>';
+    var compareHtml='<section class="panel pack-compare"><h2>Comparer les packs</h2><p>Cliquez sur une fonctionnalité pour voir le détail complet.</p><div class="pack-table-wrap"><table class="pack-table"><colgroup><col class="pack-col-feat"><col><col><col></colgroup><thead><tr><th>Fonctionnalité</th>'+LIST.map(function(p){return'<th><span class="pack-th-name">'+p.name+'</span>'+(native?'':'<span class="pack-th-price">'+displayPrice(p,shopName)+(p.price?' HT / mois':' / mois')+'</span>')+'</th>'}).join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>';
     ctx.box.innerHTML=ctx.head('','Mon pack',native?'Ce que comprend votre espace Stamup.':'Changez de pack quand vous en avez besoin.')+
       (wanted&&!native?'<div class="notice" role="status">Votre demande pour le pack <strong>'+wanted.name+'</strong> est envoyée. L’équipe Stamup vous contacte avant toute facturation. Votre pack actuel ne change pas d’ici là.</div>':'')+
       quotaNotice+billingHtml+
@@ -144,9 +148,9 @@ window.StamupPacks=(function(){
   async function assign(db,client,id,features,shop){
     var p=get(id),lost=Object.keys(MODULES).filter(function(k){return features[k]===true&&p.features.indexOf(k)<0}).map(function(k){return MODULES[k]}),added=p.features.filter(function(k){return features[k]!==true}).map(function(k){return MODULES[k]});
     var quota=p.maxCustomers?'Clients inscrits : jusqu’à '+p.maxCustomers+'\n':'Clients inscrits : illimités\n';
-    if(!confirm('Donner le pack '+p.name+' ('+price(p)+' '+per(p)+') à '+shop+' ?\n\n'+quota+(added.length?'Activé : '+added.join(', ')+'\n':'')+(lost.length?'Désactivé : '+lost.join(', ')+'\n':'')+'\nLe client est prévenu dans son espace. Stamup ne prélève rien automatiquement : pensez à la facture.'))return null;
+    if(!confirm('Donner le pack '+p.name+' ('+price(p,shop)+' '+per(p)+') à '+shop+' ?\n\n'+quota+(added.length?'Activé : '+added.join(', ')+'\n':'')+(lost.length?'Désactivé : '+lost.join(', ')+'\n':'')+'\nLe client est prévenu dans son espace. Stamup ne prélève rien automatiquement : pensez à la facture.'))return null;
     var r=await db.rpc('admin_set_client_pack',{p_client_id:client,p_pack:id});if(r.error)throw r.error;
     return Array.isArray(r.data)?r.data[0]:r.data;
   }
-  return{LIST:LIST,native:native,get:get,customerLimit:customerLimit,price:price,withModule:withModule,render:render,summary:summary,offer:offer,select:select,assign:assign};
+  return{LIST:LIST,native:native,get:get,customerLimit:customerLimit,price:price,effectivePrice:effectivePrice,withModule:withModule,render:render,summary:summary,offer:offer,select:select,assign:assign};
 })();
