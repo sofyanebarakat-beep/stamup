@@ -379,3 +379,36 @@ a.cr-task-file:hover{background:#F2EFE6}
 .pack-limit-bar .pack-meter{width:100%;max-width:280px;margin-top:4px}
 [data-client-pack]{min-height:32px;padding:0 8px;border:1px solid var(--border-strong,#d5d7de);border-radius:8px;background:#fff;font:inherit;font-size:13px}
 @media(max-width:1020px){.pack-grid{grid-template-columns:1fr}.pack-text{min-height:0}}
+
+/* Organized Credit Messages & Reply Email Confirmation */
+.cr-admin-inbox{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:16px;align-items:start}
+.cr-admin-list{display:grid;gap:8px;max-height:680px;overflow-y:auto;padding-right:2px}
+.cr-msg-list-item{display:grid;gap:4px;padding:12px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;transition:border-color .14s,background .14s}
+.cr-msg-list-item:hover{border-color:#171717;background:#FFFFFF}
+.cr-msg-list-item.is-on{border-color:#171717;background:#FFFFFF;box-shadow:0 0 0 1px #171717}
+.cr-msg-list-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cr-msg-list-top strong{font-size:12.5px;font-weight:700;color:var(--text)}
+.cr-msg-list-title{font-size:13.5px;font-weight:700;line-height:1.3;color:var(--text)}
+.cr-msg-list-item small{font-size:11.5px;color:var(--text-2)}
+.cr-msg-card{padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.cr-msg-card h3{margin:0 0 2px;font-size:17px;font-weight:700;color:var(--text)}
+.cr-msg-thread{display:grid;gap:10px;margin:14px 0}
+.cr-msg-bubble{padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.5}
+.cr-msg-bubble strong{display:block;margin-bottom:4px;font-size:12px}
+.cr-msg-bubble p{margin:0;color:var(--text)}
+.cr-msg-bubble.is-client{background:#F8F7F2;border:1px solid #EAE6DC}
+.cr-msg-bubble.is-admin{background:#171717;color:#FFFFFF;border-left:4px solid #F1CA4B}
+.cr-msg-bubble.is-admin strong{color:#F1CA4B}
+.cr-msg-bubble.is-admin p,.cr-msg-bubble.is-admin a{color:#FFFFFF}
+.cr-msg-bubble.is-feedback{background:#F0FDF4;border:1px solid #BBF7D0}
+.cr-msg-bubble.is-feedback strong{color:#15803D}
+.cr-reply-form{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.cr-reply-tpls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cr-reply-tpls>span{font-size:12px;font-weight:700;color:var(--text-2);margin-right:4px}
+.cr-link-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cr-email-confirm{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:10px 12px}
+.cr-email-confirm summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text)}
+.cr-email-confirm-body{margin-top:10px}
+.cr-admin-frame{width:100%;height:420px;border:1px solid var(--border);border-radius:10px;background:#F8F7F2}
+.cr-task-file.is-cta{background:#171717;color:#FFFFFF;border-color:#171717;font-weight:700}
+@media(max-width:960px){.cr-admin-inbox{grid-template-columns:1fr}.cr-admin-list{max-height:280px}}

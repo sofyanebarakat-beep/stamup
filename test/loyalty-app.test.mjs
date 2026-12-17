@@ -648,7 +648,7 @@ test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggl
     assert.ok(client.includes(token), token);
   }
   assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
-  assert.match(dashboard, /client\.js\?v=90/);
+  assert.match(dashboard, /client\.js\?v=91/);
 });
 
 test('Settings exposes Position du commerce and Informations du commerce tabs with auto-detect confirmation and green verified state', async () => {
@@ -664,4 +664,17 @@ test('Settings exposes Position du commerce and Informations du commerce tabs wi
   assert.match(admin, /gps-pill is-ok[\s\S]*GPS manquant/);
   assert.match(cardView, /background:#171717!important[\s\S]*background:#F1CA4B/);
   assert.match(css, /\.set-tabs[\s\S]*\.position-panel\.is-verified[\s\S]*\.pos-confirm-card[\s\S]*\.pos-map[\s\S]*\.gps-pill\.is-miss/);
+});
+
+test('Credits expose organized messages inbox, reply templates, custom CTA link, and Header/Footer email confirmation preview', async () => {
+  const [ws, client, css] = await Promise.all([
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/workspace.css'),
+  ]);
+  for (const token of ['REPLY_TEMPLATES', 'data-reply-tpl', 'name="cta_url"', 'name="cta_label"', 'data-admin-email-frame', 'cr-admin-inbox', 'buildReplyEmailHtml']) {
+    assert.ok(ws.includes(token), token);
+  }
+  assert.match(client, /parseAdminReplyPreview[\s\S]*ctaUrl[\s\S]*is-cta/);
+  assert.match(css, /\.cr-admin-inbox[\s\S]*\.cr-msg-bubble[\s\S]*\.cr-email-confirm/);
 });

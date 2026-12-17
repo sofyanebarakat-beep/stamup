@@ -218,18 +218,21 @@
     return{name:file.name,url:db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl,isImage:/^image\//.test(file.type),isAudio:/^audio\//.test(file.type)};
   }
   function parseAdminReplyPreview(reply,fallbackUrl){
-    var raw=String(reply||''),lines=raw.split('\n'),cleanLines=[],imageUrl='',linkUrl='';
+    var raw=String(reply||''),lines=raw.split('\n'),cleanLines=[],imageUrl='',linkUrl='',ctaUrl='',ctaLabel='';
     lines.forEach(function(line){
-      var m=/^\s*Aperçu\s+r[ée]sultat\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
-      if(m){
-        var u=m[1];
+      var mp=/^\s*Aperçu\s+r[ée]sultat\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
+      var ml=/^\s*Lien(?:\s*\[([^\]]+)\])?\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
+      if(mp){
+        var u=mp[1];
         if(/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u))imageUrl=u;
         else linkUrl=u;
+      }else if(ml){
+        ctaLabel=(ml[1]||'').trim();ctaUrl=ml[2];
       }else{
         cleanLines.push(line);
       }
     });
-    if(!imageUrl&&!linkUrl){
+    if(!imageUrl&&!linkUrl&&!ctaUrl){
       var urls=raw.match(/https?:\/\/[^\s<>"')]+/g)||[];
       urls.forEach(function(u){
         if(!imageUrl&&/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u))imageUrl=u;
@@ -237,7 +240,7 @@
       });
     }
     if(!linkUrl&&fallbackUrl&&/^https?:\/\//i.test(fallbackUrl))linkUrl=fallbackUrl;
-    return{text:cleanLines.join('\n').trim(),imageUrl:imageUrl,linkUrl:linkUrl};
+    return{text:cleanLines.join('\n').trim(),imageUrl:imageUrl,linkUrl:linkUrl,ctaUrl:ctaUrl,ctaLabel:ctaLabel};
   }
   function openCreditPreviewModal(imageUrl,title,reqId,canApprove){
     var old=document.getElementById('ws-credit-preview');if(old)old.remove();
@@ -1528,7 +1531,7 @@
         return'<div class="cr-step '+cls+'"><i></i><span>'+(i<st||(st===3&&i===3)?'✓ ':'')+lbl+'</span></div>';
       }).join('')+'</div>':'';
       var quickHtml=withReply&&r.status==='in_review'?'<div class="cr-quick-replies"><button type="button" class="is-ok" data-quick-reply="✓ Parfait, c’est validé pour moi !" data-req="'+esc(r.id)+'">✓ C’est parfait !</button><button type="button" data-focus-reply="'+esc(r.id)+'">Demander un ajustement</button></div>':'';
-      var adminMediaHtml=(adminPrev.imageUrl||adminPrev.linkUrl&&r.admin_reply)?'<div class="cr-task-files" style="margin-top:8px">'+(adminPrev.imageUrl?'<button type="button" class="cr-task-file" data-preview-img="'+esc(adminPrev.imageUrl)+'" data-preview-title="'+esc(r.title)+'" data-preview-req="'+esc(r.id)+'" data-preview-approve="'+(r.status==='in_review'?'1':'0')+'"><img src="'+esc(adminPrev.imageUrl)+'" alt=""><span>Voir l’aperçu résultat</span></button>':'')+(adminPrev.linkUrl&&adminPrev.linkUrl!==r.page_url?'<a class="cr-task-file" href="'+esc(adminPrev.linkUrl)+'" target="_blank" rel="noopener"><span>Ouvrir le lien résultat</span></a>':'')+'</div>':'';
+      var adminMediaHtml=(adminPrev.imageUrl||(adminPrev.linkUrl&&r.admin_reply)||adminPrev.ctaUrl)?'<div class="cr-task-files" style="margin-top:8px">'+(adminPrev.imageUrl?'<button type="button" class="cr-task-file" data-preview-img="'+esc(adminPrev.imageUrl)+'" data-preview-title="'+esc(r.title)+'" data-preview-req="'+esc(r.id)+'" data-preview-approve="'+(r.status==='in_review'?'1':'0')+'"><img src="'+esc(adminPrev.imageUrl)+'" alt=""><span>Voir l’aperçu résultat</span></button>':'')+(adminPrev.linkUrl&&adminPrev.linkUrl!==r.page_url?'<a class="cr-task-file" href="'+esc(adminPrev.linkUrl)+'" target="_blank" rel="noopener"><span>Ouvrir le lien résultat</span></a>':'')+(adminPrev.ctaUrl?'<a class="cr-task-file is-cta" href="'+esc(adminPrev.ctaUrl)+'" target="_blank" rel="noopener"><span>'+esc(adminPrev.ctaLabel||'Ouvrir le lien')+' ↗</span></a>':'')+'</div>':'';
       return'<article class="ws-task-card'+(creditsFlashId===r.id?' is-new-flash':'')+'" style="--i:'+Math.min(idx,8)+'" data-req-id="'+esc(r.id)+'">'+
         '<div class="ws-task-top"><div><strong>'+esc(r.title)+'</strong><small>'+esc(catName(r.category))+(r.priority==='urgent'?' · <b style="color:#b91c1c">Express</b>':'')+' · '+date(r.created_at)+'</small></div>'+
         '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="ws-credit-pill">'+fmt(r.credits_cost||1)+' crédit'+((r.credits_cost||1)>1?'s':'')+(r.status!=='cancelled'&&!r.credits_charged?' · en attente':'')+'</span><span class="badge '+esc(r.status)+'">'+esc(CREDIT_STATUSES[r.status]||r.status)+'</span></div></div>'+
@@ -1552,7 +1555,7 @@
         stat('Demandes terminées',doneCount,'Mises en ligne')+
       '</section>'+
       filterBar+
-      (filtered.length?filtered.map(function(r,idx){return renderCard(r,idx,false)}).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
+      (filtered.length?filtered.map(function(r,idx){return renderCard(r,idx,true)}).join(''):'<div class="empty-state">'+(reqs.length?'Aucune demande dans ce filtre.':'Aucune demande envoyée pour le moment.')+'<button type="button" class="lp-primary" style="margin-top:12px" data-go-ask>Écrire ma première demande</button></div>')+
     '</section>';
 
     var focusReq=reqs.find(function(r){return r.id===creditsFollowId})||activeReqs[0]||reqs[0]||null;

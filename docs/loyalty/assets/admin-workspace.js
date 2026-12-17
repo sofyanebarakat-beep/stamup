@@ -727,7 +727,7 @@ window.StamupAdminWorkspace = (function () {
   }
 
   // ---------- 4. Super Admin Credits & Client Requests ----------
-  var crState = { client: '', status: '' };
+  var crState = { client: '', status: '', q: '', selectedId: '' };
   var CREDIT_CATS = { website_update: 'Modification site web', content_change: 'Texte / Photo / Tarif', new_section: 'Nouvelle section / Promo', seo_update: 'SEO / Google Business', bug_fix: 'Correction / Technique', other: 'Autre demande' };
   var CREDIT_STATUSES = [
     ['pending', 'En attente'],
@@ -735,6 +735,12 @@ window.StamupAdminWorkspace = (function () {
     ['in_review', 'Prêt à vérifier'],
     ['completed', 'Terminée'],
     ['cancelled', 'Annulée'],
+  ];
+  var REPLY_TEMPLATES = [
+    { key: 'ready', label: '✓ Prêt à vérifier', status: 'in_review', ctaLabel: 'Vérifier & confirmer', text: 'Votre demande est prête ! Vérifiez l’aperçu et confirmez directement depuis votre espace Crédits.' },
+    { key: 'wip', label: '⏳ Prise en charge', status: 'in_progress', ctaLabel: 'Suivre ma demande', text: 'Nous avons bien reçu votre message. Notre équipe travaille actuellement sur votre demande.' },
+    { key: 'done', label: '✓ Confirmée & en ligne', status: 'completed', ctaLabel: 'Voir le résultat', text: 'Votre demande est terminée et mise en ligne ✓ Merci pour votre confiance !' },
+    { key: 'ask', label: '? Précision demandée', status: 'in_progress', ctaLabel: 'Répondre à l’équipe', text: 'Pour finaliser cette demande au mieux, pourriez-vous nous confirmer ou préciser ce point ?' }
   ];
 
   function renderCredits(ctx) {
@@ -747,10 +753,23 @@ window.StamupAdminWorkspace = (function () {
       var s = (state.profiles || []).find(function (p) { return p.id === id; });
       return (s && s.business_name) || 'Client';
     };
-    var items = (state.creditRequests || []).filter(function (x) {
-      return (!crState.client || x.client_id === crState.client) &&
-        (!crState.status || x.status === crState.status);
+    var baseItems = (state.creditRequests || []).filter(function (x) {
+      return !crState.client || x.client_id === crState.client;
     });
+    var qNorm = (crState.q || '').trim().toLowerCase();
+    var countOf = function (st) {
+      return baseItems.filter(function (x) { return !st || x.status === st; }).length;
+    };
+    var items = baseItems.filter(function (x) {
+      if (crState.status && x.status !== crState.status) return false;
+      if (qNorm) {
+        var hay = [x.title, x.description, x.admin_reply, x.client_feedback, shopName(x.client_id)].join(' ').toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+    var activeReq = items.find(function (x) { return x.id === crState.selectedId; }) || items[0] || null;
+    if (activeReq) crState.selectedId = activeReq.id;
 
     var renderDescWithFiles = function (raw) {
       var str = String(raw || ''), idx = str.indexOf('\n\nPièces jointes :\n');
@@ -767,54 +786,119 @@ window.StamupAdminWorkspace = (function () {
       return '<p class="ws-task-desc">' + e(txt).replace(/\n/g, '<br>') + '</p>' + (files ? '<div class="cr-task-files">' + files + '</div>' : '');
     };
     var splitAdminPreview = function (raw) {
-      var str = String(raw || ''), lines = str.split('\n'), clean = [], url = '';
+      var str = String(raw || ''), lines = str.split('\n'), clean = [], url = '', ctaUrl = '', ctaLabel = '';
       lines.forEach(function (line) {
-        var m = /^\s*Aperçu\s+r[ée]sultat\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
-        if (m) url = m[1];
+        var mp = /^\s*Aperçu\s+r[ée]sultat\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
+        var ml = /^\s*Lien(?:\s*\[([^\]]+)\])?\s*:\s*(https?:\/\/\S+)\s*$/i.exec(line);
+        if (mp) url = mp[1];
+        else if (ml) { ctaLabel = (ml[1] || '').trim(); ctaUrl = ml[2]; }
         else clean.push(line);
       });
-      return { text: clean.join('\n').trim(), previewUrl: url };
+      return { text: clean.join('\n').trim(), previewUrl: url, ctaUrl: ctaUrl, ctaLabel: ctaLabel };
     };
-    var cardsHtml = items.length ? items.map(function (r) {
+    var buildReplyPayload = function (replyText, prevUrl, ctaUrl, ctaLabel) {
+      var parts = [];
+      if (replyText) parts.push(replyText);
+      if (prevUrl) parts.push('Aperçu résultat : ' + prevUrl);
+      if (ctaUrl && ctaUrl !== prevUrl && ctaUrl !== 'https://stamup.app/loyalty/dashboard/#credits') {
+        parts.push('Lien' + (ctaLabel ? ' [' + ctaLabel + ']' : '') + ' : ' + ctaUrl);
+      }
+      return parts.join('\n\n');
+    };
+    var emailSubjectOf = function (req) {
+      return 'Réponse à votre demande : ' + (req.title || 'Votre demande');
+    };
+    var buildReplyEmailHtml = function (req, statusCode, replyText, prevUrl, ctaUrl, ctaLabel) {
+      if (!ctx.buildEmailHtml) return '';
+      var stLabel = labelOf(CREDIT_STATUSES, statusCode);
+      var reqTitle = req.title || 'Votre demande';
+      var body = 'Statut : ' + stLabel + '\n\n' +
+        (replyText || 'Votre demande a été mise à jour par l’équipe Stamup.') +
+        (prevUrl ? '\n\nAperçu : ' + prevUrl : '');
+      var finalUrl = ctaUrl || 'https://stamup.app/loyalty/dashboard/#credits';
+      var finalLabel = ctaLabel || 'Voir & confirmer';
+      return ctx.buildEmailHtml({ subject: emailSubjectOf(req), heading: reqTitle, body: body, ctaLabel: finalLabel, ctaUrl: finalUrl });
+    };
+
+    var listItemsHtml = items.length ? items.map(function (r) {
+      var on = activeReq && activeReq.id === r.id;
+      return '<button type="button" class="cr-msg-list-item' + (on ? ' is-on' : '') + '" data-cr-pick="' + e(r.id) + '">' +
+        '<div class="cr-msg-list-top"><strong>' + e(shopName(r.client_id)) + '</strong><span class="badge ' + e(r.status) + '">' + e(labelOf(CREDIT_STATUSES, r.status)) + '</span></div>' +
+        '<span class="cr-msg-list-title">' + e(r.title) + '</span>' +
+        '<small>' + fmtDate(r.created_at) + (r.client_feedback ? ' · ✓ Retour client' : r.admin_reply ? ' · Répondu' : ' · À traiter') + '</small>' +
+      '</button>';
+    }).join('') : '<div class="empty-state" style="padding:20px">Aucun message pour ces filtres.</div>';
+
+    var detailHtml = '';
+    if (activeReq) {
+      var r = activeReq;
       var ap = splitAdminPreview(r.admin_reply);
-      return '<article class="ws-task-card" data-admin-req="' + e(r.id) + '" data-client-id="' + e(r.client_id) + '">' +
-        '<div class="ws-task-top"><div><strong>' + e(r.title) + '</strong><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">Express</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
+      var defCtaUrl = ap.ctaUrl || 'https://stamup.app/loyalty/dashboard/#credits';
+      var defCtaLabel = ap.ctaLabel || 'Voir & confirmer';
+      var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+      detailHtml = '<article class="cr-msg-card" data-admin-req="' + e(r.id) + '" data-client-id="' + e(r.client_id) + '">' +
+        '<div class="ws-task-top"><div><h3>' + e(r.title) + '</h3><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">Express</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
         '<span class="badge ' + e(r.status) + '">' + e(labelOf(CREDIT_STATUSES, r.status)) + '</span></div>' +
-        (r.page_url ? '<p class="ws-muted" style="margin:6px 0 0;font-size:12px">Page : <a href="' + e(r.page_url) + '" target="_blank" rel="noopener">' + e(r.page_url) + '</a></p>' : '') +
-        renderDescWithFiles(r.description) +
-        (r.client_feedback ? '<div class="ws-reply-box"><strong>Retour client :</strong><p>' + e(r.client_feedback) + '</p></div>' : '') +
-        '<form data-req-update="' + e(r.id) + '" style="margin-top:12px"><div class="form-grid">' +
-          '<label class="lp-field"><span>Statut</span><select name="status">' + CREDIT_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (r.status === s[0] ? ' selected' : '') + '>' + e(s[1]) + '</option>'; }).join('') + '</select></label>' +
-          '<label class="lp-field"><span>Coût (crédits)</span><input type="number" min="0" name="credits_cost" value="' + e(r.credits_cost != null ? r.credits_cost : 1) + '"></label>' +
-          '<label class="lp-field wide"><span>Réponse visible par le client</span><textarea name="admin_reply" rows="2" placeholder="Ex. Modification effectuée sur la page tarifs, merci de vérifier !">' + e(ap.text) + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Aperçu résultat (capture ou lien)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="url" name="preview_url" value="' + e(ap.previewUrl) + '" placeholder="https://… (lien ou image ci-contre)" style="flex:1;min-width:200px"><label class="small-btn" style="cursor:pointer;margin:0">Envoyer image<input type="file" accept="image/png,image/jpeg,image/webp" data-admin-preview-up hidden></label></div></label>' +
-          '<label class="check-line wide" style="margin:2px 0 4px"><input type="checkbox" name="send_email" checked><span>Envoyer aussi une copie de la réponse par e-mail au client</span></label>' +
-        '</div><div class="form-actions"><button class="lp-primary" type="submit">Mettre à jour &amp; notifier</button></div><p class="lp-message" data-req-msg></p></form>' +
+        '<div class="cr-msg-thread">' +
+          '<div class="cr-msg-bubble is-client"><strong>Message du client · ' + e(shopName(r.client_id)) + '</strong>' +
+            (r.page_url ? '<p class="ws-muted" style="margin:4px 0 6px;font-size:12px">Page concernée : <a href="' + e(r.page_url) + '" target="_blank" rel="noopener">' + e(r.page_url) + '</a></p>' : '') +
+            renderDescWithFiles(r.description) +
+          '</div>' +
+          (r.admin_reply ? '<div class="cr-msg-bubble is-admin"><strong>Réponse envoyée par Stamup</strong>' + (ap.text ? '<p>' + e(ap.text).replace(/\n/g, '<br>') + '</p>' : '') +
+            (ap.previewUrl ? '<p style="margin-top:6px"><a href="' + e(ap.previewUrl) + '" target="_blank" rel="noopener">Ouvrir l’aperçu résultat ↗</a></p>' : '') +
+            (ap.ctaUrl ? '<p style="margin-top:4px"><a href="' + e(ap.ctaUrl) + '" target="_blank" rel="noopener">' + e(ap.ctaLabel || 'Lien joint') + ' ↗</a></p>' : '') +
+          '</div>' : '') +
+          (r.client_feedback ? '<div class="cr-msg-bubble is-feedback"><strong>Confirmation / retour du client</strong><p>' + e(r.client_feedback).replace(/\n/g, '<br>') + '</p></div>' : '') +
+        '</div>' +
+        '<form data-req-update="' + e(r.id) + '" class="cr-reply-form">' +
+          '<div class="cr-reply-tpls"><span>Modèles rapides :</span>' + REPLY_TEMPLATES.map(function (tpl, i) {
+            return '<button type="button" class="small-btn" data-reply-tpl="' + i + '">' + e(tpl.label) + '</button>';
+          }).join('') + '</div>' +
+          '<div class="form-grid">' +
+            '<label class="lp-field"><span>Statut</span><select name="status">' + CREDIT_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (r.status === s[0] ? ' selected' : '') + '>' + e(s[1]) + '</option>'; }).join('') + '</select></label>' +
+            '<label class="lp-field"><span>Coût (crédits)</span><input type="number" min="0" name="credits_cost" value="' + e(r.credits_cost != null ? r.credits_cost : 1) + '"></label>' +
+            '<label class="lp-field wide"><span>Réponse (Dashboard &amp; E-mail)</span><textarea name="admin_reply" rows="3" placeholder="Écrivez votre réponse ou choisissez un modèle ci-dessus…">' + e(ap.text) + '</textarea></label>' +
+            '<label class="lp-field"><span>Lien à joindre (e-mail &amp; dashboard)</span><input type="url" name="cta_url" value="' + e(defCtaUrl) + '" placeholder="https://stamup.app/..."><span class="cr-link-presets"><button type="button" class="small-btn" data-cta-preset="https://stamup.app/loyalty/dashboard/#credits">Dashboard Crédits</button>' + (r.page_url ? '<button type="button" class="small-btn" data-cta-preset="' + e(r.page_url) + '">Page du client</button>' : '') + '</span></label>' +
+            '<label class="lp-field"><span>Texte du bouton</span><input name="cta_label" maxlength="50" value="' + e(defCtaLabel) + '" placeholder="Voir &amp; confirmer"></label>' +
+            '<label class="lp-field wide"><span>Aperçu résultat (capture ou lien)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="url" name="preview_url" value="' + e(ap.previewUrl) + '" placeholder="https://… (lien ou image ci-contre)" style="flex:1;min-width:200px"><label class="small-btn" style="cursor:pointer;margin:0">Envoyer image<input type="file" accept="image/png,image/jpeg,image/webp" data-admin-preview-up hidden></label></div></label>' +
+            '<label class="check-line wide" style="margin:2px 0 4px"><input type="checkbox" name="send_email" checked><span>Envoyer aussi par e-mail avec en-tête &amp; pied de page Stamup (copie à ' + e(replyCc) + ')</span></label>' +
+          '</div>' +
+          '<details class="cr-email-confirm"><summary>Confirmer l’aperçu e-mail (en-tête, bouton &amp; pied de page Stamup)</summary><div class="cr-email-confirm-body"><iframe class="cr-admin-frame" data-admin-email-frame title="Aperçu e-mail réponse crédit" sandbox></iframe></div></details>' +
+          '<div class="form-actions"><button class="lp-primary" type="submit">✓ Confirmer &amp; envoyer (Dashboard + E-mail)</button></div>' +
+          '<p class="lp-message" data-req-msg></p>' +
+        '</form>' +
       '</article>';
-    }).join('') : '<div class="empty-state">Aucune demande client pour ces filtres.</div>';
+    } else {
+      detailHtml = '<div class="empty-state">Sélectionnez un message client pour consulter le fil et répondre.</div>';
+    }
 
     var missingCredits = (state.profiles || []).filter(function (p) {
       var row = (state.features || []).find(function (f) { return f.client_id === p.id; });
       return !row || row.credits !== true;
     });
 
-    box.innerHTML = ctx.head('CRÉDITS', 'Crédits et demandes', 'Gérez le solde de crédits de chaque client et traitez ses demandes de modification de site web.') +
+    box.innerHTML = ctx.head('CRÉDITS', 'Messages & demandes crédits', 'Organisez les demandes par statut, répondez dans le dashboard et envoyez la confirmation par e-mail avec en-tête, lien et pied de page Stamup.') +
       (missingCredits.length ? '<section class="panel" style="border-color:#F3E5B1;background:#FFFDF6"><div class="panel-head" style="margin-bottom:0"><div><h2>' + missingCredits.length + ' commerce' + (missingCredits.length > 1 ? 's' : '') + ' sans accès aux crédits</h2><p>Si un client voit une erreur RLS en envoyant une demande, cliquez ici pour activer l’accès.</p></div><button class="lp-primary green" type="button" data-enable-all-credits>Activer pour tous (' + missingCredits.length + ')</button></div><p class="lp-message" data-enable-credits-msg style="margin-top:8px"></p></section>' : '') +
-      '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
+      '<section class="panel"><div class="ws-cal-controls" style="margin:0;flex-wrap:wrap">' +
         '<select data-cr-client aria-label="Client"><option value="">Tous les clients</option>' +
         (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (crState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
-        '<select data-cr-status aria-label="Statut"><option value="">Tous les statuts</option>' +
-        CREDIT_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (crState.status === s[0] ? ' selected' : '') + '>' + e(s[1]) + '</option>'; }).join('') + '</select>' +
+        '<input type="search" data-cr-search value="' + e(crState.q) + '" placeholder="Rechercher un message ou client…" style="flex:1;min-width:200px">' +
+      '</div>' +
+      '<div class="cr-filters" role="tablist" aria-label="Filtrer par statut" style="margin-top:12px">' +
+        [['', 'Toutes', countOf('')], ['pending', 'À traiter', countOf('pending')], ['in_progress', 'En cours', countOf('in_progress')], ['in_review', 'À vérifier', countOf('in_review')], ['completed', 'Terminées', countOf('completed')]].map(function (f) {
+          return '<button type="button" role="tab" class="cr-filter" data-cr-status-tab="' + f[0] + '" aria-selected="' + (crState.status === f[0]) + '">' + f[1] + ' <b>' + f[2] + '</b></button>';
+        }).join('') +
       '</div></section>' +
-      (walletClient ? '<section class="panel"><div class="panel-head"><div><h2>Solde crédits · ' + e(shopName(walletClient)) + '</h2><p>Restants : <strong>' + remaining + '</strong> · Utilisés : ' + (bal.credits_used || 0) + ' / ' + (bal.credits_total || 0) + '</p></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-btn" type="button" data-add-credits="5">+5 crédits</button><button class="small-btn" type="button" data-add-credits="10">+10 crédits</button></div></div>' +
+      '<section class="panel"><div class="panel-head"><div><h2>Messages crédits (' + items.length + ')</h2><p>Sélectionnez une demande à gauche pour répondre, joindre un lien et confirmer l’envoi e-mail + dashboard.</p></div></div>' +
+        '<div class="cr-admin-inbox"><div class="cr-admin-list">' + listItemsHtml + '</div><div class="cr-admin-detail">' + detailHtml + '</div></div>' +
+      '</section>' +
+      (walletClient ? '<section class="panel"><details><summary style="cursor:pointer;font-weight:700">Solde crédits · ' + e(shopName(walletClient)) + ' — Restants : ' + remaining + ' / ' + (bal.credits_total || 0) + '</summary><div style="margin-top:14px"><div class="panel-head"><div><p>Restants : <strong>' + remaining + '</strong> · Utilisés : ' + (bal.credits_used || 0) + ' / ' + (bal.credits_total || 0) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-btn" type="button" data-add-credits="5">+5 crédits</button><button class="small-btn" type="button" data-add-credits="10">+10 crédits</button></div></div>' +
         '<form data-balance-form><div class="form-grid">' +
           '<label class="lp-field"><span>Total crédits alloués</span><input type="number" min="0" name="credits_total" value="' + e(bal.credits_total || 0) + '"></label>' +
           '<label class="lp-field"><span>Crédits utilisés</span><input type="number" min="0" name="credits_used" value="' + e(bal.credits_used || 0) + '"></label>' +
           (bal.monthly_free != null ? '<label class="lp-field"><span>Crédits gratuits chaque mois</span><input type="number" min="0" name="monthly_free" value="' + e(bal.monthly_free) + '"></label>' : '') +
           '<label class="lp-field"><span>Nom du pack</span><input name="plan_label" value="' + e(bal.plan_label || 'Pack Crédits') + '"></label>' +
-        '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer le solde</button></div><p class="lp-message" data-bal-msg></p></form></section>' : '') +
-      '<section class="panel"><div class="panel-head"><div><h2>Demandes des clients (' + items.length + ')</h2><p>Passer une demande en « En cours », « Prêt à vérifier » ou « Terminée » déduit automatiquement son coût en crédits et notifie le client.</p></div></div>' + cardsHtml + '</section>';
+        '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer le solde</button></div><p class="lp-message" data-bal-msg></p></form></div></details></section>' : '');
 
     var enableAllBtn = box.querySelector('[data-enable-all-credits]');
     if (enableAllBtn) {
@@ -837,8 +921,15 @@ window.StamupAdminWorkspace = (function () {
         await ctx.reload();
       };
     }
-    box.querySelector('[data-cr-client]').onchange = function () { crState.client = this.value; renderCredits(ctx); };
-    box.querySelector('[data-cr-status]').onchange = function () { crState.status = this.value; renderCredits(ctx); };
+    box.querySelector('[data-cr-client]').onchange = function () { crState.client = this.value; crState.selectedId = ''; renderCredits(ctx); };
+    var srch = box.querySelector('[data-cr-search]');
+    if (srch) srch.oninput = function () { crState.q = this.value; renderCredits(ctx); var el = box.querySelector('[data-cr-search]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    box.querySelectorAll('[data-cr-status-tab]').forEach(function (b) {
+      b.onclick = function () { crState.status = b.dataset.crStatusTab; crState.selectedId = ''; renderCredits(ctx); };
+    });
+    box.querySelectorAll('[data-cr-pick]').forEach(function (b) {
+      b.onclick = function () { crState.selectedId = b.dataset.crPick; renderCredits(ctx); };
+    });
     var balForm = box.querySelector('[data-balance-form]');
     if (balForm) {
       // Changing the monthly quota also shifts this month's total, so bought credits stay the same.
@@ -883,22 +974,57 @@ window.StamupAdminWorkspace = (function () {
         var up = await db.storage.from('butcher-media').upload(path, f, { contentType: f.type || 'image/png', cacheControl: '31536000', upsert: false });
         if (up.error) { if (msg) { msg.style.color = '#c53939'; msg.textContent = 'Erreur upload : ' + up.error.message; } return; }
         if (urlInp) urlInp.value = db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
-        if (msg) { msg.style.color = '#15803D'; msg.textContent = 'Aperçu prêt ✓ Cliquez sur « Mettre à jour & notifier » pour l’afficher au client.'; }
+        if (form && form.syncEmailPreview) form.syncEmailPreview();
+        if (msg) { msg.style.color = '#15803D'; msg.textContent = 'Aperçu prêt ✓ Cliquez sur « Confirmer & envoyer ».'; }
       };
     });
     box.querySelectorAll('[data-req-update]').forEach(function (rf) {
+      var reqId = rf.dataset.reqUpdate;
+      var reqRow = (state.creditRequests || []).find(function (x) { return x.id === reqId; }) || {};
+      var emailFrame = rf.querySelector('[data-admin-email-frame]');
+      var syncEmailPreview = function () {
+        if (!emailFrame) return;
+        emailFrame.srcdoc = buildReplyEmailHtml(
+          reqRow,
+          rf.elements.status.value,
+          rf.elements.admin_reply.value.trim(),
+          rf.elements.preview_url.value.trim(),
+          rf.elements.cta_url.value.trim(),
+          rf.elements.cta_label.value.trim()
+        );
+      };
+      rf.syncEmailPreview = syncEmailPreview;
+      syncEmailPreview();
+      rf.addEventListener('input', syncEmailPreview);
+      rf.addEventListener('change', syncEmailPreview);
+      rf.querySelectorAll('[data-reply-tpl]').forEach(function (btn) {
+        btn.onclick = function () {
+          var tpl = REPLY_TEMPLATES[Number(btn.dataset.replyTpl)];
+          if (!tpl) return;
+          rf.elements.status.value = tpl.status;
+          rf.elements.admin_reply.value = tpl.text;
+          rf.elements.cta_label.value = tpl.ctaLabel;
+          syncEmailPreview();
+        };
+      });
+      rf.querySelectorAll('[data-cta-preset]').forEach(function (btn) {
+        btn.onclick = function () {
+          rf.elements.cta_url.value = btn.dataset.ctaPreset;
+          syncEmailPreview();
+        };
+      });
       rf.onsubmit = async function (ev) {
         ev.preventDefault();
         var fd = new FormData(rf), msg = rf.querySelector('[data-req-msg]'), btn = rf.querySelector('[type=submit]');
-        var reqId = rf.dataset.reqUpdate;
         var card = rf.closest('[data-admin-req]');
         var cid = card && card.dataset.clientId;
-        var reqRow = (state.creditRequests || []).find(function (x) { return x.id === reqId; }) || {};
         var replyText = String(fd.get('admin_reply') || '').trim();
         var prevUrl = String(fd.get('preview_url') || '').trim();
+        var ctaUrl = String(fd.get('cta_url') || '').trim() || 'https://stamup.app/loyalty/dashboard/#credits';
+        var ctaLabel = String(fd.get('cta_label') || '').trim() || 'Voir & confirmer';
         var statusCode = String(fd.get('status') || 'pending');
-        var fullReply = prevUrl ? (replyText ? replyText + '\n\n' : '') + 'Aperçu résultat : ' + prevUrl : replyText;
-        var wantEmail = fd.has('send_email') && !!(replyText || prevUrl);
+        var fullReply = buildReplyPayload(replyText, prevUrl, ctaUrl, ctaLabel);
+        var wantEmail = fd.has('send_email');
         btn.disabled = true; btn.textContent = 'Enregistrement…';
         var r = await db.rpc('admin_update_credit_request', {
           p_request_id: reqId,
@@ -907,21 +1033,20 @@ window.StamupAdminWorkspace = (function () {
           p_admin_reply: fullReply
         });
         if (r.error) {
-          btn.disabled = false; btn.textContent = 'Mettre à jour & notifier';
+          btn.disabled = false; btn.textContent = '✓ Confirmer & envoyer (Dashboard + E-mail)';
           msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + r.error.message;
           return;
         }
-        var emailNote = 'Demande mise à jour & client notifié ✓', emailColor = '#15803D';
+        var emailNote = 'Réponse enregistrée dans le dashboard ✓', emailColor = '#15803D';
         if (wantEmail && cid && ctx.invoke && ctx.buildEmailHtml) {
           btn.textContent = 'Envoi e-mail…';
           try {
             var stLabel = labelOf(CREDIT_STATUSES, statusCode);
             var reqTitle = reqRow.title || 'Votre demande';
-            var subj = 'Réponse à votre demande : ' + reqTitle;
+            var subj = emailSubjectOf(reqRow);
             var emailBody = 'Statut : ' + stLabel + '\n\n' +
               (replyText || 'Votre demande a été mise à jour par l’équipe Stamup.') +
               (prevUrl ? '\n\nAperçu : ' + prevUrl : '');
-            var ctaUrl = 'https://stamup.app/loyalty/dashboard/#credits';
             var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
             await ctx.invoke({
               action: 'send_custom_email',
@@ -934,17 +1059,17 @@ window.StamupAdminWorkspace = (function () {
               subject: subj,
               heading: reqTitle,
               body: emailBody,
-              cta_label: 'Voir ma demande',
+              cta_label: ctaLabel,
               cta_url: ctaUrl,
-              html: ctx.buildEmailHtml({ subject: subj, heading: reqTitle, body: emailBody, ctaLabel: 'Voir ma demande', ctaUrl: ctaUrl })
+              html: buildReplyEmailHtml(reqRow, statusCode, replyText, prevUrl, ctaUrl, ctaLabel)
             });
-            emailNote = 'Demande mise à jour, client notifié & e-mail envoyé ✓';
+            emailNote = 'Réponse envoyée dans le dashboard & par e-mail ✓';
           } catch (ex) {
             emailColor = '#b45309';
-            emailNote = 'Demande mise à jour ✓ (e-mail non envoyé : ' + (ex.message || 'erreur') + ')';
+            emailNote = 'Dashboard mis à jour ✓ (e-mail non envoyé : ' + (ex.message || 'erreur') + ')';
           }
         }
-        btn.disabled = false; btn.textContent = 'Mettre à jour & notifier';
+        btn.disabled = false; btn.textContent = '✓ Confirmer & envoyer (Dashboard + E-mail)';
         await ctx.reload();
         var savedCard = box.querySelector('[data-admin-req="' + reqId + '"] [data-req-msg]');
         if (savedCard) { savedCard.style.color = emailColor; savedCard.textContent = emailNote; }
