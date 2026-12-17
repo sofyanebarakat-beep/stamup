@@ -1163,5 +1163,576 @@ window.StamupAdminWorkspace = (function () {
     }
   }
 
-  return { features: renderFeatures, content: renderContent, reports: renderReports, credits: renderCredits, chat: renderChat };
+  // ---------- 6. Marketing Commerce & Email Tracking ----------
+  var mktState = {
+    tab: 'send',
+    previewMode: 'desktop',
+    tpl: 'app_access',
+    clientId: '',
+    clientName: '',
+    toEmail: '',
+    subject: '',
+    heading: '',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    includeStores: true,
+    trackEnabled: true,
+    from: 'Stamup <admin@partners.sbmarketing.fr>',
+    q: '',
+    filter: 'all',
+    lastNotice: null,
+    initialized: false
+  };
+
+  var MKT_SQL_SETUP = [
+    'create table if not exists public.marketing_email_tracking (',
+    '  id uuid primary key default gen_random_uuid(),',
+    '  tracking_token text unique not null,',
+    '  client_name text not null,',
+    '  to_email text not null,',
+    '  establishment_id uuid references public.butcher_profiles(id) on delete set null,',
+    '  subject text not null,',
+    '  cta_url text,',
+    '  template_key text default \'custom\',',
+    '  html_preview text,',
+    '  sent_at timestamptz not null default now(),',
+    '  open_count integer not null default 0,',
+    '  first_opened_at timestamptz,',
+    '  last_opened_at timestamptz,',
+    '  click_count integer not null default 0,',
+    '  first_clicked_at timestamptz,',
+    '  last_clicked_at timestamptz,',
+    '  last_clicked_url text',
+    ');',
+    'alter table public.marketing_email_tracking enable row level security;',
+    'drop policy if exists "Admin read marketing email tracking" on public.marketing_email_tracking;',
+    'create policy "Admin read marketing email tracking" on public.marketing_email_tracking for select to authenticated using (public.is_platform_admin());'
+  ].join('\n');
+
+  var MKT_TRACK_FN = [
+    '// Edge Function: loyalty-track (Verify JWT = OFF)',
+    'import { createClient } from "npm:@supabase/supabase-js@2";',
+    'const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });',
+    'const GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));',
+    'Deno.serve(async (req) => {',
+    '  const u = new URL(req.url), openTok = u.searchParams.get("open") || "", clickTok = u.searchParams.get("click") || "", dest = u.searchParams.get("u") || "https://stamup.app";',
+    '  const safeDest = /^https?:\\/\\//i.test(dest) ? dest : "https://stamup.app";',
+    '  const now = new Date().toISOString();',
+    '  if (openTok) {',
+    '    const { data: row } = await db.from("marketing_email_tracking").select("open_count,first_opened_at").eq("tracking_token", openTok).maybeSingle();',
+    '    if (row) await db.from("marketing_email_tracking").update({ open_count: (row.open_count || 0) + 1, first_opened_at: row.first_opened_at || now, last_opened_at: now }).eq("tracking_token", openTok);',
+    '    return new Response(GIF, { headers: { "Content-Type": "image/gif", "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" } });',
+    '  }',
+    '  if (clickTok) {',
+    '    const { data: row } = await db.from("marketing_email_tracking").select("click_count,first_clicked_at").eq("tracking_token", clickTok).maybeSingle();',
+    '    if (row) await db.from("marketing_email_tracking").update({ click_count: (row.click_count || 0) + 1, first_clicked_at: row.first_clicked_at || now, last_clicked_at: now, last_clicked_url: safeDest }).eq("tracking_token", clickTok);',
+    '    return Response.redirect(safeDest, 302);',
+    '  }',
+    '  return new Response("ok");',
+    '});'
+  ].join('\n');
+
+  function mktTemplateCopy(ctx, key, shopName, accessUrl) {
+    var sName = String(shopName || '').trim();
+    if (key === 'app_access' && ctx.appAccessEmailCopy) {
+      return ctx.appAccessEmailCopy(sName, accessUrl);
+    }
+    if (key === 'pitch') {
+      return {
+        subject: 'Votre carte de fidélité digitale sur Google & Apple Wallet' + (sName ? ' · ' + sName : ''),
+        heading: 'Transformez vos visites en clients fidèles',
+        body: 'Bonjour' + (sName ? ' ' + sName : '') + ',\n\nAvec Stamup, vos clients ajoutent leur carte de fidélité directement dans Apple Wallet ou Google Wallet en 1 scan, sans télécharger d’application compliquée.\n\n• Notifications géolocalisées à 100 m de votre commerce\n• Campagnes e-mail & Wallet personnalisées\n• Récolte automatique d’avis Google\n\nSouhaitez-vous que je vous prépare une démo personnalisée gratuite ?',
+        ctaLabel: 'Découvrir Stamup →',
+        ctaUrl: 'https://stamup.app/carte-fidelite-digitale/',
+        stores: false
+      };
+    }
+    if (key === 'followup') {
+      return {
+        subject: 'Toujours intéressé pour activer votre carte' + (sName ? ' · ' + sName : '') + ' ?',
+        heading: 'On active votre espace en 2 minutes ?',
+        body: 'Bonjour' + (sName ? ' ' + sName : '') + ',\n\nJe voulais simplement m’assurer que vous avez bien reçu votre accès Stamup.\n\nVotre carte et vos supports imprimables sont prêts : répondez simplement à cet e-mail ou ouvrez votre espace ci-dessous pour finaliser la mise en ligne.',
+        ctaLabel: 'Ouvrir mon espace →',
+        ctaUrl: accessUrl || 'https://stamup.app/loyalty/',
+        stores: true
+      };
+    }
+    return {
+      subject: 'Votre espace fidélité Stamup' + (sName ? ' · ' + sName : ''),
+      heading: 'Ouvrez Stamup avec votre numéro de téléphone',
+      body: 'Bonjour' + (sName ? ' ' + sName : '') + ',\n\nVotre espace fidélité Stamup Business est prêt.',
+      ctaLabel: 'Connecter mon téléphone →',
+      ctaUrl: accessUrl || 'https://stamup.app/loyalty/',
+      stores: true
+    };
+  }
+
+  function mktNewToken() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID().replace(/-/g, '');
+    }
+    return 'mkt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function mktTrackBase(ctx) {
+    var base = (ctx.cfg && ctx.cfg.url) || (window.SB_SUPABASE && window.SB_SUPABASE.url) || 'https://juoyoqcmpqkcwsdtanhv.supabase.co';
+    return base.replace(/\/+$/, '') + '/functions/v1/loyalty-track';
+  }
+
+  function mktTrackedHtml(cleanHtml, ctaUrl, token, trackBase) {
+    if (!token || !trackBase) return cleanHtml;
+    var out = String(cleanHtml || '');
+    if (ctaUrl && /^https?:\/\//i.test(ctaUrl)) {
+      var encodedPlain = ctaUrl.replace(/&/g, '&amp;');
+      var trackedHref = trackBase + '?click=' + encodeURIComponent(token) + '&u=' + encodeURIComponent(ctaUrl);
+      var trackedAttr = trackedHref.replace(/&/g, '&amp;');
+      out = out.split('href="' + encodedPlain + '"').join('href="' + trackedAttr + '"');
+    }
+    var pixel = '<img src="' + trackBase + '?open=' + encodeURIComponent(token) + '" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;margin:0;padding:0;opacity:0;">';
+    return out.indexOf('</body>') >= 0 ? out.replace('</body>', pixel + '</body>') : (out + pixel);
+  }
+
+  function mktSyncGreetingName(text, newName) {
+    var str = String(text || '');
+    if (!/^Bonjour[^\n,]*,/i.test(str)) return str;
+    return str.replace(/^Bonjour[^\n,]*,/i, 'Bonjour' + (newName ? ' ' + newName : '') + ',');
+  }
+
+  function renderMarketing(ctx) {
+    var box = ctx.box, state = ctx.state;
+    var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+    if (!mktState.initialized) {
+      var firstCopy = mktTemplateCopy(ctx, mktState.tpl, mktState.clientName, '');
+      mktState.subject = firstCopy.subject;
+      mktState.heading = firstCopy.heading;
+      mktState.body = firstCopy.body;
+      mktState.ctaLabel = firstCopy.ctaLabel;
+      mktState.ctaUrl = firstCopy.ctaUrl;
+      mktState.includeStores = !!firstCopy.stores;
+      mktState.initialized = true;
+    }
+
+    var logs = state.marketingEmails || [];
+    var totalSent = logs.length;
+    var openedRows = logs.filter(function (x) { return (Number(x.open_count) || 0) > 0; });
+    var clickedRows = logs.filter(function (x) { return (Number(x.click_count) || 0) > 0; });
+    var openRate = totalSent ? Math.round((openedRows.length / totalSent) * 100) : 0;
+    var clickRate = totalSent ? Math.round((clickedRows.length / totalSent) * 100) : 0;
+    var totalOpenHits = logs.reduce(function (s, x) { return s + (Number(x.open_count) || 0); }, 0);
+    var totalClickHits = logs.reduce(function (s, x) { return s + (Number(x.click_count) || 0); }, 0);
+
+    var senders = [
+      'Stamup <admin@partners.sbmarketing.fr>',
+      'Stamup <hi@stamup.app>',
+      'Stamup <contact@sbmarketing.fr>'
+    ];
+    var prefillOpts = ['<option value="">Saisie libre (nouveau client / prospect)</option>']
+      .concat((state.profiles || []).map(function (p) {
+        return '<option value="shop:' + e(p.id) + '">' + e('Commerce · ' + (p.business_name || 'Commerce') + (p.city ? ' (' + p.city + ')' : '')) + '</option>';
+      }))
+      .concat((state.leads || []).filter(function (l) { return l.email; }).map(function (l) {
+        return '<option value="lead:' + e(l.id) + '">' + e('Prospect · ' + (l.business_name || l.contact_name || 'Demande') + ' (' + l.email + ')') + '</option>';
+      })).join('');
+
+    var qNorm = (mktState.q || '').trim().toLowerCase();
+    var filteredLogs = logs.filter(function (x) {
+      var opens = Number(x.open_count) || 0, clicks = Number(x.click_count) || 0;
+      if (mktState.filter === 'opened' && opens === 0) return false;
+      if (mktState.filter === 'clicked' && clicks === 0) return false;
+      if (mktState.filter === 'unopened' && opens > 0) return false;
+      if (qNorm) {
+        var hay = [x.client_name, x.to_email, x.subject, x.last_clicked_url].join(' ').toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+
+    var trackingTableRows = filteredLogs.length ? filteredLogs.map(function (row) {
+      var opens = Number(row.open_count) || 0, clicks = Number(row.click_count) || 0;
+      var openPill = opens > 0
+        ? '<span class="mkt-track-pill is-opened">✓ Ouvert (' + opens + '×)</span><small>' + fmtDate(row.last_opened_at || row.first_opened_at) + '</small>'
+        : '<span class="mkt-track-pill is-pending">Non ouvert</span>';
+      var clickPill = clicks > 0
+        ? '<span class="mkt-track-pill is-clicked">✓ Cliqué (' + clicks + '×)</span><small>' + fmtDate(row.last_clicked_at || row.first_clicked_at) + '</small>'
+        : '<span class="ws-muted">—</span>';
+      return '<tr>' +
+        '<td><strong>' + e(row.client_name || 'Client') + '</strong><small>' + e(row.to_email || '—') + '</small></td>' +
+        '<td><strong>' + e(row.subject || '—') + '</strong>' + (row.cta_url ? '<small>' + e(row.cta_url) + '</small>' : '') + '</td>' +
+        '<td>' + fmtDate(row.sent_at) + '</td>' +
+        '<td>' + openPill + '</td>' +
+        '<td>' + clickPill + '</td>' +
+        '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          (row.html_preview ? '<button type="button" class="small-btn" data-mkt-view="' + e(row.id) + '">Aperçu</button>' : '') +
+          '<button type="button" class="small-btn dark" data-mkt-resend="' + e(row.id) + '">Renvoyer</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty-state">Aucun e-mail Marketing Commerce suivi pour le moment.</div></td></tr>';
+
+    var setupNotice = state.marketingEmailsError ? (
+      '<section class="panel mkt-setup-card" style="margin-top:14px">' +
+        '<div class="panel-head"><div><h2>Activer le Tracking dans Supabase (1 étape)</h2><p>La table <code>marketing_email_tracking</code> n’est pas encore détectée (' + e(state.marketingEmailsError) + '). Les envois fonctionnent déjà, et ce script active l’enregistrement des ouvertures &amp; clics.</p></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="small-btn" data-copy-sql>Copier SQL Table</button><button type="button" class="small-btn dark" data-copy-track-fn>Copier Edge Function loyalty-track</button></div></div>' +
+        '<details><summary style="cursor:pointer;font-size:13px;font-weight:700">Afficher le SQL &amp; le code Supabase</summary>' +
+        '<pre class="mkt-code">' + e(MKT_SQL_SETUP) + '</pre>' +
+        '<pre class="mkt-code">' + e(MKT_TRACK_FN) + '</pre>' +
+        '<p class="field-help" style="margin-top:8px">Déployez la fonction <code>loyalty-track</code> avec <strong>Verify JWT = OFF</strong>, puis ajoutez l’action <code>send_marketing_email</code> dans <code>loyalty-admin</code> (voir <code>architecture/marketing-commerce-tracking.md</code>).</p>' +
+        '</details>' +
+      '</section>'
+    ) : '';
+
+    var tabsHtml = '<div class="cr-main-tabs" role="tablist" aria-label="Marketing Commerce">' +
+      '<button type="button" role="tab" data-mkt-tab="send" aria-selected="' + (mktState.tab === 'send') + '">✉️ Envoyer un e-mail</button>' +
+      '<button type="button" role="tab" data-mkt-tab="tracking" aria-selected="' + (mktState.tab === 'tracking') + '">📊 Tracking' + (totalSent ? ' (' + totalSent + ')' : '') + '</button>' +
+    '</div>';
+
+    var sendPaneHtml = '<div class="mkt-split" data-mkt-pane="send"' + (mktState.tab === 'send' ? '' : ' hidden') + '>' +
+      '<section class="panel">' +
+        '<div class="panel-head"><div><h2>Composer un e-mail client</h2><p>Renseignez le nom du client et son e-mail, personnalisez le message et vérifiez le rendu en direct à droite.</p></div></div>' +
+        '<div class="mkt-tpl-row">' +
+          '<button type="button" class="small-btn" data-mkt-tpl="app_access" aria-pressed="' + (mktState.tpl === 'app_access') + '">📱 App + Accès téléphone</button>' +
+          '<button type="button" class="small-btn" data-mkt-tpl="pitch" aria-pressed="' + (mktState.tpl === 'pitch') + '">✨ Prospection Stamup</button>' +
+          '<button type="button" class="small-btn" data-mkt-tpl="followup" aria-pressed="' + (mktState.tpl === 'followup') + '">🔄 Relance commerce</button>' +
+        '</div>' +
+        '<form data-mkt-form><div class="form-grid">' +
+          '<label class="lp-field wide"><span>Pré-remplir depuis un commerce ou prospect (optionnel)</span><select data-mkt-prefill>' + prefillOpts + '</select></label>' +
+          '<label class="lp-field"><span>Nom du client / commerce *</span><input name="client_name" required maxlength="120" value="' + e(mktState.clientName) + '" placeholder="Ex. Boucherie de la Gare"></label>' +
+          '<label class="lp-field"><span>Adresse e-mail *</span><input name="to_email" type="email" maxlength="200" value="' + e(mktState.toEmail) + '" placeholder="client@commerce.fr"></label>' +
+          '<label class="lp-field"><span>Expéditeur</span><select name="from">' + senders.map(function (s) { return '<option value="' + e(s) + '"' + (mktState.from === s ? ' selected' : '') + '>' + e(s) + '</option>'; }).join('') + '</select></label>' +
+          '<label class="lp-field"><span>Réponse &amp; CC inclus</span><input value="' + e(replyCc) + '" readonly></label>' +
+          '<label class="lp-field wide"><span>Objet de l’e-mail *</span><input name="subject" required maxlength="160" value="' + e(mktState.subject) + '"></label>' +
+          '<label class="lp-field wide"><span>Titre principal (H1)</span><input name="heading" maxlength="140" value="' + e(mktState.heading) + '"></label>' +
+          '<label class="lp-field wide"><span>Message *</span><textarea name="body" rows="7" required maxlength="5000">' + e(mktState.body) + '</textarea></label>' +
+          '<label class="lp-field"><span>Texte du bouton CTA</span><input name="cta_label" maxlength="60" value="' + e(mktState.ctaLabel) + '"></label>' +
+          '<label class="lp-field"><span>Lien du bouton CTA</span><input name="cta_url" type="url" value="' + e(mktState.ctaUrl) + '" placeholder="https://stamup.app/loyalty/"></label>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0">' +
+          '<label class="check-line"><input type="checkbox" name="include_stores"' + (mktState.includeStores ? ' checked' : '') + '><span>Afficher les badges Google Play &amp; App Store</span></label>' +
+          '<label class="check-line"><input type="checkbox" name="track_enabled"' + (mktState.trackEnabled ? ' checked' : '') + '><span>Activer le tracking (ouvertures &amp; clics)</span></label>' +
+          '<button type="button" class="small-btn" data-mkt-gen-access hidden>Générer lien Accès téléphone</button>' +
+        '</div>' +
+        '<p class="field-help" data-mkt-shop-note>' + (mktState.clientId ? 'Commerce sélectionné : si l’e-mail est vide, son e-mail de compte sera utilisé automatiquement.' : 'Saisissez le nom du client et son adresse e-mail pour personnaliser et envoyer.') + '</p>' +
+        '<div class="form-actions"><button class="small-btn" type="button" data-mkt-copy-html>Copier le HTML</button><button class="lp-primary green" type="submit">Envoyer l’e-mail</button></div>' +
+        '<p class="lp-message" data-mkt-msg role="status"></p></form>' +
+      '</section>' +
+      '<section class="panel mkt-preview-panel">' +
+        '<div class="mkt-preview-head"><div><h2>Aperçu en direct</h2><p>Modifiez les champs à gauche pour voir le rendu instantanément.</p></div>' +
+          '<div class="mkt-mode-btns"><button type="button" data-mkt-vp="desktop" aria-pressed="' + (mktState.previewMode === 'desktop') + '">Bureau</button><button type="button" data-mkt-vp="mobile" aria-pressed="' + (mktState.previewMode === 'mobile') + '">Mobile 360px</button></div>' +
+        '</div>' +
+        '<div class="mkt-preview-meta"><strong data-mkt-prev-subj>' + e(mktState.subject) + '</strong><span data-mkt-prev-to>À : ' + e((mktState.clientName ? mktState.clientName + ' ' : '') + (mktState.toEmail ? '<' + mktState.toEmail + '>' : '(e-mail à saisir)')) + '</span></div>' +
+        '<div class="mkt-preview-stage"><iframe class="mkt-preview-frame' + (mktState.previewMode === 'mobile' ? ' is-mobile' : '') + '" data-mkt-preview title="Aperçu e-mail Marketing Commerce" sandbox></iframe></div>' +
+      '</section>' +
+    '</div>';
+
+    var trackingPaneHtml = '<div data-mkt-pane="tracking"' + (mktState.tab === 'tracking' ? '' : ' hidden') + '>' +
+      '<section class="stats-grid" style="margin-top:16px">' +
+        '<article class="stat-card"><small>E-mails envoyés</small><strong>' + totalSent + '</strong><span>Marketing Commerce</span></article>' +
+        '<article class="stat-card"><small>Ouverts</small><strong>' + openedRows.length + ' <small style="font-size:14px">(' + openRate + '%)</small></strong><span>' + totalOpenHits + ' ouverture' + (totalOpenHits > 1 ? 's' : '') + ' au total</span></article>' +
+        '<article class="stat-card"><small>Cliqués</small><strong>' + clickedRows.length + ' <small style="font-size:14px">(' + clickRate + '%)</small></strong><span>' + totalClickHits + ' clic' + (totalClickHits > 1 ? 's' : '') + ' au total</span></article>' +
+        '<article class="stat-card"><small>En attente d’ouverture</small><strong>' + Math.max(0, totalSent - openedRows.length) + '</strong><span>Pas encore ouverts</span></article>' +
+      '</section>' +
+      setupNotice +
+      '<section class="panel"><div class="panel-head"><div><h2>Suivi des envois, ouvertures &amp; clics</h2><p>Cliquez sur « Actualiser » pour récupérer les dernières ouvertures et clics enregistrés.</p></div>' +
+        '<button type="button" class="small-btn dark" data-mkt-refresh>↻ Actualiser</button></div>' +
+        '<div class="ws-cal-controls" style="margin-bottom:12px">' +
+          '<input type="search" data-mkt-search value="' + e(mktState.q) + '" placeholder="Rechercher par client, e-mail ou objet…" style="flex:1;min-width:220px">' +
+        '</div>' +
+        '<div class="cr-filters" role="tablist" aria-label="Filtrer les envois">' +
+          [['all', 'Tous', logs.length], ['opened', 'Ouverts', openedRows.length], ['clicked', 'Cliqués', clickedRows.length], ['unopened', 'Non ouverts', Math.max(0, logs.length - openedRows.length)]].map(function (f) {
+            return '<button type="button" role="tab" class="cr-filter" data-mkt-filter="' + f[0] + '" aria-selected="' + (mktState.filter === f[0]) + '">' + f[1] + ' <b>' + f[2] + '</b></button>';
+          }).join('') +
+        '</div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Client &amp; E-mail</th><th>Objet &amp; Lien CTA</th><th>Envoyé le</th><th>Ouverture</th><th>Clics</th><th>Actions</th></tr></thead><tbody>' + trackingTableRows + '</tbody></table></div>' +
+      '</section>' +
+    '</div>';
+
+    box.innerHTML = ctx.head('MARKETING COMMERCE', 'Marketing Commerce', 'Personnalisez le nom du client, son e-mail et le message avec aperçu en direct, puis suivez qui ouvre et clique sur vos e-mails.') +
+      tabsHtml + sendPaneHtml + trackingPaneHtml;
+
+    // Bind Tabs
+    box.querySelectorAll('[data-mkt-tab]').forEach(function (btn) {
+      btn.onclick = function () { mktState.tab = btn.dataset.mktTab; renderMarketing(ctx); };
+    });
+
+    // Bind Setup Copy Buttons
+    var copySqlBtn = box.querySelector('[data-copy-sql]');
+    if (copySqlBtn) copySqlBtn.onclick = async function () {
+      await navigator.clipboard.writeText(MKT_SQL_SETUP);
+      this.textContent = 'SQL copié ✓';
+    };
+    var copyFnBtn = box.querySelector('[data-copy-track-fn]');
+    if (copyFnBtn) copyFnBtn.onclick = async function () {
+      await navigator.clipboard.writeText(MKT_TRACK_FN);
+      this.textContent = 'Code loyalty-track copié ✓';
+    };
+
+    // Bind Composer
+    var form = box.querySelector('[data-mkt-form]');
+    var previewFrame = box.querySelector('[data-mkt-preview]');
+    var prevSubj = box.querySelector('[data-mkt-prev-subj]');
+    var prevTo = box.querySelector('[data-mkt-prev-to]');
+    var prefillSel = box.querySelector('[data-mkt-prefill]');
+    var genAccessBtn = box.querySelector('[data-mkt-gen-access]');
+    var msgEl = box.querySelector('[data-mkt-msg]');
+    var shopNote = box.querySelector('[data-mkt-shop-note]');
+
+    function currentHtmlClean() {
+      return ctx.buildEmailHtml({
+        subject: mktState.subject,
+        heading: mktState.heading,
+        body: mktState.body,
+        ctaLabel: mktState.ctaLabel,
+        ctaUrl: mktState.ctaUrl,
+        stores: mktState.includeStores
+      });
+    }
+
+    function syncPreview() {
+      if (!form) return;
+      mktState.clientName = form.elements.client_name.value.trim();
+      mktState.toEmail = form.elements.to_email.value.trim();
+      mktState.from = form.elements.from.value;
+      mktState.subject = form.elements.subject.value;
+      mktState.heading = form.elements.heading.value;
+      mktState.body = form.elements.body.value;
+      mktState.ctaLabel = form.elements.cta_label.value;
+      mktState.ctaUrl = form.elements.cta_url.value;
+      mktState.includeStores = !!form.elements.include_stores.checked;
+      mktState.trackEnabled = !!form.elements.track_enabled.checked;
+      if (prevSubj) prevSubj.textContent = mktState.subject || '(Sans objet)';
+      if (prevTo) prevTo.textContent = 'À : ' + (mktState.clientName ? mktState.clientName + ' ' : '') + (mktState.toEmail ? '<' + mktState.toEmail + '>' : (mktState.clientId ? '(e-mail du compte commerce)' : '(e-mail à saisir)'));
+      if (previewFrame) previewFrame.srcdoc = currentHtmlClean();
+      if (genAccessBtn) genAccessBtn.hidden = !mktState.clientId;
+      if (shopNote) shopNote.textContent = mktState.clientId
+        ? 'Commerce inscrit sélectionné : laissez l’e-mail vide pour envoyer sur son compte, ou saisissez une autre adresse.'
+        : 'Saisissez le nom du client et son adresse e-mail pour personnaliser et envoyer.';
+    }
+
+    if (form) {
+      form.elements.client_name.addEventListener('input', function () {
+        var newName = this.value.trim();
+        var updatedBody = mktSyncGreetingName(form.elements.body.value, newName);
+        if (updatedBody !== form.elements.body.value) form.elements.body.value = updatedBody;
+        syncPreview();
+      });
+      form.addEventListener('input', function (ev) {
+        if (ev.target !== form.elements.client_name) syncPreview();
+      });
+      form.addEventListener('change', syncPreview);
+
+      if (prefillSel) {
+        prefillSel.onchange = async function () {
+          var v = this.value;
+          mktState.clientId = '';
+          if (!v) {
+            form.elements.client_name.value = '';
+            form.elements.to_email.value = '';
+          } else if (v.indexOf('shop:') === 0) {
+            var sid = v.slice(5);
+            var sp = (state.profiles || []).find(function (p) { return p.id === sid; });
+            mktState.clientId = sid;
+            form.elements.client_name.value = (sp && sp.business_name) || '';
+            form.elements.to_email.value = '';
+          } else if (v.indexOf('lead:') === 0) {
+            var lid = v.slice(5);
+            var ld = (state.leads || []).find(function (l) { return l.id === lid; });
+            form.elements.client_name.value = (ld && (ld.business_name || ld.contact_name)) || '';
+            form.elements.to_email.value = (ld && ld.email) || '';
+          }
+          var copy = mktTemplateCopy(ctx, mktState.tpl, form.elements.client_name.value.trim(), '');
+          form.elements.subject.value = copy.subject;
+          form.elements.heading.value = copy.heading;
+          form.elements.body.value = copy.body;
+          form.elements.cta_label.value = copy.ctaLabel;
+          form.elements.cta_url.value = copy.ctaUrl;
+          form.elements.include_stores.checked = !!copy.stores;
+          syncPreview();
+        };
+      }
+
+      if (genAccessBtn) {
+        genAccessBtn.onclick = async function () {
+          if (!mktState.clientId) return;
+          genAccessBtn.disabled = true; genAccessBtn.textContent = 'Génération…';
+          try {
+            var acc = await ctx.invoke({ action: 'create_simple_access', client_id: mktState.clientId });
+            if (acc && acc.url) {
+              form.elements.cta_url.value = acc.url;
+              syncPreview();
+              msgEl.style.color = '#15803D'; msgEl.textContent = 'Lien d’accès téléphone généré ✓';
+            }
+          } catch (x) {
+            msgEl.style.color = '#c53939'; msgEl.textContent = 'Erreur : ' + (x.message || 'Impossible de générer le lien.');
+          } finally {
+            genAccessBtn.disabled = false; genAccessBtn.textContent = 'Générer lien Accès téléphone';
+          }
+        };
+      }
+
+      box.querySelectorAll('[data-mkt-tpl]').forEach(function (btn) {
+        btn.onclick = function () {
+          mktState.tpl = btn.dataset.mktTpl;
+          var copy = mktTemplateCopy(ctx, mktState.tpl, form.elements.client_name.value.trim(), '');
+          form.elements.subject.value = copy.subject;
+          form.elements.heading.value = copy.heading;
+          form.elements.body.value = copy.body;
+          form.elements.cta_label.value = copy.ctaLabel;
+          form.elements.cta_url.value = copy.ctaUrl;
+          form.elements.include_stores.checked = !!copy.stores;
+          box.querySelectorAll('[data-mkt-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          syncPreview();
+        };
+      });
+
+      box.querySelectorAll('[data-mkt-vp]').forEach(function (btn) {
+        btn.onclick = function () {
+          mktState.previewMode = btn.dataset.mktVp;
+          if (previewFrame) previewFrame.classList.toggle('is-mobile', mktState.previewMode === 'mobile');
+          box.querySelectorAll('[data-mkt-vp]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        };
+      });
+
+      var copyHtmlBtn = box.querySelector('[data-mkt-copy-html]');
+      if (copyHtmlBtn) copyHtmlBtn.onclick = async function () {
+        try { await navigator.clipboard.writeText(currentHtmlClean()); msgEl.style.color = '#15803D'; msgEl.textContent = 'Code HTML copié ✓'; }
+        catch (x) { msgEl.style.color = '#c53939'; msgEl.textContent = 'Copie impossible.'; }
+      };
+
+      async function sendStandardEmail(hasCustomEmail, cleanHtml) {
+        return await ctx.invoke({
+          action: 'send_custom_email',
+          from: mktState.from,
+          reply_to: replyCc,
+          cc: [replyCc],
+          target: hasCustomEmail ? 'custom' : 'single_shop',
+          establishment_id: hasCustomEmail ? null : mktState.clientId,
+          to: hasCustomEmail ? [mktState.toEmail] : [],
+          subject: mktState.subject.trim(),
+          heading: mktState.heading.trim(),
+          body: mktState.body.trim(),
+          cta_label: mktState.ctaLabel.trim(),
+          cta_url: mktState.ctaUrl.trim(),
+          html: cleanHtml
+        });
+      }
+
+      form.onsubmit = async function (ev) {
+        ev.preventDefault();
+        syncPreview();
+        mktState.lastNotice = null;
+        msgEl.textContent = ''; msgEl.style.color = '';
+        if (!mktState.clientName) { msgEl.style.color = '#c53939'; msgEl.textContent = 'Saisissez le nom du client ou commerce.'; return; }
+        if (!mktState.toEmail && !mktState.clientId) { msgEl.style.color = '#c53939'; msgEl.textContent = 'Saisissez une adresse e-mail ou sélectionnez un commerce.'; return; }
+        var btn = form.querySelector('[type=submit]');
+        btn.disabled = true; btn.textContent = 'Envoi en cours…';
+        var cleanHtml = currentHtmlClean();
+        var token = mktState.trackEnabled ? mktNewToken() : '';
+        var trackedHtml = mktState.trackEnabled ? mktTrackedHtml(cleanHtml, mktState.ctaUrl.trim(), token, mktTrackBase(ctx)) : cleanHtml;
+        var hasCustomEmail = !!mktState.toEmail;
+        try {
+          if (mktState.trackEnabled) {
+            try {
+              await ctx.invoke({
+                action: 'send_marketing_email',
+                tracking_token: token,
+                client_name: mktState.clientName,
+                template_key: mktState.tpl,
+                from: mktState.from,
+                reply_to: replyCc,
+                cc: [replyCc],
+                target: hasCustomEmail ? 'custom' : 'single_shop',
+                establishment_id: mktState.clientId || null,
+                to: hasCustomEmail ? [mktState.toEmail] : [],
+                subject: mktState.subject.trim(),
+                heading: mktState.heading.trim(),
+                body: mktState.body.trim(),
+                cta_label: mktState.ctaLabel.trim(),
+                cta_url: mktState.ctaUrl.trim(),
+                html: trackedHtml,
+                html_preview: cleanHtml
+              });
+              mktState.lastNotice = {
+                color: '#15803D',
+                text: 'E-mail envoyé avec tracking ✓ (' + mktState.clientName + ', suivi actif dans l’onglet Tracking).'
+              };
+              await ctx.reload();
+              return;
+            } catch (trackErr) {
+              if (!/Action inconnue/i.test(String(trackErr && trackErr.message || ''))) throw trackErr;
+              await sendStandardEmail(hasCustomEmail, cleanHtml);
+              msgEl.style.color = '#b45309';
+              msgEl.textContent = 'E-mail envoyé ✓ (sans tracking pour cet envoi : activez le script dans l’onglet Tracking pour suivre ouvertures & clics).';
+              btn.disabled = false; btn.textContent = 'Envoyer l’e-mail';
+              return;
+            }
+          }
+          await sendStandardEmail(hasCustomEmail, cleanHtml);
+          msgEl.style.color = '#15803D';
+          msgEl.textContent = 'E-mail envoyé ✓ (' + mktState.clientName + ').';
+        } catch (x) {
+          msgEl.style.color = '#c53939';
+          msgEl.textContent = 'Erreur : ' + (x.message || 'Impossible d’envoyer l’e-mail.');
+        } finally {
+          if (document.body.contains(btn)) {
+            btn.disabled = false; btn.textContent = 'Envoyer l’e-mail';
+          }
+        }
+      };
+
+      syncPreview();
+      if (mktState.lastNotice) {
+        msgEl.style.color = mktState.lastNotice.color;
+        msgEl.textContent = mktState.lastNotice.text;
+        mktState.lastNotice = null;
+      }
+    }
+
+    // Bind Tracking Tab Controls
+    var refreshBtn = box.querySelector('[data-mkt-refresh]');
+    if (refreshBtn) refreshBtn.onclick = async function () {
+      refreshBtn.disabled = true; refreshBtn.textContent = 'Actualisation…';
+      await ctx.reload();
+      mktState.tab = 'tracking';
+      renderMarketing(ctx);
+    };
+    var searchInp = box.querySelector('[data-mkt-search]');
+    if (searchInp) searchInp.oninput = function () {
+      mktState.q = this.value;
+      renderMarketing(ctx);
+      var el = box.querySelector('[data-mkt-search]');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    box.querySelectorAll('[data-mkt-filter]').forEach(function (b) {
+      b.onclick = function () { mktState.filter = b.dataset.mktFilter; renderMarketing(ctx); };
+    });
+    box.querySelectorAll('[data-mkt-view]').forEach(function (b) {
+      b.onclick = function () {
+        var row = logs.find(function (x) { return String(x.id) === String(b.dataset.mktView); });
+        if (!row || !row.html_preview) return;
+        var back = document.createElement('div'); back.className = 'ws-modal-backdrop';
+        var dlg = document.createElement('div'); dlg.className = 'ws-modal';
+        dlg.innerHTML = '<button type="button" class="ws-close" aria-label="Fermer">×</button><small class="ws-muted">' + e(row.client_name + ' · ' + row.to_email) + '</small><h2>' + e(row.subject) + '</h2><iframe sandbox style="width:100%;height:520px;border:1px solid #EAE6DC;border-radius:12px;background:#F8F7F2"></iframe>';
+        document.body.appendChild(back); document.body.appendChild(dlg);
+        dlg.querySelector('iframe').srcdoc = row.html_preview;
+        function close() { back.remove(); dlg.remove(); }
+        back.onclick = close; dlg.querySelector('.ws-close').onclick = close;
+      };
+    });
+    box.querySelectorAll('[data-mkt-resend]').forEach(function (b) {
+      b.onclick = function () {
+        var row = logs.find(function (x) { return String(x.id) === String(b.dataset.mktResend); });
+        if (!row) return;
+        mktState.tab = 'send';
+        mktState.clientId = row.establishment_id || '';
+        mktState.clientName = row.client_name || '';
+        mktState.toEmail = row.to_email || '';
+        mktState.subject = row.subject || mktState.subject;
+        mktState.ctaUrl = row.cta_url || mktState.ctaUrl;
+        mktState.body = mktSyncGreetingName(mktState.body, mktState.clientName);
+        renderMarketing(ctx);
+      };
+    });
+  }
+
+  return { features: renderFeatures, content: renderContent, reports: renderReports, credits: renderCredits, chat: renderChat, marketing: renderMarketing };
 })();

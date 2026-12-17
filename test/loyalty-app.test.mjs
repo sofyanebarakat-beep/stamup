@@ -707,5 +707,28 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=34/);
+  assert.match(adminHtml, /admin\.js\?v=35/);
+});
+
+test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
+  const [adminHtml, admin, workspace, css, arch] = await Promise.all([
+    file('loyalty/admin/index.html'),
+    file('loyalty/assets/admin.js'),
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/assets/workspace.css'),
+    readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
+  ]);
+  assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=22/);
+  assert.match(adminHtml, /workspace\.css\?v=33/);
+  for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
+    assert.ok(admin.includes(token), `admin.js missing ${token}`);
+  }
+  for (const token of ['renderMarketing', 'data-mkt-tab="send"', 'data-mkt-tab="tracking"', 'name="client_name"', 'name="to_email"', 'data-mkt-preview', 'data-mkt-vp="mobile"', 'send_marketing_email', 'loyalty-track', 'mktTrackedHtml']) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
+  }
+  assert.match(css, /\.mkt-split[\s\S]*\.mkt-preview-frame\.is-mobile[\s\S]*\.mkt-track-pill\.is-opened/);
+  assert.match(arch, /create table if not exists public\.marketing_email_tracking/);
+  assert.match(arch, /Edge Function: loyalty-track/);
+  assert.match(arch, /send_marketing_email/);
 });
