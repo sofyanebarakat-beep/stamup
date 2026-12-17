@@ -927,7 +927,7 @@
   }
   // Red counters of the menu and the bell, plus notifications dropdown. A Google review or Magic Avis alert is read once its page is opened.
   function renderNotificationsMenu(){
-    var listEl=document.querySelector('[data-notif-list]');if(!listEl)return;
+    var listEl=document.querySelector('[data-notif-list]');if(!listEl||!state.profile)return; // called once before the shop's data has arrived
     var items=[];
     var pendingVisits=state.visits.filter(function(x){return x.status==='pending'}).length;
     if(pendingVisits)items.push({title:pendingVisits+' visite'+(pendingVisits>1?'s':'')+' à valider',desc:'Cliquez pour confirmer ou refuser les passages en attente.',route:'visits',unread:true,at:''});

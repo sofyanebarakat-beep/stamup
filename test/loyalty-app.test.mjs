@@ -599,3 +599,19 @@ test('notification bell opens dropdown with titles and redirects on item click',
   assert.match(client, /function renderNotificationsMenu\(\)[\s\S]*data-notif-go[\s\S]*location\.hash=target/);
   assert.match(css, /\.sbx-notif-pop[\s\S]*\.sbx-notif-item/);
 });
+
+test('Dashboard start-up: the script runs to its end before any shop data has arrived, then begins loading', async () => {
+  const { runInNewContext } = await import('node:vm');
+  // A page where every element exists and accepts everything, so only mistakes of the script itself can stop it.
+  const any = () => new Proxy(function () {}, {
+    get: (o, k) => (k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator].bind([]) : k === 'then' ? undefined : k === 'length' ? 0 : k in o && k !== 'name' ? o[k] : any()),
+    set: () => true, apply: () => any(), construct: () => any(),
+  });
+  let asked = 0;
+  const document = { querySelector: () => any(), querySelectorAll: () => [any()], addEventListener() {}, createElement: () => any(), body: any(), documentElement: any(), hidden: false };
+  const window = { SB_SUPABASE: { url: 'x', key: 'x' }, addEventListener() {}, matchMedia: () => ({ matches: false }), LoyaltyLive: any(), StamupPacks: any(), StamupGoogle: any(), StamupMagic: any(),
+    supabase: { createClient: () => ({ auth: { getSession: () => { asked++; return new Promise(() => {}); }, onAuthStateChange: () => any() }, from: () => any(), rpc: () => any(), channel: () => any() }) } };
+  const storage = { getItem: () => null, setItem() {}, removeItem() {} };
+  runInNewContext(await file('loyalty/assets/client.js'), { window, document, location: { hash: '', pathname: '/', search: '' }, history: { replaceState() {} }, navigator: {}, sessionStorage: storage, localStorage: storage, URLSearchParams, Intl, console, setTimeout() {}, setInterval() {}, clearTimeout() {}, requestAnimationFrame() {} });
+  assert.equal(asked, 1);
+});
