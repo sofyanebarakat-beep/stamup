@@ -633,4 +633,7 @@ test('Public card renders visible Add to Google Wallet button without retired Go
   assert.match(card, /function walletIcon\(\)[\s\S]*cp-wallet-ic[\s\S]*cp-wallet-action/);
   assert.doesNotMatch(css, /\.cp-wallet-action\{position:absolute/);
   assert.match(html, /card\.js\?v=32/);
+  const { statSync } = await import('node:fs');
+  assert.ok(statSync('docs/images/stamup-brand/wallet/stamup-wallet-icon.png').size > 1000);
+  assert.ok(statSync('docs/images/stamup-brand/wallet/stamup-wallet-hero.png').size > 1000);
 });
