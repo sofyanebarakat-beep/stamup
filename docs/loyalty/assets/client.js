@@ -1276,7 +1276,7 @@
     if(routeName==='credits')return true;
     return !key||state.features[key]===true;
   }
-  function featureKey(routeName){return{analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
+  function featureKey(routeName){return{overview:'loyalty',card:'loyalty',customers:'loyalty',visits:'loyalty',rewards:'loyalty',qr:'loyalty',email:'loyalty',geopush:'loyalty',push:'loyalty',protection:'loyalty',analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
   function featureIncluded(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
   function customApprovalClient(){return!!(window.StamupPacks&&window.StamupPacks.isCustomShop&&window.StamupPacks.isCustomShop(state.profile&&state.profile.business_name))}
   function packOf(routeName){var p=window.StamupPacks.native?null:window.StamupPacks.withModule(featureKey(routeName));return p?'Pack '+p.name:''}
@@ -1308,10 +1308,21 @@
     var key=featureKey(routeName);
     if(!key)return true;
     if(state.features[key]!==true)return false;
+    if(key==='loyalty')return true;
     return!manualClient()||!!activatedMap()[key];
   }
   function manualClient(){return!state.staffMembership&&!!(state.session&&state.session.user&&state.session.user.user_metadata&&state.session.user.user_metadata.created_by_admin===true)}
   var featureCopy={
+    overview:['Accueil et programme Fidélité','Retrouvez la vue d’ensemble et tous les outils de votre programme de fidélité.'],
+    card:['Fidélité','Configurez votre carte, vos clients, leurs visites et leurs récompenses.'],
+    customers:['Fidélité','Configurez votre carte, vos clients, leurs visites et leurs récompenses.'],
+    visits:['Fidélité','Configurez votre carte, vos clients, leurs visites et leurs récompenses.'],
+    rewards:['Fidélité','Configurez votre carte, vos clients, leurs visites et leurs récompenses.'],
+    protection:['Fidélité','Configurez votre carte, vos clients, leurs visites et leurs récompenses.'],
+    email:['Marketing','Communiquez avec vos clients grâce aux outils Marketing Stamup.'],
+    geopush:['Marketing','Communiquez avec vos clients grâce aux outils Marketing Stamup.'],
+    push:['Marketing','Communiquez avec vos clients grâce aux outils Marketing Stamup.'],
+    qr:['Marketing','Communiquez avec vos clients grâce aux outils Marketing Stamup.'],
     analytics:['Analytics','Suivez les visiteurs, les pages vues et les sources de trafic de votre site.'],
     'seo-geo':['Visibilité & SEO','Un service complet pour booster votre visibilité : Advanced SEO, GEO (IA), AEO (réponses directes) et Local SEO.'],
     'social-media':['Social Media','Retrouvez les performances et contenus de vos réseaux sociaux.'],
