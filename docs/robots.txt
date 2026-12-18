@@ -6,6 +6,5 @@ Disallow: /connexion/
 Disallow: /dashboard/
 Disallow: /admin/
 Disallow: /email-templates/
-Disallow: /*?*
 
 Sitemap: https://stamup.app/sitemap.xml
