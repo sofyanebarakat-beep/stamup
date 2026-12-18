@@ -37,6 +37,13 @@
 #looping-logo .logo-splide-image[alt="Boucherie de la Gare"]{transform:scale(1.35)}
 #looping-logo .logo-showcase-text{color:#000;font-size:1.75rem;font-weight:700;letter-spacing:.04em}
 .logo-showcase-note{grid-column:1/-1;margin:0;text-align:center;color:#576057;font-size:.75rem}
+#looping-logo{position:relative;visibility:visible;overflow:hidden}
+#looping-logo .splide__track{overflow:hidden}
+#looping-logo .splide__list{display:flex;width:max-content;height:100%;margin:0;padding:0;gap:16px;animation:logo-ticker 55s linear infinite}
+#looping-logo .splide__slide{position:relative;flex:0 0 auto;list-style:none}
+@keyframes logo-ticker{to{transform:translateX(calc(-50% - 8px))}}
+@media (prefers-reduced-motion:reduce){#looping-logo .splide__list{animation:none}}
+@media (max-width:580px){#looping-logo .splide__list{gap:0}@keyframes logo-ticker{to{transform:translateX(-50%)}}}
 @media(max-width:580px){#looping-logo .logo-slide{width:8rem;height:4.5rem}}
 
 /* Keep the imported homepage body isolated from SB Marketing's Webflow shell. */

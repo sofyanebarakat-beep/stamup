@@ -13,33 +13,15 @@
 
   function initLogoLoop() {
     var logoLoop = document.querySelector("#looping-logo");
-    if (!logoLoop || !window.Splide || logoLoop.classList.contains("is-initialized")) return;
-    var options = {
-      type: "loop",
-      autoWidth: true,
-      drag: "free",
-      arrows: false,
-      pagination: false,
-      gap: "16px",
-      autoScroll: { speed: 0.8, pauseOnHover: false },
-      breakpoints: { 580: { gap: "0px" } }
-    };
-    var images = Array.from(logoLoop.querySelectorAll("img"));
-    var loads = images.map(function (image) {
-      if (image.complete) return image.naturalWidth ? Promise.resolve() : Promise.reject(new Error("Could not load logo: " + image.src));
-      return new Promise(function (resolve, reject) {
-        image.addEventListener("load", resolve, { once: true });
-        image.addEventListener("error", function () { reject(new Error("Could not load logo: " + image.src)); }, { once: true });
-      });
+    if (!logoLoop || logoLoop.dataset.tickerReady) return;
+    var list = logoLoop.querySelector(".splide__list");
+    if (!list) return;
+    Array.from(list.children).forEach(function (slide) {
+      var clone = slide.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      list.appendChild(clone);
     });
-    Promise.allSettled(loads).then(function (results) {
-      results.forEach(function (result) {
-        if (result.status === "rejected") console.error(result.reason);
-      });
-      var slider = new window.Splide(logoLoop, options);
-      if (window.splide && window.splide.Extensions) slider.mount(window.splide.Extensions);
-      else slider.mount();
-    });
+    logoLoop.dataset.tickerReady = "true";
   }
 
   function initIndustrySlider() {
