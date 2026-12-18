@@ -804,3 +804,32 @@ test('Content Calendar provides Instagram feed/review UI (carousel, video, image
     assert.ok(wsCss.includes(token), `workspace.css missing ${token}`);
   }
 });
+
+test('public technical SEO: redirect stubs are noindex, hreflang is reciprocal, no duplicate landing IDs, and metadata stays within limits', async () => {
+  for (const stub of ['carte-fidelite-digitale/index.html', 'carte-fidelite-digitale/tarifs/index.html', 'carte-fidelite-digitale/inscription/index.html', 'inscription/index.html']) {
+    const html = await file(stub);
+    assert.match(html, /<meta name="robots" content="noindex,follow">/, `${stub} must be noindex,follow`);
+    assert.doesNotMatch(html, /rel="canonical"/, `${stub} redirect stub must not mix noindex and canonical`);
+  }
+  const enPricing = await file('en/digital-loyalty-card/pricing/index.html');
+  const enBreadcrumb = enPricing.match(/<nav aria-label="Breadcrumb">[\s\S]*?<\/nav>/)[0];
+  assert.doesNotMatch(enBreadcrumb, /sbmarketing\.fr/, 'EN pricing breadcrumb must stay on stamup.app');
+  assert.match(enPricing, /#product/);
+  const privacyAlias = await file('privacy-policy/index.html');
+  assert.doesNotMatch(privacyAlias, /rel="alternate" hreflang=/, 'privacy-policy alias must not emit non-reciprocal hreflang tags');
+  assert.match(privacyAlias, /"@type":"Organization","@id":"https:\/\/stamup\.app\/#organization"/, 'privacy-policy includes full Organization schema');
+
+  const sitemap = await file('sitemap.xml');
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const html = await file(new URL(loc).pathname.slice(1) + 'index.html');
+    const title = html.match(/<title>(.*?)<\/title>/s)[1].trim();
+    const desc = html.match(/<meta name="description" content="([^"]*)"/)[1].trim();
+    assert.ok(title.length > 0 && title.length <= 65, `${loc} title too long (${title.length})`);
+    assert.ok(desc.length >= 70 && desc.length <= 160, `${loc} description length out of range (${desc.length})`);
+  }
+  for (const landing of ['index.html', 'en/digital-loyalty-card/index.html', 'es/tarjeta-fidelizacion-digital/index.html', 'it/carta-fedelta-digitale/index.html', 'de/digitale-kundenkarte/index.html']) {
+    const html = await file(landing);
+    const ids = [...html.matchAll(/[\s<]id="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(ids.length, new Set(ids).size, `${landing} must not contain duplicate DOM IDs`);
+  }
+});

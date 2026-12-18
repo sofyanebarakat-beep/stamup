@@ -62,7 +62,7 @@ TERMS_FR = {
     "title": "Conditions d’utilisation | Stamup",
     "h1": "Conditions d’utilisation",
     "dek": "Les règles d’utilisation de Stamup, pour les commerces qui proposent une carte de fidélité et pour les clients qui en ont une.",
-    "description": "Conditions d’utilisation de Stamup, la carte de fidélité digitale gratuite : comptes, prix, récompenses, usages autorisés, fermeture du compte et responsabilité.",
+    "description": "Conditions d’utilisation de Stamup, la carte de fidélité digitale gratuite : comptes, prix, récompenses, usages autorisés, résiliation et responsabilité.",
     "crumb": "Conditions",
     "sections": [
         ("objet", "À propos de ces conditions", f"""<p>Stamup est un service de carte de fidélité digitale exploité par <b>{COMPANY}</b>, société immatriculée en Angleterre et au pays de Galles sous le numéro <b>{COMPANY_NO}</b> (« Stamup », « nous »). Tous les détails figurent dans nos <a href="/mentions-legales/">mentions légales</a>.</p>

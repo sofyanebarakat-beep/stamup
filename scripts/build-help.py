@@ -240,8 +240,8 @@ def help_home(guides):
          "hasPart": [{"@type": "TechArticle", "headline": g["title"], "url": HOME + g["url"]} for g in guides]},
         breadcrumbs([("Accueil", "/"), ("Centre d’aide", "/aide/")]),
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}]}
-    page = page_head("Centre d’aide Stamup : guides et support de la carte de fidélité digitale",
-                     "Le centre d’aide Stamup : guides pour créer votre carte de fidélité digitale, valider les visites, remettre les récompenses, envoyer des notifications et contacter le support.",
+    page = page_head("Centre d’aide Stamup : guides carte fidélité digitale",
+                     "Guides pratiques Stamup : créez votre carte de fidélité digitale, validez les visites, remettez les récompenses et contactez notre support.",
                      "/aide/", schema)
     def cat_links(links):
         return "".join(f'<li><a href="/aide/{slug}/#{sid}">{esc(text)}</a></li>' for text, slug, sid in links)

@@ -118,7 +118,7 @@ def sitemap():
 
 
 def main():
-    for p in public_pages():
+    for p in public_pages() + ["/privacy-policy/"]:
         f = page_file(p)
         if os.path.isfile(f):
             html = open(f, encoding="utf-8").read()

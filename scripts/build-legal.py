@@ -198,10 +198,12 @@ UI = {"fr": {"home": "Accueil", "updated": "Dernière mise à jour :", "toc": "S
 
 # ---------------------------------------------------------------- pages
 
-def head(lang, doc, kind):
+def head(lang, doc, kind, canonical_alias=False):
     url = URLS[lang][kind]
-    alternates = "".join(f'<link rel="alternate" hreflang="{l}" href="{HOME}{URLS[l][kind]}">' for l in ("fr", "en"))
-    alternates += f'<link rel="alternate" hreflang="x-default" href="{HOME}{URLS["fr"][kind]}">'
+    alternates = "" if canonical_alias else (
+        "".join(f'<link rel="alternate" hreflang="{l}" href="{HOME}{URLS[l][kind]}">' for l in ("fr", "en"))
+        + f'<link rel="alternate" hreflang="x-default" href="{HOME}{URLS["fr"][kind]}">'
+    )
     schema = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebSite", "@id": HOME + "/#website", "url": HOME + "/", "name": "Stamup", "inLanguage": lang, "publisher": {"@id": ORG}},
         {"@type": "WebPage", "@id": HOME + url + "#webpage", "url": HOME + url, "name": doc["h1"], "description": doc["description"],
@@ -232,11 +234,11 @@ def head(lang, doc, kind):
 '''
 
 
-def legal_page(lang, doc, kind):
+def legal_page(lang, doc, kind, canonical_alias=False):
     ui = UI[lang]
     toc = "".join(f'<li><a href="#{i}">{esc(t)}</a></li>' for i, t, _ in doc["sections"])
     body = "\n".join(f'<h2 id="{i}">{esc(t)}</h2>\n{html}' for i, t, html in doc["sections"])
-    return head(lang, doc, kind) + f'''<body class="sbb sbb-legal">
+    return head(lang, doc, kind, canonical_alias=canonical_alias) + f'''<body class="sbb sbb-legal">
 <main class="sbb-main" id="main-content"><div class="sbb-wrap">
 <nav aria-label="{ui["crumbs"]}"><ol class="sbb-crumbs"><li><a href="{URLS[lang]["home"]}">{ui["home"]}</a></li><li aria-current="page">{esc(doc["crumb"])}</li></ol></nav>
 <article>
@@ -318,7 +320,7 @@ def main():
     for lang in ("fr", "en"):
         for kind, doc in (("notice", NOTICE[lang]), ("privacy", PRIVACY[lang])):
             blog.write(os.path.join(DOCS, URLS[lang][kind].strip("/"), "index.html"), legal_page(lang, doc, kind))
-    blog.write(os.path.join(DOCS, "privacy-policy", "index.html"), legal_page("en", PRIVACY["en"], "privacy"))
+    blog.write(os.path.join(DOCS, "privacy-policy", "index.html"), legal_page("en", PRIVACY["en"], "privacy", canonical_alias=True))
     blog.write(os.path.join(DOCS, "404.html"), not_found())
 
 
