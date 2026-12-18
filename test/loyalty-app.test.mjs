@@ -707,7 +707,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=37/);
+  assert.match(adminHtml, /admin\.js\?v=38/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
@@ -758,6 +758,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   }
   const adminHtmlFile = await file('loyalty/admin/index.html');
   assert.match(adminHtmlFile, /href="#seo" data-route="seo"[\s\S]*Visibilité &amp; SEO/);
+  assert.match(adminHtmlFile, /dashboard\.css\?v=33/);
   assert.ok(!workspace.includes('data-seed-seo'), 'admin-workspace.js must NOT auto-generate or seed monthly SEO tasks');
   assert.ok(!workspace.includes('completedCount'), 'admin-workspace.js must use doneCount instead of undefined completedCount');
   for (const token of ['renderSeoWorkspace', 'Configuration Local SEO', 'data-local-config-form', 'StamupGoogle.admin', 'adminSeoPillars', 'data-admin-seo-tab', 'data-admin-seo-pane', 'data-seo-add-task', 'data-seo-task-form', 'data-task-save="draft"', 'data-task-save="published"', 'data-task-save="archived"', 'data-copy-task', 'data-move-task', 'data-complete-task', 'program_duration_label', 'monthly_objective', 'internal_notes', 'client_notes', 'before_metrics', 'after_metrics', 'achieved_result', 'En attente', 'En cours', 'Terminée', "'seo_geo', 'Visibilité & SEO'"]) {
@@ -773,4 +774,16 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   for (const token of ['seo_monthly_plans', 'seo_monthly_tasks', 'seo_task_activity_log', 'seo_client_published_tasks', 'is_platform_admin']) {
     assert.ok(arch.includes(token), `architecture doc missing ${token}`);
   }
+});
+
+test('Super Admin businesses renders a filterable table and opens a complete status pop-up modal on click', async () => {
+  const [admin, dashCss] = await Promise.all([
+    file('loyalty/assets/admin.js'),
+    file('loyalty/assets/dashboard.css'),
+  ]);
+  for (const token of ['shopStatuses', 'businessDetailModal', 'biz-detail-modal', 'data-shop-row', 'data-shop-detail', 'data-biz-search', 'data-biz-filter', 'TOUS LES STATUTS DU COMMERCE', 'BIZ_MODULES', 'Services activés', 'Protection anti-abus']) {
+    assert.ok(admin.includes(token), `admin.js missing ${token}`);
+  }
+  assert.match(admin, /function businesses\(\)[\s\S]*data-table mobile-cards[\s\S]*businessDetailModal/);
+  assert.match(dashCss, /\.biz-detail-modal[\s\S]*\.biz-status-grid[\s\S]*\.biz-modules-grid/);
 });

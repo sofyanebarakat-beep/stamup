@@ -30,8 +30,9 @@ function readPosition(text){
   var m=/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(text)||/(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)/.exec(text);
   return m&&Math.abs(m[1])<=90&&Math.abs(m[2])<=180?[Number(m[1]),Number(m[2])]:null;
 }
-function bindProtection(){
-  box.querySelectorAll('[data-protection]').forEach(function(f){
+function bindProtection(scope){
+  scope=scope||box;
+  scope.querySelectorAll('[data-protection]').forEach(function(f){
     var id=f.dataset.protection,b=f.querySelector('[type=submit]');
     f.elements.near.onchange=function(){f.querySelector('[data-near-fields]').hidden=!this.checked};
     f.onsubmit=async function(ev){
@@ -42,6 +43,7 @@ function bindProtection(){
       b.disabled=false;if(r.error){cardMessage(id,'Erreur : '+r.error.message,true);return}
       var pr=state.programs.find(function(x){return x.id===id}),p=shopOf(pr.establishment_id);Object.assign(pr,r.data);if(at){p.latitude=at[0];p.longitude=at[1]}
       f.closest('details').querySelector('summary small').textContent=near?'Présence vérifiée':'Présence non vérifiée';cardMessage(id,'Protection enregistrée ✓');
+      if(scope!==box){render();cardMessage(id,'Protection enregistrée ✓')}
     };
   });
 }
@@ -61,27 +63,127 @@ async function saveCard(id,status,mode){
   if(r.error)throw r.error;
   pr.status=r.data.status;pr.validation_mode=r.data.validation_mode;
 }
-function cardMessage(id,text,error){var m=box.querySelector('[data-card-message="'+id+'"]');if(m){m.textContent=text;m.style.color=error?'':'#287c48'}}
-function bindCards(){
-  box.querySelectorAll('[data-status]').forEach(function(b){b.onclick=async function(){
-    var id=b.dataset.program,status=b.dataset.status,mode=box.querySelector('[data-mode="'+id+'"]');
+function cardMessage(id,text,error){document.querySelectorAll('[data-card-message="'+id+'"]').forEach(function(m){m.textContent=text;m.style.color=error?'':'#287c48'})}
+function bindCards(scope,onChanged){
+  scope=scope||box;
+  scope.querySelectorAll('[data-status]').forEach(function(b){b.onclick=async function(){
+    var id=b.dataset.program,status=b.dataset.status,mode=scope.querySelector('[data-mode="'+id+'"]');
     if(status==='suspended'&&!confirm('Suspendre cette carte ? Les scans ne compteront plus de visite et les nouveaux clients ne pourront plus s’inscrire.'))return;
     b.disabled=mode.disabled=true;
-    try{await saveCard(id,status,mode.value);render();cardMessage(id,status==='active'?'Carte activée ✓':'Carte suspendue ✓')}
+    try{await saveCard(id,status,mode.value);render();if(onChanged)onChanged();cardMessage(id,status==='active'?'Carte activée ✓':'Carte suspendue ✓')}
     catch(x){b.disabled=mode.disabled=false;cardMessage(id,'Erreur : '+x.message,true)}
   }});
-  bindProtection();
-  box.querySelectorAll('[data-mode]').forEach(function(s){s.onchange=async function(){
+  bindProtection(scope);
+  scope.querySelectorAll('[data-mode]').forEach(function(s){s.onchange=async function(){
     var id=s.dataset.mode,pr=state.programs.find(function(x){return x.id===id});
     if(pr.status!=='active'&&pr.status!=='suspended')return; // saved with the activation
     s.disabled=true;
-    try{await saveCard(id,pr.status,s.value);cardMessage(id,'Comptage enregistré ✓')}
+    try{await saveCard(id,pr.status,s.value);if(scope!==box)render();cardMessage(id,'Comptage enregistré ✓')}
     catch(x){s.value=pr.validation_mode;cardMessage(id,'Erreur : '+x.message,true)}
     finally{s.disabled=false}
   }});
 }
-function businessList(rows){return'<section class="panel"><div class="panel-head"><div><h2>Commerces</h2><p>Accès et état de chaque programme.</p></div></div><div class="admin-business-grid">'+(rows.length?rows.map(function(p){var pr=state.programs.find(function(x){return x.establishment_id===p.id}),members=state.members.filter(function(x){return x.establishment_id===p.id}).length,feat=state.features.find(function(x){return x.client_id===p.id})||{},pk=window.StamupPacks?window.StamupPacks.get(feat.pack):null,lim=pk&&pk.maxCustomers,hasGps=p.latitude!=null&&p.longitude!=null,card=cardControls(pr);return'<article class="business-card"><header><div><h3>'+e(p.business_name)+'</h3><p>'+e([p.city,p.postal_code].filter(Boolean).join(' · ')||'Localisation à compléter')+'</p></div><div class="business-card-badges">'+(hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+badge(offerOf(pr)?pr.status:'no_offer')+'</div></header><p><strong>'+n(members)+'</strong>'+(lim?' / '+lim:'')+' client'+(members>1?'s':'')+' inscrit'+(members>1?'s':'')+(pk?' · Pack '+e(pk.name)+(lim?'':' (illimités)'):'')+'</p>'+card.info+'<footer>'+card.buttons+'<a class="small-btn" href="#edit/'+e(p.id)+'">'+(offerOf(pr)?'Modifier la carte':'Préparer la carte')+'</a><a class="small-btn" href="#features/'+e(p.id)+'">Services</a><button class="small-btn dark" data-open="'+e(p.id)+'">Ouvrir l’espace</button><button class="small-btn" data-send="'+e(p.id)+'">Envoyer l’accès</button><button class="small-btn simple-access-btn" data-simple-access="'+e(p.id)+'">Créer un accès simplifié</button><button class="small-btn" data-send-app="'+e(p.id)+'">App + Accès tél.</button></footer>'+(pr?'<p class="lp-message" role="status" data-card-message="'+e(pr.id)+'"></p>':'')+'</article>'}).join(''):'<div class="empty-state">Aucun commerce créé.</div>')+'</div></section>'}
-function businesses(){box.innerHTML=head('GESTION','Tous les commerces','Activez les cartes, choisissez le comptage des visites et gérez les accès.')+businessList(state.profiles);}
+var BIZ_MODULES=[['loyalty','Fidélité'],['analytics','Analytics'],['seo_geo','Visibilité & SEO'],['social_media','Social Media'],['content_calendar','Calendrier'],['credits','Crédits'],['google_reviews','Avis Google'],['ads','Publicité'],['team','Équipe'],['support_chat','Messagerie']];
+function shopStatuses(p){
+  var pr=state.programs.find(function(x){return x.establishment_id===p.id})||null;
+  var offer=offerOf(pr);
+  var members=state.members.filter(function(x){return x.establishment_id===p.id}).length;
+  var visitsCount=state.visits.filter(function(x){return x.establishment_id===p.id}).length;
+  var rewardsCount=state.rewards.filter(function(x){return x.establishment_id===p.id}).length;
+  var feat=state.features.find(function(x){return x.client_id===p.id})||{loyalty:true,credits:true};
+  var pk=window.StamupPacks?window.StamupPacks.get(feat.pack):null;
+  var lim=pk&&pk.maxCustomers;
+  var hasGps=p.latitude!=null&&p.longitude!=null;
+  var cardStatus=offer?pr.status:'no_offer';
+  var appDevices=state.devices.filter(function(x){return x.establishment_id===p.id&&x.enabled}).length;
+  var latestSeo=(state.seo||[]).find(function(x){return x.client_id===p.id})||null;
+  var pendingCredits=(state.creditRequests||[]).filter(function(x){return x.client_id===p.id&&x.status!=='completed'&&x.status!=='cancelled'}).length;
+  var unreadChat=(state.chatMessages||[]).filter(function(x){return x.client_id===p.id&&x.sender_role==='client'&&!x.read_by_admin}).length;
+  return{pr:pr,offer:offer,members:members,visitsCount:visitsCount,rewardsCount:rewardsCount,feat:feat,pk:pk,lim:lim,hasGps:hasGps,cardStatus:cardStatus,appDevices:appDevices,latestSeo:latestSeo,pendingCredits:pendingCredits,unreadChat:unreadChat};
+}
+function businessList(rows){return'<section class="panel"><div class="panel-head"><div><h2>Commerces</h2><p>Accès et état de chaque programme.</p></div></div><div class="admin-business-grid">'+(rows.length?rows.map(function(p){var s=shopStatuses(p),pr=s.pr,members=s.members,lim=s.lim,pk=s.pk,hasGps=s.hasGps,card=cardControls(pr);return'<article class="business-card"><header><div><h3>'+e(p.business_name)+'</h3><p>'+e([p.city,p.postal_code].filter(Boolean).join(' · ')||'Localisation à compléter')+'</p></div><div class="business-card-badges">'+(hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+badge(s.cardStatus)+'</div></header><p><strong>'+n(members)+'</strong>'+(lim?' / '+lim:'')+' client'+(members>1?'s':'')+' inscrit'+(members>1?'s':'')+(pk?' · Pack '+e(pk.name)+(lim?'':' (illimités)'):'')+'</p>'+card.info+'<footer>'+card.buttons+'<a class="small-btn" href="#edit/'+e(p.id)+'">'+(s.offer?'Modifier la carte':'Préparer la carte')+'</a><a class="small-btn" href="#features/'+e(p.id)+'">Services</a><button class="small-btn dark" data-open="'+e(p.id)+'">Ouvrir l’espace</button><button class="small-btn" data-send="'+e(p.id)+'">Envoyer l’accès</button><button class="small-btn simple-access-btn" data-simple-access="'+e(p.id)+'">Créer un accès simplifié</button><button class="small-btn" data-send-app="'+e(p.id)+'">App + Accès tél.</button></footer>'+(pr?'<p class="lp-message" role="status" data-card-message="'+e(pr.id)+'"></p>':'')+'</article>'}).join(''):'<div class="empty-state">Aucun commerce créé.</div>')+'</div></section>'}
+var bizFilter={q:'',status:''};
+function businessDetailModal(shopId){
+  var p=shopOf(shopId);if(!p)return;
+  var old=document.querySelector('.biz-detail-modal');if(old)old.remove();
+  var modal=document.createElement('div');modal.className='modal biz-detail-modal';
+  function paint(){
+    var s=shopStatuses(p),pr=s.pr,card=cardControls(pr);
+    var modeLabel=pr?(pr.validation_mode==='merchant_approval'?'Validé par le commerce':'Automatique au scan'):'—';
+    var gpsDetail=s.hasGps?'Vérifiée ✓ ('+e(p.latitude)+', '+e(p.longitude)+') · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+e(p.latitude+','+p.longitude)+'">Voir Google Maps ↗</a>':'Position non renseignée';
+    var modsHtml=BIZ_MODULES.map(function(m){var on=s.feat[m[0]]===true||(m[0]==='loyalty'&&s.feat[m[0]]!==false);return'<span class="biz-mod-pill'+(on?' is-on':'')+'">'+(on?'✓ ':'')+e(m[1])+'</span>'}).join('');
+    modal.innerHTML='<article class="modal-card">'+
+      '<div class="modal-head"><div><span class="simple-access-tag">TOUS LES STATUTS DU COMMERCE</span><h2 style="margin:.3rem 0">'+e(p.business_name||'Commerce')+'</h2><p style="margin:.2rem 0;color:var(--muted)">'+e([p.address,p.postal_code,p.city].filter(Boolean).join(', ')||'Localisation à compléter')+(p.contact_name?' · '+e(p.contact_name):'')+(p.phone?' · '+e(p.phone):'')+'</p></div>'+
+      '<div style="display:flex;align-items:flex-start;gap:8px">'+(s.hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+badge(s.cardStatus)+'<button type="button" data-close aria-label="Fermer">×</button></div></div>'+
+      '<div class="biz-status-grid">'+
+        '<div class="biz-status-item"><small>Statut carte</small><div>'+badge(s.cardStatus)+'</div><span class="biz-sub">Comptage : '+e(modeLabel)+'</span></div>'+
+        '<div class="biz-status-item"><small>Pack &amp; Clients</small><strong>'+e(s.pk?'Pack '+s.pk.name:'Pack non défini')+'</strong><span class="biz-sub">'+n(s.members)+(s.lim?' / '+s.lim:'')+' client'+(s.members>1?'s':'')+(s.lim?'':' (illimités)')+'</span></div>'+
+        '<div class="biz-status-item"><small>Localisation GPS</small><strong>'+(s.hasGps?'Position vérifiée ✓':'GPS manquant')+'</strong><span class="biz-sub">'+gpsDetail+'</span></div>'+
+        '<div class="biz-status-item"><small>Protection anti-abus</small><strong>'+(pr&&pr.location_required?'Présence vérifiée ✓':'Présence non vérifiée')+'</strong><span class="biz-sub">'+(pr?n(pr.max_scans_per_day)+' scans/j · rayon '+n(pr.geofence_radius)+' m':'Carte non créée')+'</span></div>'+
+        '<div class="biz-status-item"><small>Activité &amp; App mobile</small><strong>'+n(s.visitsCount)+' visite'+(s.visitsCount>1?'s':'')+' · '+n(s.rewardsCount)+' récomp.</strong><span class="biz-sub">'+n(s.appDevices)+' appareil(s) app connecté(s)</span></div>'+
+        '<div class="biz-status-item"><small>Google / SEO &amp; Support</small><strong>'+(s.latestSeo&&s.latestSeo.google_business_status?e(s.latestSeo.google_business_status):'Google non renseigné')+'</strong><span class="biz-sub">'+n(s.pendingCredits)+' crédit(s) en cours · '+n(s.unreadChat)+' msg non lu(s)</span></div>'+
+      '</div>'+
+      '<div class="biz-modules-wrap"><h3>Services activés</h3><div class="biz-modules-grid">'+modsHtml+'</div></div>'+
+      '<section class="panel" style="margin:0;padding:14px"><div class="panel-head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:14px">Carte de fidélité &amp; protection</h3></div><div style="display:flex;gap:6px;flex-wrap:wrap">'+card.buttons+'</div></div>'+card.info+(pr?'<p class="lp-message" role="status" data-card-message="'+e(pr.id)+'"></p>':'')+'</section>'+
+      '<div class="biz-modal-actions">'+
+        '<a class="small-btn" href="#edit/'+e(p.id)+'" data-nav-close>'+(s.offer?'Modifier la carte':'Préparer la carte')+'</a>'+
+        '<a class="small-btn" href="#features/'+e(p.id)+'" data-nav-close>Services &amp; Pack</a>'+
+        '<button class="small-btn dark" data-open="'+e(p.id)+'">Ouvrir l’espace</button>'+
+        '<button class="small-btn" data-send="'+e(p.id)+'">Envoyer l’accès</button>'+
+        '<button class="small-btn simple-access-btn" data-simple-access="'+e(p.id)+'">Créer un accès simplifié</button>'+
+        '<button class="small-btn" data-send-app="'+e(p.id)+'">App + Accès tél.</button>'+
+      '</div></article>';
+    modal.querySelector('[data-close]').onclick=function(){modal.remove()};
+    modal.querySelectorAll('[data-nav-close]').forEach(function(a){a.onclick=function(){modal.remove()}});
+    bindActions(modal,paint);
+  }
+  modal.onclick=function(ev){if(ev.target===modal)modal.remove()};
+  document.body.appendChild(modal);paint();
+}
+function businesses(){
+  var q=bizFilter.q.trim().toLowerCase(),st=bizFilter.status;
+  var rows=state.profiles.filter(function(p){
+    var s=shopStatuses(p);
+    if(st==='active'&&s.cardStatus!=='active')return false;
+    if(st==='configuring'&&['no_offer','configuring','not_activated'].indexOf(s.cardStatus)<0)return false;
+    if(st==='suspended'&&s.cardStatus!=='suspended')return false;
+    if(st==='gps_miss'&&s.hasGps)return false;
+    if(q){var hay=[p.business_name,p.city,p.postal_code,p.contact_name,p.phone].join(' ').toLowerCase();if(hay.indexOf(q)<0)return false}
+    return true;
+  });
+  var bodyRows=rows.map(function(p){
+    var s=shopStatuses(p);
+    var offerTxt=s.offer?n(s.offer.points_required)+' visites · '+s.offer.reward_description:'Aucune offre';
+    return'<tr class="is-link biz-table-row" data-shop-row="'+e(p.id)+'">'+
+      '<td data-label="Commerce"><strong>'+e(p.business_name||'Commerce')+'</strong><small>'+e([p.city,p.postal_code].filter(Boolean).join(' · ')||'Localisation à compléter')+'</small></td>'+
+      '<td data-label="Pack &amp; Clients"><strong>'+e(s.pk?'Pack '+s.pk.name:'—')+'</strong><small>'+n(s.members)+(s.lim?' / '+s.lim:'')+' client'+(s.members>1?'s':'')+(s.lim?'':' (illimités)')+'</small></td>'+
+      '<td data-label="Offre"><span>'+e(offerTxt.slice(0,56))+(offerTxt.length>56?'…':'')+'</span></td>'+
+      '<td data-label="GPS">'+(s.hasGps?'<span class="gps-pill is-ok">✓ GPS</span>':'<span class="gps-pill is-miss">GPS manquant</span>')+'</td>'+
+      '<td data-label="Statut carte">'+badge(s.cardStatus)+'</td>'+
+      '<td data-label="Statuts" class="td-actions"><div class="sbx-actions"><button type="button" class="small-btn dark" data-shop-detail="'+e(p.id)+'">Voir statuts</button></div></td>'+
+    '</tr>';
+  }).join('');
+  box.innerHTML=head('GESTION','Tous les commerces','Cliquez sur un commerce pour afficher tous ses statuts et gérer ses accès.')+
+    '<section class="panel"><div class="panel-head"><div><h2>Commerces ('+n(rows.length)+')</h2><p>Tableau synthétique des commerces — cliquez sur une ligne pour ouvrir la fiche complète.</p></div></div>'+
+    '<div class="biz-toolbar"><div class="biz-toolbar-filters">'+
+      '<input type="search" data-biz-search placeholder="Rechercher un commerce, une ville, un téléphone…" value="'+e(bizFilter.q)+'" aria-label="Rechercher un commerce">'+
+      '<select data-biz-filter aria-label="Filtrer par statut">'+
+        '<option value=""'+(st===''?' selected':'')+'>Tous les statuts</option>'+
+        '<option value="active"'+(st==='active'?' selected':'')+'>Carte active</option>'+
+        '<option value="configuring"'+(st==='configuring'?' selected':'')+'>À configurer / à activer</option>'+
+        '<option value="suspended"'+(st==='suspended'?' selected':'')+'>Suspendue</option>'+
+        '<option value="gps_miss"'+(st==='gps_miss'?' selected':'')+'>GPS manquant</option>'+
+      '</select></div></div>'+
+    (rows.length?'<div class="table-wrap"><table class="data-table mobile-cards"><thead><tr><th>Commerce</th><th>Pack &amp; Clients</th><th>Offre</th><th>GPS</th><th>Statut carte</th><th></th></tr></thead><tbody>'+bodyRows+'</tbody></table></div>':'<div class="empty-state">Aucun commerce ne correspond à votre filtre.</div>')+
+    '</section>';
+  var searchEl=box.querySelector('[data-biz-search]');
+  if(searchEl)searchEl.oninput=function(){var pos=searchEl.selectionStart;bizFilter.q=searchEl.value;businesses();var next=box.querySelector('[data-biz-search]');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch(_e){}}};
+  var filterEl=box.querySelector('[data-biz-filter]');
+  if(filterEl)filterEl.onchange=function(){bizFilter.status=filterEl.value;businesses()};
+  box.querySelectorAll('[data-shop-row]').forEach(function(tr){
+    tr.onclick=function(ev){if(ev.target.closest('a,button,select,input')&&!ev.target.closest('[data-shop-detail]'))return;businessDetailModal(tr.dataset.shopRow)};
+  });
+}
 function create(){box.innerHTML=head('NOUVEAU CLIENT','Créer un espace fidélité','Le commerce reçoit un accès sécurisé et peut configurer sa carte immédiatement.')+'<section class="panel"><form data-create-form><div class="admin-create"><label class="lp-field"><span>Nom du commerce *</span><input name="business_name" required></label><label class="lp-field"><span>Nom complet *</span><input name="contact_name" required></label><label class="lp-field"><span>E-mail *</span><input type="email" name="email" required></label><label class="lp-field"><span>Téléphone</span><input name="phone"></label><label class="lp-field"><span>Ville *</span><input name="city" required></label><label class="lp-field"><span>Code postal</span><input name="postal_code"></label><label class="lp-field wide"><span>Adresse</span><input name="address"></label></div><div class="form-actions"><button class="lp-primary green" type="submit">Créer et envoyer l’accès</button></div><p class="lp-message" data-message></p></form></section>';box.querySelector('form').onsubmit=createClient}
 async function invoke(body){var r=await db.functions.invoke('loyalty-admin',{body:body});if(r.error){var detail='';try{if(r.error.context&&typeof r.error.context.json==='function'){var j=await r.error.context.json();detail=(j&&(j.error||j.message))||''}}catch(x){}throw new Error(detail||(r.data&&r.data.error)||r.error.message)}if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
 async function createClient(ev){ev.preventDefault();var f=ev.currentTarget,b=f.querySelector('button'),m=f.querySelector('[data-message]'),o=Object.fromEntries(new FormData(f));o.action='create_client';o.send_email=true;b.disabled=true;b.textContent='Création…';try{await invoke(o);m.style.color='#287c48';m.textContent='Espace créé et accès envoyé ✓';f.reset();await load()}catch(x){m.textContent='Erreur : '+x.message}finally{b.disabled=false;b.textContent='Créer et envoyer l’accès'}}
@@ -104,7 +206,7 @@ function simpleAccessModal(data){
   var shareBtn=modal.querySelector('[data-share]');if(!navigator.share)shareBtn.hidden=true;else shareBtn.onclick=function(){navigator.share({title:'Accès Stamup · '+data.business_name,text:'Voici votre accès privé Stamup.',url:url}).catch(function(){})};
   modal.querySelector('[data-download-qr]').onclick=function(){var canvas=qrBox.querySelector('canvas'),image=qrBox.querySelector('img'),a=document.createElement('a');a.download='acces-stamup-'+String(data.business_name||'client').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';a.href=canvas?canvas.toDataURL('image/png'):image.src;a.click()};
 }
-function bindActions(){bindCards();box.querySelectorAll('[data-send]').forEach(function(b){b.onclick=async function(){this.disabled=true;this.textContent='Envoi…';try{await invoke({action:'send_access',client_id:this.dataset.send});this.textContent='Accès envoyé ✓'}catch(x){this.textContent='Erreur';alert(x.message)}}});box.querySelectorAll('[data-open]').forEach(function(b){b.onclick=async function(){this.disabled=true;try{var r=await invoke({action:'open_dashboard',client_id:this.dataset.open});window.open('/loyalty/dashboard/#access='+encodeURIComponent(r.hashed_token)+'&admin=1','_blank','noopener')}catch(x){alert(x.message)}finally{this.disabled=false}}});box.querySelectorAll('[data-simple-access]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.simpleAccess;this.disabled=true;this.textContent='Création…';try{var res=await invoke({action:'create_simple_access',client_id:cid});res.client_id=cid;simpleAccessModal(res)}catch(x){alert(x.message)}finally{this.disabled=false;this.textContent=label}}});box.querySelectorAll('[data-send-app]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.sendApp,shop=(shopOf(cid)||{}).business_name||'';this.disabled=true;this.textContent='Envoi…';try{var res=await invoke({action:'create_simple_access',client_id:cid});await sendAppAccessEmailToShop(cid,shop,res.url);this.textContent='App + Tél. envoyé ✓'}catch(x){this.disabled=false;this.textContent=label;alert(x.message)}}})}
+function bindActions(scope,onChanged){scope=scope||box;bindCards(scope,onChanged);scope.querySelectorAll('[data-send]').forEach(function(b){b.onclick=async function(){this.disabled=true;this.textContent='Envoi…';try{await invoke({action:'send_access',client_id:this.dataset.send});this.textContent='Accès envoyé ✓'}catch(x){this.textContent='Erreur';alert(x.message)}}});scope.querySelectorAll('[data-open]').forEach(function(b){b.onclick=async function(){this.disabled=true;try{var r=await invoke({action:'open_dashboard',client_id:this.dataset.open});window.open('/loyalty/dashboard/#access='+encodeURIComponent(r.hashed_token)+'&admin=1','_blank','noopener')}catch(x){alert(x.message)}finally{this.disabled=false}}});scope.querySelectorAll('[data-simple-access]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.simpleAccess;this.disabled=true;this.textContent='Création…';try{var res=await invoke({action:'create_simple_access',client_id:cid});res.client_id=cid;simpleAccessModal(res)}catch(x){alert(x.message)}finally{this.disabled=false;this.textContent=label}}});scope.querySelectorAll('[data-send-app]').forEach(function(b){b.onclick=async function(){var label=this.textContent,cid=this.dataset.sendApp,shop=(shopOf(cid)||{}).business_name||'';this.disabled=true;this.textContent='Envoi…';try{var res=await invoke({action:'create_simple_access',client_id:cid});await sendAppAccessEmailToShop(cid,shop,res.url);this.textContent='App + Tél. envoyé ✓'}catch(x){this.disabled=false;this.textContent=label;alert(x.message)}}})}
 // Every scan of a known customer: counted visits, plus repeat scans refused by the one-visit-a-day rule.
 function scans(){
   var members={};state.members.forEach(function(m){members[m.id]=m});

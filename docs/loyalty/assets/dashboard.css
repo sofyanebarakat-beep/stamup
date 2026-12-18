@@ -1178,3 +1178,21 @@ dialog.em-preview-modal{width:min(600px,calc(100vw - 24px));max-width:none;margi
 dialog.em-preview-modal::backdrop{background:rgba(17,24,39,.55);backdrop-filter:blur(4px)}
 .em-preview-modal-box{display:grid;gap:12px;padding:18px}
 @media(max-width:960px){.em-mobile-preview-btn{display:inline-flex}.em-preview-aside{display:none}}
+.biz-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.biz-toolbar-filters{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:240px}
+.biz-toolbar-filters input,.biz-toolbar-filters select{min-height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--text);font:500 13px/1.2 Inter,system-ui,sans-serif}
+.biz-toolbar-filters input{flex:1;min-width:200px}
+.biz-table-row{cursor:pointer}
+.biz-detail-modal .modal-card{width:min(100%,860px)}
+.biz-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.biz-status-item{padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:#FAF9F5;display:grid;gap:4px;align-content:start}
+.biz-status-item small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.biz-status-item strong{font-size:13.5px;font-weight:700;color:var(--text)}
+.biz-status-item span.biz-sub{font-size:12px;color:var(--text-2)}
+.biz-modules-wrap{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:#fff}
+.biz-modules-wrap h3{margin:0 0 8px;font-size:13px}
+.biz-modules-grid{display:flex;flex-wrap:wrap;gap:6px}
+.biz-mod-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2)}
+.biz-mod-pill.is-on{border-color:#BBF7D0;background:#DCFCE7;color:#15803D}
+.biz-modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.biz-modal-actions a.small-btn{text-decoration:none}
