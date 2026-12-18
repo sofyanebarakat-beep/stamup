@@ -2167,7 +2167,7 @@
       return'<li><span>'+esc(x.keyword||x.name||'Mot-clé')+'</span><b>#'+esc(cur||'—')+(prev&&prev!=='—'?' <small class="ws-muted">(av. #'+esc(prev)+')</small>':'')+delta+'</b></li>';
     }).join('')+'</ul>';
   }
-  var seoActiveTab='advanced_seo',seoSelectedMonth='',seoTaskPillarFilter='',seoTaskStatusFilter='';
+  var seoActiveTab='advanced_seo',seoSelectedMonth='',seoTaskPillarFilter='',seoTaskStatusFilter='',seoChartYear=0,seoChartMetric='';
   function extractSeoPillars(x){
     var rawTasks=Array.isArray(x&&x.tasks)?x.tasks:[],meta=null;
     rawTasks.forEach(function(item){
@@ -2196,18 +2196,44 @@
     if(!diff)return'<span class="seo-delta">Stable '+esc(label)+'</span>';
     return'<span class="seo-delta '+(diff>0?'is-up':'is-down')+'">'+(diff>0?'↑ +':'↓ ')+diff+' '+esc(label)+'</span>';
   }
-  function seoHistoryChart(reportsChrono,title,extractor){
-    if(!reportsChrono.length)return'';
-    var pts=reportsChrono.slice(-8).map(function(r){
-      var v=Number(extractor(r))||0;
-      return{m:String(r.report_month||'').slice(0,7),v:v};
+  // Uses the exact shared .ov-chart-panel template & scale as Overview / Analytics / Google.
+  function seoHistoryChart(reportsChrono,seriesList,activeKey){
+    var now=new Date(),curYear=now.getFullYear(),curMonthIdx=now.getMonth();
+    var yr=seoChartYear||curYear;
+    var active=seriesList.find(function(s){return s[0]===activeKey})||seriesList[0];
+    var byMonth={},prevTotal=0,hasPrev=false;
+    reportsChrono.forEach(function(r){
+      var rm=String(r.report_month||'').slice(0,7);
+      var y=Number(rm.slice(0,4)),val=Number(active[3](r))||0;
+      if(y===yr)byMonth[rm]=val;
+      if(y===yr-1){prevTotal+=val;hasPrev=true}
     });
-    var max=Math.max.apply(null,pts.map(function(p){return p.v}).concat([1]));
-    return'<article class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>'+esc(title)+'</h2><p>Comparaison historique mois par mois (incluant la baseline initiale)</p></div></div>'+
-      '<div class="seo-hist-bars">'+pts.map(function(pt){
-        var h=Math.max(8,Math.round((pt.v/max)*100));
-        return'<div class="seo-hist-col"><strong>'+fmt(pt.v)+'</strong><i style="height:'+h+'px"></i><span>'+esc(pt.m)+'</span></div>';
-      }).join('')+'</div></article>';
+    var months=[],totalVal=0;
+    for(var m=0;m<12;m++){
+      var ym=yr+'-'+String(m+1).padStart(2,'0'),v=byMonth[ym]||0,isNow=yr===curYear&&m===curMonthIdx,isFuture=yr>curYear||(yr===curYear&&m>curMonthIdx);
+      totalVal+=v;
+      months.push({ym:ym,val:v,isNow:isNow,isFuture:isFuture,short:MONTHS_SHORT[m],full:capFirst(MONTHS_FULL[m])+' '+yr});
+    }
+    var max=Math.max.apply(null,months.map(function(x){return x.val}).concat([0]));
+    var ten=max?Math.pow(10,Math.floor(Math.log10(Math.max(1,Math.ceil(max/4))))):1;
+    var unit=max<=4?1:max<=8?2:max<=20?5:max<=40?10:Math.ceil(max/4/ten*2)/2*ten,top=unit*4;
+    var grid=[4,3,2,1,0].map(function(i){return'<span><em>'+fmt(unit*i)+'</em></span>'}).join('');
+    var growth=hasPrev&&prevTotal?Math.round((totalVal-prevTotal)/prevTotal*100):null;
+    var unitWord=function(v){return active[2]+(v>1?'s':'')};
+    var bars=months.map(function(b,idx){
+      var label=fmt(b.val)+' '+unitWord(b.val);
+      return'<button type="button" data-seo-bar-month="'+esc(b.ym)+'-01" data-v="'+fmt(b.val)+'" class="ov-bar'+(b.val?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(b.val?' is-drill':'')+(idx<2?' tip-l':idx>=months.length-2?' tip-r':'')+'" aria-label="'+esc(b.full+' : '+label)+'"><i style="height:'+(b.val?Math.max(3,b.val/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+esc(label)+'</b>'+(b.val?'<span>Cliquez pour ouvrir ce mois</span>':'')+'</span><em>'+esc(b.short)+'</em></button>';
+    }).join('');
+    return'<section class="panel ov-chart-panel" data-chart="">'+
+      '<div class="panel-head ov-chart-head">'+
+        '<div class="ov-tabs" role="tablist" aria-label="Historique mensuel">'+seriesList.map(function(s){
+          return'<button type="button" role="tab" aria-selected="'+(s[0]===active[0])+'" data-seo-metric="'+esc(s[0])+'">'+esc(s[1])+'</button>';
+        }).join('')+'</div>'+
+        '<div class="ws-an-controls"><div class="ov-year"><button type="button" data-seo-year="-1" aria-label="Année précédente">‹</button><b>'+yr+'</b><button type="button" data-seo-year="1" aria-label="Année suivante"'+(yr>=curYear?' disabled':'')+'>›</button></div></div>'+
+      '</div>'+
+      '<p class="ov-total"><strong data-value="'+totalVal+'">'+fmt(totalVal)+'</strong> '+esc(unitWord(totalVal))+' en '+yr+(growth!=null?' '+growthBadge(growth):'')+'</p>'+
+      '<div class="ov-chart" role="group" aria-label="Historique mensuel · '+yr+'"><div class="ov-grid" aria-hidden="true">'+grid+'</div><div class="ov-bars" style="--n:12">'+bars+'</div></div>'+
+    '</section>';
   }
   function seoGeo(){
     var nowMonth=new Date().toISOString().slice(0,7)+'-01';
@@ -2218,8 +2244,10 @@
     (state.seoPlans||[]).forEach(function(p){if(p.report_month)monthsMap[p.report_month]=true});
     var allMonths=Object.keys(monthsMap).sort().reverse();
     if(!seoSelectedMonth||!monthsMap[seoSelectedMonth]){
-      seoSelectedMonth=(state.seoTasks[0]&&state.seoTasks[0].report_month)||(state.seo[0]&&state.seo[0].report_month)||nowMonth;
+      var hasCurrent=(state.seoTasks||[]).some(function(t){return t.report_month===nowMonth})||(state.seo||[]).some(function(r){return r.report_month===nowMonth});
+      seoSelectedMonth=hasCurrent?nowMonth:((state.seoTasks[0]&&state.seoTasks[0].report_month)||(state.seo[0]&&state.seo[0].report_month)||nowMonth);
     }
+    if(!seoChartYear)seoChartYear=Number(seoSelectedMonth.slice(0,4))||new Date().getFullYear();
 
     var reportsChrono=(state.seo||[]).slice().sort(function(a,b){return String(a.report_month||'').localeCompare(String(b.report_month||''))});
     var x=reportsChrono.find(function(r){return r.report_month===seoSelectedMonth})||null;
@@ -2254,7 +2282,7 @@
       (curPlan&&curPlan.baseline_month?'<span class="seo-pill">Baseline : '+esc(String(curPlan.baseline_month).slice(0,7))+'</span>':'')+
       (curPlan&&curPlan.monthly_objective?'<span><strong>Objectif du mois :</strong> '+esc(curPlan.monthly_objective)+'</span>':'<span>Un accompagnement continu pour booster votre visibilité sur 4 piliers.</span>')+
       '</div><label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">Mois :<select data-seo-month aria-label="Choisir le mois" style="min-height:36px;padding:0 10px;border:1px solid #d5d7de;border-radius:9px;background:#fff">'+
-      allMonths.map(function(m){return'<option value="'+esc(m)+'"'+(m===seoSelectedMonth?' selected':'')+'>'+esc(m.slice(0,7))+'</option>'}).join('')+
+      allMonths.map(function(m){return'<option value="'+esc(m)+'"'+(m===seoSelectedMonth?' selected':'')+'>'+esc(m.slice(0,7))+(m===nowMonth?' (Ce mois)':'')+'</option>'}).join('')+
       '</select></label></div>';
 
     var tabsHtml='<div class="cr-main-tabs" role="tablist" aria-label="Visibilité & SEO" style="margin:0 0 14px">'+
@@ -2264,10 +2292,10 @@
       '<button type="button" role="tab" data-seo-tab="tasks" aria-selected="'+(seoActiveTab==='tasks')+'">Suivi des tâches'+(totalTasks?' ('+completedCount+'/'+totalTasks+')':'')+'</button>'+
     '</div>';
 
-    var bodyHtml='';
+    var bodyHtml='',chartActive=false;
     if(seoActiveTab==='tasks'){
       if(!totalTasks){
-        bodyHtml='<section class="panel"><div class="panel-head"><div><h2>Suivi des tâches · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>Actions mensuelles planifiées et publiées par votre équipe Stamup (lecture seule).</p></div></div>'+
+        bodyHtml='<section class="panel"><div class="panel-head"><div><h2>Suivi des tâches · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>Plan d’action mensuel (lecture seule).</p></div></div>'+
           '<div class="empty-state" style="padding:28px">'+"Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."+'</div></section>';
       }else{
         var shownTasks=publishedTasks.filter(function(t){
@@ -2275,7 +2303,6 @@
           if(seoTaskStatusFilter&&t.status!==seoTaskStatusFilter)return false;
           return true;
         });
-        var prioLabel=function(v){return({low:'Basse',medium:'Normale',high:'Haute',urgent:'Urgente'}[v]||v||'Normale')};
         var stLabel=function(v){return({pending:'En attente',in_progress:'En cours',completed:'Terminée'}[v]||v||'En attente')};
         bodyHtml='<section class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
           stat('Total du mois',totalTasks,'Tâches publiées')+
@@ -2290,39 +2317,43 @@
           var pct=list.length?Math.round((cDone/list.length)*100):0;
           return'<div class="seo-progress-card"><div class="seo-progress-card-top"><span>'+pm[1]+'</span><b>'+cDone+' / '+list.length+'</b></div><div class="seo-progress-track"><i style="width:'+pct+'%"></i></div><small>'+pct+' % terminées</small></div>';
         }).join('')+'</div>'+
-        '<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Détail des tâches publiées ('+shownTasks.length+')</h2><p>Plan d’action suivi en temps réel par votre équipe Stamup.</p></div></div>'+
-        '<div class="ws-cal-controls" style="margin-bottom:10px">'+
-          '<select data-client-task-pillar aria-label="Filtrer par pilier"><option value="">Tous les piliers</option>'+pillarDefs.map(function(d){return'<option value="'+d[0]+'"'+(seoTaskPillarFilter===d[0]?' selected':'')+'>'+d[1]+'</option>'}).join('')+'</select>'+
-          '<select data-client-task-status aria-label="Filtrer par statut"><option value="">Tous les statuts</option>'+[['pending','En attente'],['in_progress','En cours'],['completed','Terminée']].map(function(s){return'<option value="'+s[0]+'"'+(seoTaskStatusFilter===s[0]?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select>'+
-        '</div>'+
-        '<div class="seo-task-list">'+(shownTasks.length?shownTasks.map(function(t){
-          var atts=Array.isArray(t.attachments)&&t.attachments.length?'<div class="cr-task-files">'+t.attachments.map(function(a){return'<a class="cr-task-file" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.name||a.url)+'</a>'}).join('')+'</div>':'';
-          return'<article class="seo-task-item'+(t.status==='completed'?' is-completed':'')+'">'+
-            '<div class="seo-task-head"><div class="seo-task-badges"><span class="seo-pill">'+esc(pillarName(t.pillar))+'</span><span class="badge '+esc(t.status||'pending')+'">'+esc(stLabel(t.status))+'</span>'+(t.priority==='urgent'||t.priority==='high'?'<span class="seo-pill is-prio-'+esc(t.priority)+'">'+esc(prioLabel(t.priority))+'</span>':'')+'</div>'+(t.due_date?'<small class="ws-muted">Échéance : '+esc(t.due_date)+'</small>':'')+'</div>'+
-            '<h4 class="seo-task-title">'+esc(t.title)+'</h4>'+
-            (t.description?'<p class="seo-task-desc">'+esc(t.description).replace(/\n/g,'<br>')+'</p>':'')+
-            '<div class="seo-task-facts">'+
-              (t.assigned_to?'<div><small>Responsable</small><strong>'+esc(t.assigned_to)+'</strong></div>':'')+
-              (t.start_date||t.due_date?'<div><small>Période</small><strong>'+esc((t.start_date||'—')+' → '+(t.due_date||'—'))+'</strong></div>':'')+
-              (t.expected_objective?'<div><small>Objectif attendu</small><strong>'+esc(t.expected_objective)+'</strong></div>':'')+
-              (t.before_metrics||t.after_metrics?'<div><small>Avant / Après</small><strong>'+esc((t.before_metrics||'—')+' → '+(t.after_metrics||'—'))+'</strong></div>':'')+
-              (t.target_url?'<div><small>URL cible</small><strong><a href="'+esc(t.target_url)+'" target="_blank" rel="noopener">'+esc(t.target_url)+'</a></strong></div>':'')+
-            '</div>'+
-            (t.client_notes?'<p class="ws-muted" style="margin:0;font-size:12.5px"><strong>Note Stamup :</strong> '+esc(t.client_notes)+'</p>':'')+
-            atts+
-            (t.achieved_result?'<div class="seo-task-result"><strong>Résultat obtenu'+(t.completed_at?' ('+esc(String(t.completed_at).slice(0,10))+')':'')+' :</strong> '+esc(t.achieved_result)+'</div>':'')+
-          '</article>';
-        }).join(''):'<div class="empty-state" style="padding:20px">Aucune tâche publiée pour ces filtres.</div>')+'</div></section>';
+        '<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Tâches du mois ('+esc(seoSelectedMonth.slice(0,7))+')</h2><p>Vue synthétique : tâche et statut de progression (lecture seule).</p></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+          '<select data-client-task-pillar aria-label="Filtrer par pilier" style="min-height:34px;padding:0 10px;border:1px solid #d5d7de;border-radius:8px;background:#fff"><option value="">Tous les piliers</option>'+pillarDefs.map(function(d){return'<option value="'+d[0]+'"'+(seoTaskPillarFilter===d[0]?' selected':'')+'>'+d[1]+'</option>'}).join('')+'</select>'+
+          '<select data-client-task-status aria-label="Filtrer par statut" style="min-height:34px;padding:0 10px;border:1px solid #d5d7de;border-radius:8px;background:#fff"><option value="">Tous les statuts</option>'+[['pending','En attente'],['in_progress','En cours'],['completed','Terminée']].map(function(s){return'<option value="'+s[0]+'"'+(seoTaskStatusFilter===s[0]?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select>'+
+        '</div></div>'+
+        '<ul class="seo-task-simple-list">'+(shownTasks.length?shownTasks.map(function(t){
+          return'<li class="seo-task-row'+(t.status==='completed'?' is-completed':'')+'">'+
+            '<div class="seo-task-row-main"><span class="seo-pill">'+esc(pillarName(t.pillar))+'</span><div><strong>'+esc(t.title)+'</strong>'+(t.achieved_result?'<small class="seo-task-row-res">✓ '+esc(t.achieved_result)+'</small>':'')+'</div></div>'+
+            '<span class="badge '+esc(t.status||'pending')+'">'+esc(stLabel(t.status))+'</span>'+
+          '</li>';
+        }).join(''):'<li class="empty-state" style="padding:18px">Aucune tâche pour ces filtres.</li>')+'</ul></section>';
       }
+    }else if(seoActiveTab==='local_seo'){
+      var locHtml='';
+      if(x){
+        chartActive=true;
+        locHtml='<section class="stats-grid">'+
+          stat('SEO local',loc.status||x.local_seo_status||'—','Visibilité zone')+
+          stat('Google Business Profile',x.google_business_status||'—','Fiche établissement')+
+          stat('Position Pack Local',loc.pack_rank||'—',(pp.local_seo.pack_rank?'Préc. : '+pp.local_seo.pack_rank:'Top 3 Google Maps'))+
+          stat('Appels &amp; itinéraires Maps',loc.map_actions||'0',(pp.local_seo.map_actions?'Préc. : '+pp.local_seo.map_actions:'Actions locales ce mois'))+
+        '</section>'+
+        seoHistoryChart(reportsChrono,[['map_actions','Actions Google Maps','action locale',function(r){return parseFloat(String(extractSeoPillars(r).local_seo.map_actions||0).replace(/[^\d.-]/g,''))||0}]],seoChartMetric||'map_actions')+
+        '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Local SEO &amp; annuaires (NAP)</h2><p>Google Maps, Apple Plans &amp; annuaires</p></div></div>'+seoPairList(loc.citations,'Aucun annuaire local listé ce mois-ci.','directory','status')+'</article>'+
+        '<article class="panel"><div class="panel-head"><div><h2>Analyse Local SEO</h2></div></div>'+(loc.notes?'<p>'+esc(loc.notes)+'</p>':'<p class="ws-muted">Suivi de votre présence locale Google Maps.</p>')+seoDelta(loc.map_actions,pp.local_seo.map_actions,'actions Maps vs mois préc.')+'</article></section>';
+      }
+      // Real Google Business Profile integration (live Views, Calls, Website clicks, Directions).
+      bodyHtml='<div data-local-google-data style="margin-bottom:14px"></div><div data-local-google-connect style="margin-bottom:14px"></div>'+locHtml;
     }else if(!x){
       var tplInfo={
         advanced_seo:['Advanced SEO','Suivi des mots-clés Google (Top 3 / Top 10), impressions, clics organiques et score technique de votre site.'],
         geo:['GEO · Generative Engine Optimization','Suivi des citations et recommandations de votre commerce dans ChatGPT, Gemini, Perplexity et Google AI Overviews.'],
-        aeo:['AEO · Answer Engine Optimization','Extraits optimisés (Featured Snippets), questions Google (PAA), recherche vocale et données structurées Schema / JSON-LD.'],
-        local_seo:['Local SEO · Google Maps & Pack Local','Position sur Google Maps, fiche Google Business Profile, appels, itinéraires et cohérence des annuaires locaux.']
+        aeo:['AEO · Answer Engine Optimization','Extraits optimisés (Featured Snippets), questions Google (PAA), recherche vocale et données structurées Schema / JSON-LD.']
       }[seoActiveTab];
       bodyHtml='<section class="panel"><div class="panel-head"><div><h2>'+tplInfo[0]+' · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>'+tplInfo[1]+'</p></div></div><div class="empty-state" style="padding:24px">Aucune donnée de performance enregistrée pour <strong>'+esc(tplInfo[0])+'</strong> sur ce mois. Consultez l’onglet <strong>Suivi des tâches</strong> ou sélectionnez un autre mois.</div></section>';
     }else if(seoActiveTab==='advanced_seo'){
+      chartActive=true;
       var kws=adv.keywords&&adv.keywords.length?adv.keywords:(Array.isArray(x.keywords)?x.keywords:[]);
       var advTop10=adv.top10!==''&&adv.top10!=null?adv.top10:kws.filter(function(k){var r=Number(k.current_rank!=null?k.current_rank:k.position);return!isNaN(r)&&r>0&&r<=10}).length;
       bodyHtml='<section class="stats-grid">'+
@@ -2331,48 +2362,53 @@
         stat('Score technique',adv.tech_score||'—',(pp.advanced_seo.tech_score?'Préc. : '+pp.advanced_seo.tech_score:'Santé & performance'))+
         stat('Mots-clés Top 10',advTop10,'Positionnés en 1ʳᵉ page')+
       '</section>'+
-      seoHistoryChart(reportsChrono,'Historique mensuel · Clics recherche (Advanced SEO)',function(r){return r.clicks})+
+      '<div style="margin-top:14px">'+seoHistoryChart(reportsChrono,[['clicks','Clics recherche','clic',function(r){return r.clicks||0}],['impressions','Impressions','impression',function(r){return r.impressions||0}]],seoChartMetric||'clicks')+'</div>'+
       '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Mots-clés suivis (Advanced SEO)</h2><p>Rang actuel vs précédent</p></div></div>'+kwList(kws)+'</article>'+
       '<article class="panel"><div class="panel-head"><div><h2>Analyse Advanced SEO &amp; objectifs</h2></div></div>'+(adv.notes?'<p>'+esc(adv.notes)+'</p>':'')+(x.visibility_summary?'<h3>Vue d’ensemble</h3><p>'+esc(x.visibility_summary)+'</p>':'<p class="ws-muted">Suivi continu des positions et de la performance organique.</p>')+'</article></section>';
     }else if(seoActiveTab==='geo'){
+      chartActive=true;
       bodyHtml='<section class="stats-grid">'+
         stat('Citations IA',geo.citations||'0',(pp.geo.citations?'Préc. : '+pp.geo.citations+' · ':'')+(bp.geo.citations?'Base : '+bp.geo.citations:'ChatGPT, Gemini, Perplexity'))+
         stat('Score visibilité IA',geo.score||'—',(pp.geo.score?'Préc. : '+pp.geo.score:'Part de recommandation'))+
         stat('Prompts suivis',geo.prompts_count||(geo.queries?geo.queries.length:0),'Requêtes locales testées')+
         stat('Statut GEO',geo.status||'—','Tendance mensuelle')+
       '</section>'+
-      seoHistoryChart(reportsChrono,'Historique mensuel · Citations IA (GEO)',function(r){return extractSeoPillars(r).geo.citations})+
+      '<div style="margin-top:14px">'+seoHistoryChart(reportsChrono,[['citations','Citations IA','citation IA',function(r){return parseFloat(String(extractSeoPillars(r).geo.citations||0).replace(/[^\d.-]/g,''))||0}]],seoChartMetric||'citations')+'</div>'+
       '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Visibilité dans les moteurs IA (GEO)</h2><p>Requêtes où votre commerce est cité</p></div></div>'+seoPairList(geo.queries,'Aucune requête IA enregistrée ce mois-ci.','prompt','result')+'</article>'+
       '<article class="panel"><div class="panel-head"><div><h2>Analyse GEO &amp; recommandations</h2></div></div>'+(geo.notes?'<p>'+esc(geo.notes)+'</p>':'<p class="ws-muted">Suivi de votre présence dans les réponses génératives.</p>')+seoDelta(geo.citations,pp.geo.citations,'citations vs mois préc.')+'</article></section>';
-    }else if(seoActiveTab==='aeo'){
+    }else{
+      chartActive=true;
       bodyHtml='<section class="stats-grid">'+
         stat('Extraits gagnés',aeo.snippets||'0',(pp.aeo.snippets?'Préc. : '+pp.aeo.snippets+' · ':'')+(bp.aeo.snippets?'Base : '+bp.aeo.snippets:'Featured Snippets'))+
         stat('Questions (PAA)',aeo.questions_count||(aeo.questions?aeo.questions.length:0),'Réponses ciblées')+
         stat('Schema / JSON-LD',aeo.schema_status||'—','Données structurées')+
         stat('Statut AEO',aeo.status||'—','État actuel')+
       '</section>'+
-      seoHistoryChart(reportsChrono,'Historique mensuel · Extraits gagnés (AEO)',function(r){return extractSeoPillars(r).aeo.snippets})+
+      '<div style="margin-top:14px">'+seoHistoryChart(reportsChrono,[['snippets','Extraits gagnés (AEO)','extrait',function(r){return parseFloat(String(extractSeoPillars(r).aeo.snippets||0).replace(/[^\d.-]/g,''))||0}]],seoChartMetric||'snippets')+'</div>'+
       '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Questions &amp; réponses directes (AEO)</h2><p>Google PAA &amp; recherche vocale</p></div></div>'+seoPairList(aeo.questions,'Aucune question AEO suivie pour le moment.','question','answer_status')+'</article>'+
       '<article class="panel"><div class="panel-head"><div><h2>Analyse AEO</h2></div></div>'+(aeo.notes?'<p>'+esc(aeo.notes)+'</p>':'<p class="ws-muted">Suivi des réponses directes et données structurées.</p>')+seoDelta(aeo.snippets,pp.aeo.snippets,'extraits vs mois préc.')+'</article></section>';
-    }else{
-      bodyHtml='<section class="stats-grid">'+
-        stat('SEO local',loc.status||x.local_seo_status||'—','Visibilité zone')+
-        stat('Google Business Profile',x.google_business_status||'—','Fiche établissement')+
-        stat('Position Pack Local',loc.pack_rank||'—',(pp.local_seo.pack_rank?'Préc. : '+pp.local_seo.pack_rank:'Top 3 Google Maps'))+
-        stat('Appels &amp; itinéraires Maps',loc.map_actions||'0',(pp.local_seo.map_actions?'Préc. : '+pp.local_seo.map_actions:'Actions locales ce mois'))+
-      '</section>'+
-      seoHistoryChart(reportsChrono,'Historique mensuel · Actions Google Maps (Local SEO)',function(r){return extractSeoPillars(r).local_seo.map_actions})+
-      '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Local SEO &amp; annuaires (NAP)</h2><p>Google Maps, Apple Plans &amp; annuaires</p></div></div>'+seoPairList(loc.citations,'Aucun annuaire local listé ce mois-ci.','directory','status')+'</article>'+
-      '<article class="panel"><div class="panel-head"><div><h2>Analyse Local SEO</h2></div></div>'+(loc.notes?'<p>'+esc(loc.notes)+'</p>':'<p class="ws-muted">Suivi de votre présence locale Google Maps.</p>')+seoDelta(loc.map_actions,pp.local_seo.map_actions,'actions Maps vs mois préc.')+'</article></section>';
     }
     var summaryHtml=seoActiveTab!=='tasks'&&x&&(x.recommendations||x.monthly_report)?'<section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Rapport mensuel &amp; prochaines priorités</h2><p>'+esc(x.report_month||'')+'</p></div></div>'+(x.recommendations?'<h3>Actions recommandées</h3><p>'+esc(x.recommendations)+'</p>':'')+(x.monthly_report?'<h3>Synthèse du mois</h3><p>'+esc(x.monthly_report)+'</p>':'')+'</section>':'';
 
     content.innerHTML=head('','Visibilité & SEO','Un seul service pour booster votre visibilité : Advanced SEO, GEO (IA), AEO, Local SEO et suivi mensuel des tâches.')+monthBar+tabsHtml+bodyHtml+summaryHtml;
+    if(chartActive)enhanceChart(content.querySelector('.ov-chart-panel[data-chart]'),'seo-'+seoActiveTab+'-'+(seoChartMetric||'m')+'-'+seoChartYear,'Ce mois-ci');
+    if(seoActiveTab==='local_seo'&&window.StamupGoogle&&state.session){
+      window.StamupGoogle.mount(content.querySelector('[data-local-google-connect]'),{db:db,data:content.querySelector('[data-local-google-data]'),chart:enhanceChart,growth:growthBadge,adminView:adminView,clientId:state.session.user.id,statsOnly:true});
+    }
     content.querySelectorAll('[data-seo-tab]').forEach(function(btn){
-      btn.onclick=function(){seoActiveTab=btn.dataset.seoTab;seoGeo()};
+      btn.onclick=function(){seoActiveTab=btn.dataset.seoTab;seoChartMetric='';seoGeo()};
+    });
+    content.querySelectorAll('[data-seo-metric]').forEach(function(btn){
+      btn.onclick=function(){seoChartMetric=btn.dataset.seoMetric;seoGeo()};
+    });
+    content.querySelectorAll('[data-seo-year]').forEach(function(btn){
+      btn.onclick=function(){seoChartYear=(seoChartYear||new Date().getFullYear())+Number(btn.dataset.seoYear);seoGeo()};
+    });
+    content.querySelectorAll('[data-seo-bar-month].is-drill').forEach(function(btn){
+      btn.onclick=function(){seoSelectedMonth=btn.dataset.seoBarMonth;seoGeo()};
     });
     var moSel=content.querySelector('[data-seo-month]');
-    if(moSel)moSel.onchange=function(){seoSelectedMonth=this.value;seoGeo()};
+    if(moSel)moSel.onchange=function(){seoSelectedMonth=this.value;seoChartYear=Number(this.value.slice(0,4))||seoChartYear;seoGeo()};
     var tpSel=content.querySelector('[data-client-task-pillar]');
     if(tpSel)tpSel.onchange=function(){seoTaskPillarFilter=this.value;seoGeo()};
     var tsSel=content.querySelector('[data-client-task-status]');

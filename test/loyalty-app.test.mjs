@@ -720,7 +720,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
   assert.match(adminHtml, /admin-workspace\.js\?v=24/);
-  assert.match(adminHtml, /workspace\.css\?v=35/);
+  assert.match(adminHtml, /workspace\.css\?v=36/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
@@ -746,9 +746,10 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=10/);
-  assert.match(dashHtml, /client\.js\?v=95/);
-  assert.match(dashHtml, /workspace\.css\?v=35/);
-  for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
+  assert.match(dashHtml, /client\.js\?v=96/);
+  assert.match(dashHtml, /google\.js\?v=15/);
+  assert.match(dashHtml, /workspace\.css\?v=36/);
+  for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
   assert.ok(!client.includes('internal_notes'), 'client.js must never query or render internal_notes');

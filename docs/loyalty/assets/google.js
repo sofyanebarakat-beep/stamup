@@ -122,6 +122,11 @@ window.StamupGoogle=(function(){
     async function load(){
       if(!main()){figures=null;return drawData()}
       if(o.adminView&&!own&&shared===false){figures={hidden:true};return drawData()}
+      if(o.statsOnly){
+        var rm=await o.db.from('client_google_metrics_daily').select('metric,metric_date,value').eq('client_id',o.clientId);
+        figures=rm.error?{error:true}:{months:[],summary:{},reviews:[],metrics:rm.data||[]};
+        drawData();if(!figures.error)loadHistory();return;
+      }
       var r=await Promise.all([o.db.rpc('google_reputation_summary'),page(),o.db.from('client_google_metrics_daily').select('metric,metric_date,value').eq('client_id',o.clientId),o.db.rpc('google_reviews_by_month'),rules?null:o.db.from('client_google_review_settings').select('notify_email,auto_location_id,auto_min_rating,auto_texts').eq('client_id',o.clientId).maybeSingle()]);
       figures=r[0].error||r[1].error||r[2].error||r[3].error?{error:true}:{months:r[3].data||[],summary:r[0].data||{},reviews:r[1].data||[],metrics:r[2].data||[]};
       if(r[4]&&!r[4].error)drawRules(r[4].data);
@@ -250,6 +255,14 @@ window.StamupGoogle=(function(){
     }
     function drawData(){
       if(!area.isConnected)return;
+      if(o.statsOnly){
+        if(!figures||!main()){area.innerHTML='';return}
+        if(figures.hidden||figures.error){area.innerHTML='<section class="panel google-data"><h2>Google Business Profile · Statistiques réelles</h2><p class="ws-muted">'+(figures.hidden?'Ce commerçant n’a pas activé « Partager mes avis et statistiques Google avec Stamup ». Lui seul les voit, dans son propre espace.':'Les statistiques Google n’ont pas pu être chargées.')+'</p></section>';return}
+        var waitReal=reason(last.metrics,'Vos statistiques');
+        area.innerHTML='<section class="google-data"><h2>Google Business Profile · Données réelles</h2><div data-google-stats></div>'+(waitReal?'<div class="notice">'+esc(waitReal)+'</div>':'')+'</section>';
+        drawStats();
+        return;
+      }
       var f=figures,manual=document.querySelector('[data-google-manual]');
       if(manual)manual.hidden=!!(f&&f.summary&&f.summary.total_reviews!=null); // never two ratings on the same page
       if(!f||!main()){area.innerHTML='';return}
