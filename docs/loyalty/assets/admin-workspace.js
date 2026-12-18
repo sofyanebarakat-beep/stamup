@@ -61,7 +61,7 @@ window.StamupAdminWorkspace = (function () {
     var cols = [
       ['loyalty', 'Loyalty'],
       ['analytics', 'Analytics'],
-      ['seo_geo', 'SEO / GEO'],
+      ['seo_geo', 'Visibilité & SEO'],
       ['social_media', 'Social Media'],
       ['content_calendar', 'Content Calendar'],
       ['credits', 'Crédits'],
@@ -386,8 +386,35 @@ window.StamupAdminWorkspace = (function () {
     };
   }
 
-  // ---------- 3. Super Admin Analytics (Visiteurs), SEO / GEO & Social Media Reports ----------
-  var repState = { client: '', month: monthStart(new Date()), entryDate: new Date().toISOString().slice(0, 10) };
+  // ---------- 3. Super Admin Analytics (Visiteurs), Visibilité & SEO (4 piliers) & Social Media Reports ----------
+  var repState = { client: '', month: monthStart(new Date()), entryDate: new Date().toISOString().slice(0, 10), seoTab: 'advanced_seo' };
+
+  function adminSeoPillars(seo) {
+    var rawTasks = Array.isArray(seo && seo.tasks) ? seo.tasks : [], regular = [], meta = null;
+    rawTasks.forEach(function (t) {
+      if (t && t.type === '__pillars_v1' && t.pillars) meta = t.pillars;
+      else regular.push(t);
+    });
+    var src = (seo && seo.pillars) || meta || {};
+    return {
+      regular: regular,
+      advanced_seo: Object.assign({ status: '', tech_score: '', top10: '', notes: '', keywords: [], actions: [] }, src.advanced_seo || {}),
+      geo: Object.assign({ status: '', citations: '', score: '', prompts_count: '', notes: '', queries: [], actions: [] }, src.geo || {}),
+      aeo: Object.assign({ status: '', snippets: '', questions_count: '', schema_status: '', notes: '', questions: [], actions: [] }, src.aeo || {}),
+      local_seo: Object.assign({ status: '', pack_rank: '', map_actions: '', notes: '', citations: [], actions: [] }, src.local_seo || {})
+    };
+  }
+  function parsePipeTasks(raw) {
+    return String(raw || '').split('\n').map(function (l) {
+      var p = l.split('|').map(function (s) { return s.trim(); });
+      if (!p[0]) return null;
+      var st = ['todo', 'in_progress', 'completed'].indexOf(p[0]) >= 0 ? p[0] : 'todo';
+      return { status: st, title: p[1] || p[0] };
+    }).filter(Boolean);
+  }
+  function fmtPipeTasks(arr) {
+    return (Array.isArray(arr) ? arr : []).map(function (t) { return [t.status || 'todo', t.title || ''].join(' | '); }).join('\n');
+  }
 
   function renderReports(ctx) {
     var box = ctx.box, db = ctx.db, state = ctx.state;
@@ -403,12 +430,24 @@ window.StamupAdminWorkspace = (function () {
       return '<tr><td><strong>' + e(a.entry_date) + '</strong></td><td>' + (a.visitors || 0) + '</td><td>' + (a.page_views || 0) + '</td><td>' + ((a.calls || 0) + (a.directions || 0) + (a.leads || 0)) + '</td><td><small>' + e(a.notes || '—') + '</small></td><td><button type="button" class="small-btn" data-edit-an="' + e(a.entry_date) + '">Modifier</button> <button type="button" class="small-btn danger" data-del-an="' + e(a.id) + '">×</button></td></tr>';
     }).join('');
 
-    var kwLines = (Array.isArray(seo.keywords) ? seo.keywords : []).map(function (k) {
+    var ap = adminSeoPillars(seo), adv = ap.advanced_seo, geoP = ap.geo, aeoP = ap.aeo, locP = ap.local_seo;
+    var advKws = adv.keywords && adv.keywords.length ? adv.keywords : (Array.isArray(seo.keywords) ? seo.keywords : []);
+    var kwLines = advKws.map(function (k) {
       return [k.keyword || '', k.current_rank != null ? k.current_rank : (k.position || ''), k.previous_rank != null ? k.previous_rank : ''].join(' | ');
     }).join('\n');
-    var taskLines = (Array.isArray(seo.tasks) ? seo.tasks : []).map(function (t) {
-      return [t.status || 'todo', t.title || ''].join(' | ');
+    var advActionLines = fmtPipeTasks(adv.actions && adv.actions.length ? adv.actions : ap.regular);
+    var geoQueryLines = (Array.isArray(geoP.queries) ? geoP.queries : []).map(function (q) {
+      return [q.prompt || '', q.engine || 'ChatGPT', q.result || ''].join(' | ');
     }).join('\n');
+    var geoActionLines = fmtPipeTasks(geoP.actions);
+    var aeoQuestionLines = (Array.isArray(aeoP.questions) ? aeoP.questions : []).map(function (q) {
+      return [q.question || '', q.answer_status || ''].join(' | ');
+    }).join('\n');
+    var aeoActionLines = fmtPipeTasks(aeoP.actions);
+    var locCitationLines = (Array.isArray(locP.citations) ? locP.citations : []).map(function (c) {
+      return [c.directory || '', c.status || ''].join(' | ');
+    }).join('\n');
+    var locActionLines = fmtPipeTasks(locP.actions);
     var recentLines = (Array.isArray(soc.recent_content) ? soc.recent_content : []).map(function (c) {
       return [c.platform || 'Instagram', c.title || '', c.metric || ''].join(' | ');
     }).join('\n');
@@ -419,7 +458,7 @@ window.StamupAdminWorkspace = (function () {
       return '<tr><td>' + e(x.entry_date) + '</td><td>' + (x.platform === 'meta_ads' ? 'Meta Ads' : 'Google Ads') + '</td><td><strong>' + e(x.campaign_name) + '</strong></td><td>' + e(x.spend_eur) + ' €</td><td>' + (x.clicks || 0) + '</td><td>' + (x.leads || 0) + '</td><td><button type="button" class="small-btn danger" data-del-ads="' + e(x.id) + '">×</button></td></tr>';
     }).join('');
 
-    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'SEO / GEO & Social Media', 'Saisissez les métriques, mots-clés, tâches IA/GEO et performances réseaux sociaux par client et par mois.') +
+    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'Visibilité & SEO, Analytics & Social Media', 'Pilotez les 4 piliers Visibilité & SEO (Advanced SEO, GEO, AEO, Local SEO), les visiteurs et les performances sociales par client et par mois.') +
       '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
         '<select data-rep-client aria-label="Client">' + (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (repState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
         '<input class="ws-range" type="month" data-rep-month value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois du rapport">' +
@@ -440,18 +479,56 @@ window.StamupAdminWorkspace = (function () {
       (analyticsRows ? '<div class="table-wrap" style="margin-top:16px"><table class="data-table"><thead><tr><th>Date</th><th>Visiteurs</th><th>Vues</th><th>Contacts</th><th>Note</th><th></th></tr></thead><tbody>' + analyticsRows + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:12px">Aucune entrée visiteurs enregistrée pour ce client.</p>') +
       '</section>' +
       '<div class="ws-two">' +
-        '<section class="panel"><div class="panel-head"><div><h2>SEO / GEO</h2><p>Visibilité locale, Google Business Profile et tâches GEO.</p></div></div>' +
-        '<form data-seo-form><div class="form-grid">' +
-          '<label class="lp-field"><span>Statut SEO local</span><input name="local_seo_status" placeholder="Ex. En hausse / Optimisé" value="' + e(seo.local_seo_status || '') + '"></label>' +
-          '<label class="lp-field"><span>Google Business Profile</span><input name="google_business_status" placeholder="Ex. Vérifié · 4.9★" value="' + e(seo.google_business_status || '') + '"></label>' +
-          '<label class="lp-field"><span>Impressions recherche</span><input type="number" min="0" name="impressions" value="' + e(seo.impressions || 0) + '"></label>' +
-          '<label class="lp-field"><span>Clics recherche</span><input type="number" min="0" name="clicks" value="' + e(seo.clicks || 0) + '"></label>' +
-          '<label class="lp-field wide"><span>Résumé de visibilité</span><textarea name="visibility_summary" rows="2">' + e(seo.visibility_summary || '') + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Mots-clés (1 par ligne : mot-clé | rang actuel | rang précédent)</span><textarea name="keywords" rows="4" placeholder="boucherie nice | 2 | 5">' + e(kwLines) + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Tâches IA / GEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="tasks" rows="4" placeholder="in_progress | Ajouter FAQ structurée">' + e(taskLines) + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Actions recommandées</span><textarea name="recommendations" rows="2">' + e(seo.recommendations || '') + '</textarea></label>' +
-          '<label class="lp-field wide"><span>Rapport mensuel</span><textarea name="monthly_report" rows="3">' + e(seo.monthly_report || '') + '</textarea></label>' +
-        '</div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer SEO / GEO</button></div><p class="lp-message" data-seo-msg></p></form></section>' +
+        '<section class="panel"><div class="panel-head"><div><h2>Visibilité &amp; SEO (4 piliers)</h2><p>Renseignez les données suivies pour <strong>Advanced SEO</strong>, <strong>GEO</strong>, <strong>AEO</strong> et <strong>Local SEO</strong>.</p></div><button class="small-btn" type="button" data-seed-seo>Remplir un modèle type</button></div>' +
+        '<div class="cr-main-tabs" role="tablist" aria-label="Piliers Visibilité & SEO" style="margin:0 0 14px">' +
+          [['advanced_seo', 'Advanced SEO'], ['geo', 'GEO (IA)'], ['aeo', 'AEO'], ['local_seo', 'Local SEO']].map(function (t) {
+            return '<button type="button" role="tab" data-admin-seo-tab="' + t[0] + '" aria-selected="' + (repState.seoTab === t[0]) + '">' + t[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<form data-seo-form>' +
+          '<div class="form-grid" data-admin-seo-pane="advanced_seo"' + (repState.seoTab === 'advanced_seo' ? '' : ' hidden') + '>' +
+            '<label class="lp-field"><span>Statut Advanced SEO</span><input name="adv_status" placeholder="Ex. Top 3 Google · +18 %" value="' + e(adv.status || '') + '"></label>' +
+            '<label class="lp-field"><span>Score technique SEO</span><input name="adv_tech_score" placeholder="Ex. 94 / 100" value="' + e(adv.tech_score || '') + '"></label>' +
+            '<label class="lp-field"><span>Impressions recherche</span><input type="number" min="0" name="impressions" value="' + e(seo.impressions || 0) + '"></label>' +
+            '<label class="lp-field"><span>Clics recherche</span><input type="number" min="0" name="clicks" value="' + e(seo.clicks || 0) + '"></label>' +
+            '<label class="lp-field"><span>Mots-clés Top 10</span><input name="adv_top10" placeholder="Ex. 12" value="' + e(adv.top10 || '') + '"></label>' +
+            '<label class="lp-field wide"><span>Mots-clés (1 par ligne : mot-clé | rang actuel | rang précédent)</span><textarea name="keywords" rows="3" placeholder="boucherie nice | 2 | 5">' + e(kwLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Actions Advanced SEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="adv_actions" rows="3" placeholder="completed | Optimisation balises Title &amp; Meta">' + e(advActionLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Note Advanced SEO</span><input name="adv_notes" placeholder="Ex. Gains sur les requêtes locales principales" value="' + e(adv.notes || '') + '"></label>' +
+          '</div>' +
+          '<div class="form-grid" data-admin-seo-pane="geo"' + (repState.seoTab === 'geo' ? '' : ' hidden') + '>' +
+            '<label class="lp-field"><span>Statut GEO (IA)</span><input name="geo_status" placeholder="Ex. Recommandé IA" value="' + e(geoP.status || '') + '"></label>' +
+            '<label class="lp-field"><span>Citations IA (ce mois)</span><input name="geo_citations" placeholder="Ex. 18" value="' + e(geoP.citations || '') + '"></label>' +
+            '<label class="lp-field"><span>Score visibilité IA</span><input name="geo_score" placeholder="Ex. 82 %" value="' + e(geoP.score || '') + '"></label>' +
+            '<label class="lp-field"><span>Prompts suivis</span><input name="geo_prompts" placeholder="Ex. 12" value="' + e(geoP.prompts_count || '') + '"></label>' +
+            '<label class="lp-field wide"><span>Requêtes IA (1 par ligne : prompt | moteur | résultat)</span><textarea name="geo_queries" rows="3" placeholder="Meilleur artisan du quartier | ChatGPT | Cité Top 3">' + e(geoQueryLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Actions GEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="geo_actions" rows="3" placeholder="in_progress | Renforcer les mentions d’autorité locale">' + e(geoActionLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Note GEO</span><input name="geo_notes" placeholder="Ex. Apparaît désormais sur Gemini &amp; ChatGPT" value="' + e(geoP.notes || '') + '"></label>' +
+          '</div>' +
+          '<div class="form-grid" data-admin-seo-pane="aeo"' + (repState.seoTab === 'aeo' ? '' : ' hidden') + '>' +
+            '<label class="lp-field"><span>Statut AEO</span><input name="aeo_status" placeholder="Ex. Optimisé" value="' + e(aeoP.status || '') + '"></label>' +
+            '<label class="lp-field"><span>Extraits gagnés (Snippets)</span><input name="aeo_snippets" placeholder="Ex. 6" value="' + e(aeoP.snippets || '') + '"></label>' +
+            '<label class="lp-field"><span>Questions (PAA) couvertes</span><input name="aeo_questions_count" placeholder="Ex. 14" value="' + e(aeoP.questions_count || '') + '"></label>' +
+            '<label class="lp-field"><span>Schema / JSON-LD</span><input name="aeo_schema" placeholder="Ex. Actif ✓" value="' + e(aeoP.schema_status || '') + '"></label>' +
+            '<label class="lp-field wide"><span>Questions directes (1 par ligne : question | résultat)</span><textarea name="aeo_questions" rows="3" placeholder="Horaires &amp; commandes en ligne ? | Réponse directe #1">' + e(aeoQuestionLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Actions AEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="aeo_actions" rows="3" placeholder="completed | Ajout FAQ structurée Schema.org">' + e(aeoActionLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Note AEO</span><input name="aeo_notes" placeholder="Ex. 6 nouvelles réponses captées sur Google" value="' + e(aeoP.notes || '') + '"></label>' +
+          '</div>' +
+          '<div class="form-grid" data-admin-seo-pane="local_seo"' + (repState.seoTab === 'local_seo' ? '' : ' hidden') + '>' +
+            '<label class="lp-field"><span>Statut Local SEO</span><input name="local_seo_status" placeholder="Ex. Top 3 Pack Local" value="' + e(locP.status || seo.local_seo_status || '') + '"></label>' +
+            '<label class="lp-field"><span>Google Business Profile</span><input name="google_business_status" placeholder="Ex. Vérifié · 4.9★" value="' + e(seo.google_business_status || '') + '"></label>' +
+            '<label class="lp-field"><span>Position Pack Local</span><input name="loc_pack_rank" placeholder="Ex. #1 Maps" value="' + e(locP.pack_rank || '') + '"></label>' +
+            '<label class="lp-field"><span>Appels &amp; itinéraires Maps</span><input name="loc_map_actions" placeholder="Ex. 142" value="' + e(locP.map_actions || '') + '"></label>' +
+            '<label class="lp-field wide"><span>Annuaires locaux / NAP (1 par ligne : annuaire | statut)</span><textarea name="loc_citations" rows="3" placeholder="Google Maps | Vérifié ✓">' + e(locCitationLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Actions Local SEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="loc_actions" rows="3" placeholder="completed | Synchronisation horaires &amp; catégories GBP">' + e(locActionLines) + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Note Local SEO</span><input name="loc_notes" placeholder="Ex. Forte hausse des demandes d’itinéraire" value="' + e(locP.notes || '') + '"></label>' +
+          '</div>' +
+          '<div class="form-grid" style="margin-top:12px;padding-top:12px;border-top:1px solid #EAE6DC">' +
+            '<label class="lp-field wide"><span>Résumé global de visibilité</span><textarea name="visibility_summary" rows="2">' + e(seo.visibility_summary || '') + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Actions recommandées</span><textarea name="recommendations" rows="2">' + e(seo.recommendations || '') + '</textarea></label>' +
+            '<label class="lp-field wide"><span>Rapport mensuel</span><textarea name="monthly_report" rows="2">' + e(seo.monthly_report || '') + '</textarea></label>' +
+          '</div>' +
+        '<div class="form-actions"><button class="lp-primary" type="submit">Enregistrer Visibilité &amp; SEO</button></div><p class="lp-message" data-seo-msg></p></form></section>' +
 
         '<section class="panel"><div class="panel-head"><div><h2>Social Media</h2><p>Performances mensuelles et contenus récents.</p></div></div>' +
         '<form data-social-form><div class="form-grid">' +
@@ -582,6 +659,56 @@ window.StamupAdminWorkspace = (function () {
       };
     }
 
+    box.querySelectorAll('[data-admin-seo-tab]').forEach(function (tb) {
+      tb.onclick = function () {
+        repState.seoTab = tb.dataset.adminSeoTab;
+        box.querySelectorAll('[data-admin-seo-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b === tb)); });
+        box.querySelectorAll('[data-admin-seo-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoPane !== repState.seoTab; });
+      };
+    });
+    var seedSeoBtn = box.querySelector('[data-seed-seo]');
+    if (seedSeoBtn) {
+      seedSeoBtn.onclick = function () {
+        var f = box.querySelector('[data-seo-form]');
+        var city = (curShop.city || 'votre ville').trim();
+        var biz = (curShop.business_name || 'Votre commerce').trim();
+        f.elements.adv_status.value = 'En hausse · +24 %';
+        f.elements.adv_tech_score.value = '94 / 100';
+        f.elements.impressions.value = 6420;
+        f.elements.clicks.value = 485;
+        f.elements.adv_top10.value = '9';
+        f.elements.keywords.value = biz.toLowerCase() + ' ' + city.toLowerCase() + ' | 1 | 3\nmeilleur commerce ' + city.toLowerCase() + ' | 2 | 6\ncarte fidélité ' + city.toLowerCase() + ' | 3 | 8';
+        f.elements.adv_actions.value = 'completed | Audit technique & vitesse mobile\ncompleted | Optimisation balises Title, H1 et maillage interne\nin_progress | Nouveaux contenus locaux ciblés';
+        f.elements.adv_notes.value = 'Progression nette des positions sur les requêtes principales à ' + city + '.';
+        f.elements.geo_status.value = 'Recommandé IA';
+        f.elements.geo_citations.value = '14';
+        f.elements.geo_score.value = '82 %';
+        f.elements.geo_prompts.value = '10';
+        f.elements.geo_queries.value = 'Où trouver un bon commerce à ' + city + ' | ChatGPT | Cité Top 3\nRecommandation locale ' + biz + ' | Gemini | Recommandé\nAvis & horaires ' + biz + ' | Perplexity | Source vérifiée';
+        f.elements.geo_actions.value = 'completed | Structuration entité & données marque Stamup\nin_progress | Renforcement des citations tierces locales';
+        f.elements.geo_notes.value = 'Votre établissement est désormais régulièrement cité dans les réponses IA.';
+        f.elements.aeo_status.value = 'Optimisé';
+        f.elements.aeo_snippets.value = '5';
+        f.elements.aeo_questions_count.value = '12';
+        f.elements.aeo_schema.value = 'Actif ✓';
+        f.elements.aeo_questions.value = 'Quels sont les horaires de ' + biz + ' ? | Réponse directe #1\nComment obtenir la carte de fidélité ? | Extrait PAA\nOù se situe ' + biz + ' à ' + city + ' ? | Réponse vocale ✓';
+        f.elements.aeo_actions.value = 'completed | Données structurées Schema LocalBusiness + FAQ\nin_progress | Optimisation des réponses courtes pour la recherche vocale';
+        f.elements.aeo_notes.value = '5 réponses directes actives sur les questions fréquentes clients.';
+        f.elements.local_seo_status.value = 'Top 3 Pack Local';
+        f.elements.google_business_status.value = 'Vérifié · Optimisé';
+        f.elements.loc_pack_rank.value = '#1 Maps';
+        f.elements.loc_map_actions.value = '148';
+        f.elements.loc_citations.value = 'Google Maps | Vérifié ✓\nApple Plans | Vérifié ✓\nPagesJaunes / Bing Places | Synchronisé ✓';
+        f.elements.loc_actions.value = 'completed | Catégories, attributs et photos Google Business à jour\ncompleted | Cohérence NAP (Nom, Adresse, Téléphone)';
+        f.elements.loc_notes.value = 'Très forte visibilité sur Google Maps dans le secteur de ' + city + '.';
+        f.elements.visibility_summary.value = 'Excellente dynamique ce mois-ci sur les 4 piliers (Advanced SEO, GEO, AEO et Local SEO) pour ' + biz + '.';
+        f.elements.recommendations.value = 'Continuer la publication de posts Google Business hebdomadaires et la collecte régulière d’avis 5★.';
+        f.elements.monthly_report.value = 'Rapport complet validé : progression des clics organiques (+24 %), présence IA active (GEO) et Top 3 Google Maps (Local SEO).';
+        var m = f.querySelector('[data-seo-msg]');
+        if (m) { m.style.color = '#15803D'; m.textContent = 'Modèle 4 piliers pré-rempli ✓ Ajustez si besoin puis cliquez sur « Enregistrer Visibilité & SEO ».'; }
+      };
+    }
+
     box.querySelector('[data-seo-form]').onsubmit = async function (ev) {
       ev.preventDefault();
       var f = ev.currentTarget, fd = new FormData(f), msg = f.querySelector('[data-seo-msg]');
@@ -589,12 +716,59 @@ window.StamupAdminWorkspace = (function () {
         var p = l.split('|').map(function (s) { return s.trim(); });
         return p[0] ? { keyword: p[0], current_rank: p[1] || '—', previous_rank: p[2] || '—' } : null;
       }).filter(Boolean);
-      var tasks = String(fd.get('tasks') || '').split('\n').map(function (l) {
+      var advActions = parsePipeTasks(fd.get('adv_actions'));
+      var geoActions = parsePipeTasks(fd.get('geo_actions'));
+      var aeoActions = parsePipeTasks(fd.get('aeo_actions'));
+      var locActions = parsePipeTasks(fd.get('loc_actions'));
+      var geoQueries = String(fd.get('geo_queries') || '').split('\n').map(function (l) {
         var p = l.split('|').map(function (s) { return s.trim(); });
-        if (!p[0]) return null;
-        var st = ['todo', 'in_progress', 'completed'].indexOf(p[0]) >= 0 ? p[0] : 'todo';
-        return { status: st, title: p[1] || p[0] };
+        return p[0] ? { prompt: p[0], engine: p[1] || 'ChatGPT', result: p[2] || '—' } : null;
       }).filter(Boolean);
+      var aeoQuestions = String(fd.get('aeo_questions') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { question: p[0], answer_status: p[1] || 'Suivi' } : null;
+      }).filter(Boolean);
+      var locCitations = String(fd.get('loc_citations') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { directory: p[0], status: p[1] || 'Vérifié' } : null;
+      }).filter(Boolean);
+      var pillarsPayload = {
+        advanced_seo: {
+          status: String(fd.get('adv_status') || '').trim(),
+          tech_score: String(fd.get('adv_tech_score') || '').trim(),
+          top10: String(fd.get('adv_top10') || '').trim(),
+          notes: String(fd.get('adv_notes') || '').trim(),
+          keywords: keywords,
+          actions: advActions
+        },
+        geo: {
+          status: String(fd.get('geo_status') || '').trim(),
+          citations: String(fd.get('geo_citations') || '').trim(),
+          score: String(fd.get('geo_score') || '').trim(),
+          prompts_count: String(fd.get('geo_prompts') || '').trim(),
+          notes: String(fd.get('geo_notes') || '').trim(),
+          queries: geoQueries,
+          actions: geoActions
+        },
+        aeo: {
+          status: String(fd.get('aeo_status') || '').trim(),
+          snippets: String(fd.get('aeo_snippets') || '').trim(),
+          questions_count: String(fd.get('aeo_questions_count') || '').trim(),
+          schema_status: String(fd.get('aeo_schema') || '').trim(),
+          notes: String(fd.get('aeo_notes') || '').trim(),
+          questions: aeoQuestions,
+          actions: aeoActions
+        },
+        local_seo: {
+          status: String(fd.get('local_seo_status') || '').trim(),
+          pack_rank: String(fd.get('loc_pack_rank') || '').trim(),
+          map_actions: String(fd.get('loc_map_actions') || '').trim(),
+          notes: String(fd.get('loc_notes') || '').trim(),
+          citations: locCitations,
+          actions: locActions
+        }
+      };
+      var combinedTasks = [{ type: '__pillars_v1', pillars: pillarsPayload }].concat(advActions, geoActions, aeoActions, locActions);
       var sess = (await db.auth.getSession()).data.session;
       var r = await db.from('seo_geo_metrics').upsert({
         client_id: repState.client,
@@ -605,14 +779,14 @@ window.StamupAdminWorkspace = (function () {
         clicks: Number(fd.get('clicks')) || 0,
         visibility_summary: String(fd.get('visibility_summary') || '').trim() || null,
         keywords: keywords,
-        tasks: tasks,
+        tasks: combinedTasks,
         recommendations: String(fd.get('recommendations') || '').trim() || null,
         monthly_report: String(fd.get('monthly_report') || '').trim() || null,
         updated_by: sess && sess.user ? sess.user.id : null,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'client_id,report_month' });
       msg.style.color = r.error ? '#c53939' : '#15803D';
-      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Rapport SEO / GEO enregistré ✓';
+      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Rapport Visibilité & SEO (4 piliers) enregistré ✓';
       if (!r.error) await ctx.reload();
     };
 

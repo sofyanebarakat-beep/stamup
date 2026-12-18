@@ -650,7 +650,7 @@ test('Client dashboard exposes Google Wallet tracking, reach, pass preview toggl
     assert.ok(client.includes(token), token);
   }
   assert.match(css, /\.gw-pill\.is-saved[\s\S]*\.gw-pass[\s\S]*\.em-wallet-prev/);
-  assert.match(dashboard, /client\.js\?v=93/);
+  assert.match(dashboard, /client\.js\?v=\d+/);
 });
 
 test('Settings exposes Position du commerce and Informations du commerce tabs with auto-detect confirmation and green verified state', async () => {
@@ -719,7 +719,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=22/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=23/);
   assert.match(adminHtml, /workspace\.css\?v=33/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -731,4 +731,31 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
   assert.match(arch, /create table if not exists public\.marketing_email_tracking/);
   assert.match(arch, /Edge Function: loyalty-track/);
   assert.match(arch, /send_marketing_email/);
+});
+
+test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GEO, AEO, Local SEO across client, admin, packs and pricing', async () => {
+  const [dashHtml, client, workspace, packs, frPricing, enPricing] = await Promise.all([
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/assets/packs.js'),
+    file('tarifs/index.html'),
+    file('en/digital-loyalty-card/pricing/index.html'),
+  ]);
+  assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
+  assert.match(dashHtml, /packs\.js\?v=10/);
+  assert.match(dashHtml, /client\.js\?v=94/);
+  for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'data-seo-tab', '__pillars_v1']) {
+    assert.ok(client.includes(token), `client.js missing ${token}`);
+  }
+  for (const token of ['adminSeoPillars', 'data-admin-seo-tab', 'data-admin-seo-pane', 'data-seed-seo', '__pillars_v1', "'seo_geo', 'Visibilité & SEO'"]) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
+  }
+  for (const token of ["seo_geo:'Visibilité & SEO'", 'Advanced SEO', 'GEO', 'AEO', 'Local SEO']) {
+    assert.ok(packs.includes(token), `packs.js missing ${token}`);
+  }
+  assert.match(frPricing, /<span class="lp-feat-label">Visibilité &amp; SEO<\/span>/);
+  assert.match(frPricing, /Advanced SEO[\s\S]*GEO[\s\S]*AEO[\s\S]*Local SEO/);
+  assert.match(enPricing, /<span class="lp-feat-label">Visibility &amp; SEO<\/span>/);
+  assert.match(enPricing, /Advanced SEO[\s\S]*GEO[\s\S]*AEO[\s\S]*Local SEO/);
 });

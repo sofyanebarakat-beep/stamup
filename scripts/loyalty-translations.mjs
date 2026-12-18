@@ -310,7 +310,7 @@ const rows = [
   ["€29.99 / month, excl. tax", "29,99 € / mes, sin IVA", "29,99 € / mese, IVA esclusa", "29,99 € / Monat, zzgl. MwSt."],
   ["€149.99 / month, excl. tax", "149,99 € / mes, sin IVA", "149,99 € / mese, IVA esclusa", "149,99 € / Monat, zzgl. MwSt."],
   ["Unlimited customers, Google reviews, Magic Avis, Analytics, team and messaging", "Clientes ilimitados, reseñas de Google, Magic Avis, Analytics, equipo y mensajería", "Clienti illimitati, recensioni Google, Magic Avis, Analytics, team e messaggistica", "Unbegrenzte Kunden, Google-Bewertungen, Magic Avis, Analytics, Team und Nachrichten"],
-  ["Unlimited customers, SEO / GEO, social media, content calendar and ads", "Clientes ilimitados, SEO / GEO, redes sociales, calendario de contenidos y publicidad", "Clienti illimitati, SEO / GEO, social media, calendario dei contenuti e pubblicità", "Unbegrenzte Kunden, SEO / GEO, Social Media, Redaktionsplan und Werbung"],
+  ["Unlimited customers, Visibility & SEO (Advanced SEO, GEO, AEO, Local SEO), social media, content calendar and ads", "Clientes ilimitados, Visibilidad y SEO (Advanced SEO, GEO, AEO, Local SEO), redes sociales, calendario de contenidos y publicidad", "Clienti illimitati, Visibilità & SEO (Advanced SEO, GEO, AEO, Local SEO), social media, calendario dei contenuti e pubblicità", "Unbegrenzte Kunden, Sichtbarkeit & SEO (Advanced SEO, GEO, AEO, Local SEO), Social Media, Redaktionsplan und Werbung"],
   ["Bloom", "Bloom", "Bloom", "Bloom"],
   ["Grow", "Grow", "Grow", "Grow"],
   ["Your digital card with your logo and colour", "Tu tarjeta digital con tu logo y tu color", "La tua carta digitale con il tuo logo e il tuo colore", "Ihre digitale Karte mit Ihrem Logo und Ihrer Farbe"],
