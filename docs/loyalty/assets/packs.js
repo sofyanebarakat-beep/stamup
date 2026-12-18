@@ -13,7 +13,7 @@ window.StamupPacks=(function(){
   function get(id){return LIST.find(function(p){return p.id===id})||LIST[0]}
   function customerLimit(features){var p=get(features&&features.pack);return p.maxCustomers||null}
   function isCustomShop(shopName){return/boucherie\s+de\s+la\s+gare/i.test(String(shopName||''))}
-  function effectivePrice(p,shopName){return p&&p.id==='grow'&&isCustomShop(shopName)?100:p.price}
+  function effectivePrice(p,shopName){return p&&p.id==='grow'&&isCustomShop(shopName)?250:p.price}
   function formatEur(v){return v?new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2}).format(v)+' €':'0 €'}
   function price(p,shopName){return formatEur(effectivePrice(p,shopName))}
   function per(p){return p.price?'HT / mois':'/ mois'}
@@ -69,7 +69,7 @@ window.StamupPacks=(function(){
   }
   function cellText(val){return val===true?'Inclus ✓':val===false?'Non inclus ✕':String(val)}
   function render(ctx){
-    var f=ctx.state.features||{},shopName=(ctx.state.profile&&ctx.state.profile.business_name)||'',now=get(f.pack),wanted=asked(ctx.state.creditRequests),more=extras(f),rank=LIST.indexOf(now),esc=ctx.esc,limit=customerLimit(f),hasCount=Array.isArray(ctx.state.members),count=hasCount?ctx.state.members.length:null;
+    var f=ctx.state.features||{},shopName=(ctx.state.profile&&ctx.state.profile.business_name)||'',customShop=isCustomShop(shopName),now=get(f.pack),wanted=asked(ctx.state.creditRequests),more=extras(f),rank=LIST.indexOf(now),esc=ctx.esc,limit=customerLimit(f),hasCount=Array.isArray(ctx.state.members),count=hasCount?ctx.state.members.length:null;
     var quotaNotice='';
     if(hasCount&&limit){
       quotaNotice=count>=limit
@@ -85,7 +85,7 @@ window.StamupPacks=(function(){
       var listDisp=yearlyBilling?formatEur(Math.round((p.price*0.8)*100)/100):formatEur(p.price);
       var extra='<div class="pack-extra"><span class="pack-extra-icon" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><div><strong>Comprend 1 établissement et 1 carte de fidélité</strong>'+(native?'':'<p>Besoin de plus ? Ajoutez tout établissement ou carte supplémentaire pour seulement <em>17 €/mois</em>.</p>')+'</div></div>';
       return'<article class="panel pack-card'+(current?' is-current':'')+'"><div class="pack-top"><h2>'+p.name+'</h2>'+(current?'<span class="badge active">Votre pack</span>':request?'<span class="badge pending">Demande envoyée</span>':reduced?'<span class="badge active">Tarif partenaire</span>':'')+'</div><p class="pack-text">'+p.text+'</p>'+
-        (native?'':'<p class="pack-price">'+(reduced?'<s style="color:#8E897D;font-size:15px;font-weight:600;margin-right:6px">'+listDisp+'</s> ':'')+'<strong>'+displayPrice(p,shopName)+'</strong> '+per(p)+(reduced?' <small style="font-size:12px;font-weight:700;color:#15803D">(Tarif spécial)</small>':'')+(yearlyBilling&&p.price?' <small style="font-size:12px;font-weight:700;color:#8A6200">(−20 % annuel)</small>':'')+'</p>')+
+        (native?'':'<p class="pack-price">'+(reduced?'<s style="color:#8E897D;font-size:15px;font-weight:600;margin-right:6px">'+listDisp+'</s> ':'')+'<strong>'+displayPrice(p,shopName)+'</strong> '+(p.price?(customShop?'/ mois':per(p)):'/ mois')+(reduced?' <small style="font-size:12px;font-weight:700;color:#15803D">(Tarif spécial)</small>':'')+(yearlyBilling&&p.price?' <small style="font-size:12px;font-weight:700;color:#8A6200">(−20 % annuel)</small>':'')+'</p>')+
         '<ul class="pack-items">'+p.items.map(function(x){return'<li>'+ctx.icon('check')+'<span>'+x+'</span></li>'}).join('')+'</ul>'+
         extra+
         (current||native?'':'<button class="'+(up&&!request?'lp-primary':'lp-secondary')+'" type="button" data-pack="'+p.id+'"'+(request||ctx.adminView?' disabled':'')+'>'+(request?'Demande en cours':up?'Choisir '+p.name:'Revenir à '+p.name)+'</button>')+'</article>';
@@ -96,14 +96,14 @@ window.StamupPacks=(function(){
         return'<tr><th scope="row"><button type="button" class="pack-feat-btn" data-pack-feat="'+gi+':'+ri+'"><span class="pack-feat-label">'+esc(row.label)+'</span><span class="pack-info-ico" aria-hidden="true">i</span></button></th><td>'+cellHtml(row.stamp,row.sub,esc)+'</td><td>'+cellHtml(row.bloom,row.sub,esc)+'</td><td>'+cellHtml(row.grow,row.sub,esc)+'</td></tr>';
       }).join('');
     }).join('');
-    var compareHtml='<section class="panel pack-compare"><h2>Comparer les packs</h2><p>Cliquez sur une fonctionnalité pour voir le détail complet.</p><div class="pack-table-wrap"><table class="pack-table"><colgroup><col class="pack-col-feat"><col><col><col></colgroup><thead><tr><th>Fonctionnalité</th>'+LIST.map(function(p){return'<th><span class="pack-th-name">'+p.name+'</span>'+(native?'':'<span class="pack-th-price">'+displayPrice(p,shopName)+(p.price?' HT / mois':' / mois')+'</span>')+'</th>'}).join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>';
+    var compareHtml='<section class="panel pack-compare"><h2>Comparer les packs</h2><p>Cliquez sur une fonctionnalité pour voir le détail complet.</p><div class="pack-table-wrap"><table class="pack-table"><colgroup><col class="pack-col-feat"><col><col><col></colgroup><thead><tr><th>Fonctionnalité</th>'+LIST.map(function(p){return'<th><span class="pack-th-name">'+p.name+'</span>'+(native?'':'<span class="pack-th-price">'+displayPrice(p,shopName)+(p.price?(customShop?' / mois':' HT / mois'):' / mois')+'</span>')+'</th>'}).join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>';
     ctx.box.innerHTML=ctx.head('','Mon pack',native?'Ce que comprend votre espace Stamup.':'Changez de pack quand vous en avez besoin.')+
       (wanted&&!native?'<div class="notice" role="status">Votre demande pour le pack <strong>'+wanted.name+'</strong> est envoyée. L’équipe Stamup vous contacte avant toute facturation. Votre pack actuel ne change pas d’ici là.</div>':'')+
       quotaNotice+billingHtml+
       '<div class="pack-grid'+(native?' is-single':'')+'">'+(native?[now]:LIST).map(card).join('')+'</div>'+
       compareHtml+
       (more.length?'<p class="pack-note">Également actif dans votre espace : <strong>'+more.map(esc).join(', ')+'</strong>.</p>':'')+
-      (native?'':'<p class="pack-note">Prix hors taxes. Le budget de vos publicités n’est pas compris. Aucun paiement n’est demandé ici : votre demande est gratuite, et rien n’est facturé sans votre accord.</p>')+
+      (native?'':'<p class="pack-note">'+(customShop?'':'Prix hors taxes. ')+'Le budget de vos publicités n’est pas compris. Aucun paiement n’est demandé ici : votre demande est gratuite, et rien n’est facturé sans votre accord.</p>')+
       (ctx.adminView&&!native?'<p class="pack-note">Vous consultez l’espace de ce client. Changez son pack depuis Client features.</p>':'')+'<p class="lp-message" role="alert"></p>';
     ctx.box.querySelectorAll('[data-pack-billing]').forEach(function(b){b.onclick=function(){yearlyBilling=b.dataset.packBilling==='yearly';render(ctx)}});
     ctx.box.querySelectorAll('[data-pack-feat]').forEach(function(b){b.onclick=function(){

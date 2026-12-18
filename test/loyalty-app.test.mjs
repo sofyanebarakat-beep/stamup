@@ -332,7 +332,9 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     return box.innerHTML;
   };
   assert.match(render(packs), /149,99/);
-  assert.match(render(packs, { features: { pack: 'grow' }, profile: { business_name: 'Boucherie de la Gare' }, creditRequests: [] }), /100,00 €/);
+  const customPack = render(packs, { features: { pack: 'grow' }, profile: { business_name: 'Boucherie de la Gare' }, creditRequests: [] });
+  assert.match(customPack, /250,00 €/);
+  assert.doesNotMatch(customPack, /\b(?:HT|TTC)\b/);
   assert.match(render(packs, { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /100 \/ 100/);
   assert.doesNotMatch(render(await load(true), { features: { pack: 'stamp' }, creditRequests: [], members: new Array(100) }), /€/);
   assert.match(packs.summary({ pack: 'stamp' }, 42), /42 \/ 100/);
@@ -757,7 +759,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
     readFile(new URL('../architecture/visibility-tasks-management.md', import.meta.url), 'utf8'),
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
-  assert.match(dashHtml, /packs\.js\?v=11/);
+  assert.match(dashHtml, /packs\.js\?v=12/);
   assert.match(dashHtml, /client\.js\?v=103/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=37/);
