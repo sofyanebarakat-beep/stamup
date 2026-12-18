@@ -342,7 +342,8 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   const [client, card, dashboard] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/card.js', 'loyalty/dashboard/index.html'].map(file));
   assert.match(client, /customerLimit\(state\.features\)/);
   assert.match(client, /customActivationPreview/);
-  assert.match(client, /MODULE DISPONIBLE SUR APPROBATION/);
+  assert.match(client, /customFeatureActive/);
+  assert.match(client, /MODULE DISPONIBLE IMMÉDIATEMENT/);
   assert.match(client, /feature_activation_requested/);
   for (const route of ['overview','card','customers','visits','rewards','qr','email','geopush','push','protection']) assert.match(client, new RegExp(route+":'loyalty'"));
   assert.match(client, /overview:\['Accueil et programme Fidélité'/);
@@ -760,7 +761,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=12/);
-  assert.match(dashHtml, /client\.js\?v=103/);
+  assert.match(dashHtml, /client\.js\?v=104/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=37/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
@@ -868,7 +869,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/dashboard/index.html'),
     file('loyalty/admin/index.html'),
   ]);
-  assert.match(dashHtml, /client\.js\?v=103/);
+  assert.match(dashHtml, /client\.js\?v=104/);
   assert.match(adminHtml, /admin-workspace\.js\?v=29/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);

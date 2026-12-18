@@ -147,7 +147,7 @@
     document.querySelectorAll('.app-nav [data-route]').forEach(function(a){
       var ok=featureEnabled(a.dataset.route);
       a.hidden=!ok;
-      var locked=!!featureKey(a.dataset.route)&&((customApprovalClient()&&!featureIncluded(a.dataset.route))||(manualClient()&&!featureActive(a.dataset.route)));
+      var locked=!!featureKey(a.dataset.route)&&((customApprovalClient()&&!customFeatureActive(a.dataset.route))||(manualClient()&&!featureActive(a.dataset.route)));
       a.classList.toggle('is-feature-locked',locked);
       if(a.hasAttribute('data-feature')&&ok)anyFeature=true;
     });
@@ -1294,6 +1294,7 @@
   function featureKey(routeName){return{overview:'loyalty',card:'loyalty',customers:'loyalty',visits:'loyalty',rewards:'loyalty',qr:'loyalty',email:'loyalty',geopush:'loyalty',push:'loyalty',protection:'loyalty',analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',chat:'support_chat'}[routeName]||''}
   function featureIncluded(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
   function customApprovalClient(){return!!(window.StamupPacks&&window.StamupPacks.isCustomShop&&window.StamupPacks.isCustomShop(state.profile&&state.profile.business_name))}
+  function customFeatureActive(routeName){var key=featureKey(routeName);return!key||featureIncluded(routeName)||!!activatedMap()[key]}
   function packOf(routeName){var p=window.StamupPacks.native?null:window.StamupPacks.withModule(featureKey(routeName));return p?'Pack '+p.name:''}
   var previewActivated={};
   function adminActivatedKey(){return'sb_loyalty_admin_activated_'+(state.session&&state.session.user?state.session.user.id:'')}
@@ -1322,6 +1323,7 @@
   function featureActive(routeName){
     var key=featureKey(routeName);
     if(!key)return true;
+    if(customApprovalClient())return customFeatureActive(routeName);
     if(state.features[key]!==true)return false;
     if(key==='loyalty')return true;
     return!manualClient()||!!activatedMap()[key];
@@ -1380,14 +1382,14 @@
     while(content.firstChild)preview.appendChild(content.firstChild);
     content.appendChild(preview);
     var gate=document.createElement('section');gate.className='panel custom-feature-gate';gate.setAttribute('role','region');gate.setAttribute('aria-label','Activation de '+copy[0]);
-    gate.innerHTML='<span class="feature-activation-icon">'+icon('star')+'</span><div><small>MODULE DISPONIBLE SUR APPROBATION</small><h2>Activer '+esc(copy[0])+'</h2><p>Découvrez le module en aperçu. Envoyez votre demande : il restera verrouillé jusqu’à sa validation par le Super Admin Stamup.</p><button class="lp-primary custom-activate-button" type="button" data-request-feature>Activer</button><p class="lp-message" data-feature-message role="status"></p></div>';
+    gate.innerHTML='<span class="feature-activation-icon">'+icon('star')+'</span><div><small>MODULE DISPONIBLE IMMÉDIATEMENT</small><h2>Activer '+esc(copy[0])+'</h2><p>Découvrez le module en aperçu. Cliquez sur « Activer » pour le déverrouiller immédiatement dans votre espace.</p><button class="lp-primary custom-activate-button" type="button" data-request-feature>Activer</button><p class="lp-message" data-feature-message role="status"></p></div>';
     content.appendChild(gate);
     var button=gate.querySelector('[data-request-feature]'),message=gate.querySelector('[data-feature-message]');
     button.onclick=async function(){
-      buttonBusy(button,true,'Envoi…');message.textContent='';
-      var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:key}});
-      if(r.error||!r.data||!r.data.ok){buttonBusy(button,false,'Activer');message.style.color='#c53939';message.textContent='Demande impossible. Réessayez ou écrivez à contact@sbmarketing.fr.';return}
-      message.style.color='#15803D';message.textContent=r.data.active?'Ce module vient d’être validé. Actualisez la page.':'Demande envoyée ✓ Le module sera accessible après validation du Super Admin.';button.textContent=r.data.active?'Actualiser':'Demande en attente';button.disabled=true;
+      buttonBusy(button,true,'Activation…');message.textContent='';
+      var err=await activateModule(key);
+      if(err){buttonBusy(button,false,'Activer');message.style.color='#c53939';message.textContent='Activation impossible. Réessayez.';return}
+      syncNavVisibility();render();toast(copy[0]+' activé');
     };
   }
   function defaultRoute(){
@@ -3261,7 +3263,7 @@
     }
     var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }
-  function render(quiet){var r=route(),view={overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,email:emailMarketingView,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,chat:chatView,pack:packView}[r];dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r);if(a.dataset.route===r){var section=a.closest('.sbx-nav-section');if(section)section.classList.remove('is-collapsed')}});markNavVisited(r);if(customApprovalClient()&&featureKey(r)&&!featureIncluded(r)){view();customActivationPreview(r)}else if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else view();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
+  function render(quiet){var r=route(),view={overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,email:emailMarketingView,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,chat:chatView,pack:packView}[r];dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r);if(a.dataset.route===r){var section=a.closest('.sbx-nav-section');if(section)section.classList.remove('is-collapsed')}});markNavVisited(r);if(customApprovalClient()&&featureKey(r)&&!customFeatureActive(r)){view();customActivationPreview(r)}else if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else view();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
   // A tab left open keeps the code it was opened with: reload it when a newer dashboard is published,
   // but never while the shop is typing, recording, reading a window or has just used the page.
   function watchVersion(){
