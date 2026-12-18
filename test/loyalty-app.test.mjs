@@ -707,7 +707,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=36/);
+  assert.match(adminHtml, /admin\.js\?v=37/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
@@ -719,7 +719,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=24/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=25/);
   assert.match(adminHtml, /workspace\.css\?v=36/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -746,18 +746,20 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=10/);
-  assert.match(dashHtml, /client\.js\?v=96/);
+  assert.match(dashHtml, /client\.js\?v=97/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=36/);
-  for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
+  for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
   assert.ok(!client.includes('internal_notes'), 'client.js must never query or render internal_notes');
-  for (const token of ['seo_monthly_plans', 'seo_monthly_tasks', 'seo_task_activity_log']) {
+  for (const token of ['seo_monthly_plans', 'seo_monthly_tasks', 'seo_task_activity_log', "seo:'Visibilité & SEO'", 'StamupAdminWorkspace.seo(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
+  const adminHtmlFile = await file('loyalty/admin/index.html');
+  assert.match(adminHtmlFile, /href="#seo" data-route="seo"[\s\S]*Visibilité &amp; SEO/);
   assert.ok(!workspace.includes('data-seed-seo'), 'admin-workspace.js must NOT auto-generate or seed monthly SEO tasks');
-  for (const token of ['adminSeoPillars', 'data-admin-seo-tab', 'data-admin-seo-pane', 'data-seo-add-task', 'data-seo-task-form', 'data-task-save="draft"', 'data-task-save="published"', 'data-task-save="archived"', 'data-copy-task', 'data-move-task', 'data-complete-task', 'program_duration_label', 'monthly_objective', 'internal_notes', 'client_notes', 'before_metrics', 'after_metrics', 'achieved_result', 'En attente', 'En cours', 'Terminée', "'seo_geo', 'Visibilité & SEO'"]) {
+  for (const token of ['renderSeoWorkspace', 'Configuration Local SEO', 'data-local-config-form', 'StamupGoogle.admin', 'adminSeoPillars', 'data-admin-seo-tab', 'data-admin-seo-pane', 'data-seo-add-task', 'data-seo-task-form', 'data-task-save="draft"', 'data-task-save="published"', 'data-task-save="archived"', 'data-copy-task', 'data-move-task', 'data-complete-task', 'program_duration_label', 'monthly_objective', 'internal_notes', 'client_notes', 'before_metrics', 'after_metrics', 'achieved_result', 'En attente', 'En cours', 'Terminée', "'seo_geo', 'Visibilité & SEO'"]) {
     assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
   }
   for (const token of ["seo_geo:'Visibilité & SEO'", 'Advanced SEO', 'GEO', 'AEO', 'Local SEO']) {

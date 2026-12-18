@@ -460,20 +460,12 @@ window.StamupAdminWorkspace = (function () {
     };
   }
 
-  function renderReports(ctx) {
+  function renderSeoWorkspace(ctx) {
     var box = ctx.box, db = ctx.db, state = ctx.state;
     if (!repState.client && state.profiles && state.profiles.length) repState.client = state.profiles[0].id;
     var seo = (state.seo || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) ||
       (state.seo || []).find(function (x) { return x.client_id === repState.client; }) || {};
-    var soc = (state.social || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) ||
-      (state.social || []).find(function (x) { return x.client_id === repState.client; }) || {};
-    var clientAnalytics = (state.analytics || []).filter(function (x) { return x.client_id === repState.client; });
-    var curEntry = clientAnalytics.find(function (x) { return x.entry_date === repState.entryDate; }) || {};
-
-    var analyticsRows = clientAnalytics.slice(0, 20).map(function (a) {
-      return '<tr><td><strong>' + e(a.entry_date) + '</strong></td><td>' + (a.visitors || 0) + '</td><td>' + (a.page_views || 0) + '</td><td>' + ((a.calls || 0) + (a.directions || 0) + (a.leads || 0)) + '</td><td><small>' + e(a.notes || '—') + '</small></td><td><button type="button" class="small-btn" data-edit-an="' + e(a.entry_date) + '">Modifier</button> <button type="button" class="small-btn danger" data-del-an="' + e(a.id) + '">×</button></td></tr>';
-    }).join('');
-
+    var curShop = (state.profiles || []).find(function (p) { return p.id === repState.client; }) || {};
     var ap = adminSeoPillars(seo), adv = ap.advanced_seo, geoP = ap.geo, aeoP = ap.aeo, locP = ap.local_seo;
     var advKws = adv.keywords && adv.keywords.length ? adv.keywords : (Array.isArray(seo.keywords) ? seo.keywords : []);
     var kwLines = advKws.map(function (k) {
@@ -488,15 +480,6 @@ window.StamupAdminWorkspace = (function () {
     var locCitationLines = (Array.isArray(locP.citations) ? locP.citations : []).map(function (c) {
       return [c.directory || '', c.status || ''].join(' | ');
     }).join('\n');
-    var recentLines = (Array.isArray(soc.recent_content) ? soc.recent_content : []).map(function (c) {
-      return [c.platform || 'Instagram', c.title || '', c.metric || ''].join(' | ');
-    }).join('\n');
-    var rev = (state.googleReviews || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) || {};
-    var curShop = (state.profiles || []).find(function (p) { return p.id === repState.client; }) || {};
-    var clientAds = (state.ads || []).filter(function (x) { return x.client_id === repState.client; }).slice(0, 12);
-    var adsRows = clientAds.map(function (x) {
-      return '<tr><td>' + e(x.entry_date) + '</td><td>' + (x.platform === 'meta_ads' ? 'Meta Ads' : 'Google Ads') + '</td><td><strong>' + e(x.campaign_name) + '</strong></td><td>' + e(x.spend_eur) + ' €</td><td>' + (x.clicks || 0) + '</td><td>' + (x.leads || 0) + '</td><td><button type="button" class="small-btn danger" data-del-ads="' + e(x.id) + '">×</button></td></tr>';
-    }).join('');
 
     var curPlan = (state.seoPlans || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) ||
       (state.seoPlans || []).find(function (x) { return x.client_id === repState.client; }) || {};
@@ -520,6 +503,9 @@ window.StamupAdminWorkspace = (function () {
       : (monthTasksAll.concat(state.seoTasks || []).find(function (t) { return t.id === repState.editingTaskId; }) || null);
 
     var clientLogs = (state.seoTaskLogs || []).filter(function (l) { return l.client_id === repState.client; }).slice(0, 30);
+    var seoCreditAsks = (state.creditRequests || []).filter(function (r) {
+      return r.client_id === repState.client && (r.category === 'seo_geo' || /visibilit|seo|geo|aeo|local/i.test(String(r.title || '')));
+    });
 
     var tasksAdminHtml = '';
     if (state.seoTasksError) {
@@ -621,37 +607,46 @@ window.StamupAdminWorkspace = (function () {
         return '<tr><td>' + fmtDate(lg.created_at) + '</td><td>' + e(lg.actor_email || 'Admin') + '</td><td><strong>' + e(lg.action) + '</strong></td><td><small>' + e((lg.details && (lg.details.title || lg.details.target_month)) || '—') + '</small></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:8px">Aucune activité enregistrée pour ce commerce.</p>') + '</details>';
 
-    tasksAdminHtml += '<div class="seo-task-list">' + adminTaskCards + '</div>' + logsHtml;
+    var seoCreditsHtml = seoCreditAsks.length ? '<section class="panel" style="margin-top:14px;border-color:#F3E5B1;background:#FFFDF6"><div class="panel-head"><div><h3>Demandes crédits spécifiques Visibilité &amp; SEO (' + seoCreditAsks.length + ')</h3><p>Envoyées par le client depuis son onglet « Suivi des tâches ».</p></div><a class="small-btn dark" href="#credits">Traiter dans Crédits →</a></div><ul class="ws-list">' + seoCreditAsks.slice(0, 6).map(function (cr) {
+      return '<li><span><strong>' + e(cr.title) + '</strong><br><small>' + fmtDate(cr.created_at) + '</small></span><span class="badge ' + e(cr.status) + '">' + e(cr.status) + '</span></li>';
+    }).join('') + '</ul></section>' : '';
 
-    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'Visibilité & SEO, Analytics & Social Media', 'Pilotez la stratégie manuelle par mois, la durée du programme, les tâches publiées au client et les performances (Advanced SEO, GEO, AEO, Local SEO).') +
+    tasksAdminHtml += '<div class="seo-task-list">' + adminTaskCards + '</div>' + seoCreditsHtml + logsHtml;
+
+    var hasGps = curShop.latitude != null && curShop.longitude != null;
+    var localConfigHtml = '<section class="panel" style="margin:0 0 14px"><div class="panel-head"><div><h3>Fiche établissement &amp; Local SEO (' + e(curShop.business_name || 'Commerce') + ')</h3><p>Configurez la position locale, le lien d’avis Google et les indicateurs Local SEO.</p></div><span class="badge ' + (hasGps ? 'active' : 'pending') + '">' + (hasGps ? 'GPS vérifié ✓' : 'GPS manquant') + '</span></div>' +
+      '<div class="seo-task-facts" style="margin-bottom:14px">' +
+        '<div><small>Adresse</small><strong>' + e([curShop.address, curShop.postal_code, curShop.city].filter(Boolean).join(', ') || 'À compléter') + '</strong></div>' +
+        '<div><small>Téléphone</small><strong>' + e(curShop.phone || '—') + '</strong></div>' +
+        '<div><small>Coordonnées GPS</small><strong>' + (hasGps ? e(curShop.latitude + ', ' + curShop.longitude) : 'Non renseignées') + '</strong></div>' +
+        '<div><small>Statut Google Business</small><strong>' + e(seo.google_business_status || '—') + '</strong></div>' +
+      '</div>' +
+      '<form data-local-config-form><div class="form-grid">' +
+        '<label class="lp-field wide"><span>Lien d’avis Google (Google Business Profile)</span><input type="url" name="google_review_url" value="' + e(curShop.google_review_url || '') + '" placeholder="https://g.page/r/…/review"></label>' +
+        '<label class="lp-field"><span>Statut Local SEO</span><input name="local_seo_status" value="' + e(locP.status || seo.local_seo_status || '') + '" placeholder="Ex. Top 3 Pack Local"></label>' +
+        '<label class="lp-field"><span>Google Business Profile</span><input name="google_business_status" value="' + e(seo.google_business_status || '') + '" placeholder="Ex. Vérifié · 4.9★"></label>' +
+        '<label class="lp-field"><span>Position Pack Local Maps</span><input name="loc_pack_rank" value="' + e(locP.pack_rank || '') + '" placeholder="Ex. #1 Maps"></label>' +
+        '<label class="lp-field"><span>Appels &amp; itinéraires Maps</span><input name="loc_map_actions" value="' + e(locP.map_actions || '') + '" placeholder="Ex. 154"></label>' +
+        '<label class="lp-field wide"><span>Annuaires locaux / NAP (1 par ligne : annuaire | statut)</span><textarea name="loc_citations" rows="3" placeholder="Google Maps | Vérifié ✓">' + e(locCitationLines) + '</textarea></label>' +
+        '<label class="lp-field wide"><span>Note Local SEO</span><input name="loc_notes" value="' + e(locP.notes || '') + '"></label>' +
+      '</div><div class="form-actions"><button type="submit" class="lp-primary green">Enregistrer Configuration Local SEO</button><a class="small-btn" href="#businesses">Modifier GPS / commerce</a></div><p class="lp-message" data-local-config-msg></p></form></section>' +
+      '<div data-seo-google-overview></div>';
+
+    box.innerHTML = ctx.head('VISIBILITÉ & SEO', 'Visibilité & SEO · ' + e(curShop.business_name || 'Commerce'), 'Section dédiée pour configurer Local SEO, saisir les données des 4 piliers et gérer manuellement Suivi des tâches (' + completedCount + '/' + monthTasksAll.length + ').') +
       '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
         '<select data-rep-client aria-label="Client">' + (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (repState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
         '<input class="ws-range" type="month" data-rep-month value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois du rapport">' +
       '</div></section>' +
-      '<section class="panel"><div class="panel-head"><div><h2>Analytics · Site web (Visiteurs &amp; trafic)</h2><p>Ajoutez les statistiques du site web par jour ou par mois : le client les suit par Semaine / Mois / Année et clique sur chaque barre pour voir le détail.</p></div><button class="small-btn" type="button" data-seed-analytics>Générer un exemple site web</button></div>' +
-      '<form data-analytics-form><div class="form-grid">' +
-        '<label class="lp-field"><span>Date *</span><input type="date" name="entry_date" required value="' + e(repState.entryDate) + '"></label>' +
-        '<label class="lp-field"><span>Visiteurs *</span><input type="number" min="0" name="visitors" value="' + e(curEntry.visitors || 0) + '"></label>' +
-        '<label class="lp-field"><span>Vues de pages</span><input type="number" min="0" name="page_views" value="' + e(curEntry.page_views || 0) + '"></label>' +
-        '<label class="lp-field"><span>Appels</span><input type="number" min="0" name="calls" value="' + e(curEntry.calls || 0) + '"></label>' +
-        '<label class="lp-field"><span>Itinéraires (Maps)</span><input type="number" min="0" name="directions" value="' + e(curEntry.directions || 0) + '"></label>' +
-        '<label class="lp-field"><span>Demandes / Leads</span><input type="number" min="0" name="leads" value="' + e(curEntry.leads || 0) + '"></label>' +
-        '<label class="lp-field"><span>Source Google</span><input type="number" min="0" name="source_google" value="' + e(curEntry.source_google || 0) + '"></label>' +
-        '<label class="lp-field"><span>Source Réseaux sociaux</span><input type="number" min="0" name="source_social" value="' + e(curEntry.source_social || 0) + '"></label>' +
-        '<label class="lp-field"><span>Source Direct</span><input type="number" min="0" name="source_direct" value="' + e(curEntry.source_direct || 0) + '"></label>' +
-        '<label class="lp-field wide"><span>Note visible au clic dans Analytics</span><input name="notes" maxlength="2000" placeholder="Ex. Pic de visites suite au post Instagram de vendredi" value="' + e(curEntry.notes || '') + '"></label>' +
-      '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer les visiteurs</button></div><p class="lp-message" data-an-msg></p></form>' +
-      (analyticsRows ? '<div class="table-wrap" style="margin-top:16px"><table class="data-table"><thead><tr><th>Date</th><th>Visiteurs</th><th>Vues</th><th>Contacts</th><th>Note</th><th></th></tr></thead><tbody>' + analyticsRows + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:12px">Aucune entrée visiteurs enregistrée pour ce client.</p>') +
-      '</section>' +
-      '<section class="panel"><div class="panel-head"><div><h2>Visibilité &amp; SEO · Planification mensuelle &amp; performances</h2><p>Programmes sans limite de durée fixe : configurez la durée, l’objectif du mois, les tâches manuelles et les performances.</p></div></div>' +
+      '<section class="panel">' +
         '<form data-seo-plan-form style="margin-bottom:14px;padding:12px;border:1px solid #EAE6DC;border-radius:12px;background:#FAF9F5"><div class="form-grid">' +
           '<label class="lp-field"><span>Durée du programme (libre, sans plafond 8 mois)</span><input name="program_duration_label" value="' + e(curPlan.program_duration_label || 'Abonnement continu (mois par mois)') + '" placeholder="Ex. Abonnement continu (mois par mois)"></label>' +
           '<label class="lp-field"><span>Mois de référence (baseline)</span><input type="month" name="baseline_month" value="' + e(curPlan.baseline_month ? String(curPlan.baseline_month).slice(0, 7) : '') + '"></label>' +
           '<label class="lp-field wide"><span>Objectif mensuel du commerce (' + e(repState.month.slice(0, 7)) + ')</span><input name="monthly_objective" value="' + e(curPlan.monthly_objective || '') + '" placeholder="Ex. Gagner 5 mots-clés Top 3 locaux et renforcer les citations ChatGPT/Gemini"></label>' +
         '</div><div class="form-actions"><button type="submit" class="small-btn dark">Enregistrer le programme &amp; l’objectif</button></div><p class="lp-message" data-seo-plan-msg></p></form>' +
         '<div class="cr-main-tabs" role="tablist" aria-label="Workspace Visibilité & SEO" style="margin:0 0 14px">' +
-          '<button type="button" role="tab" data-admin-seo-sec="tasks" aria-selected="' + (repState.seoSection === 'tasks') + '">Tâches mensuelles (' + monthTasksAll.length + ')</button>' +
-          '<button type="button" role="tab" data-admin-seo-sec="perf" aria-selected="' + (repState.seoSection === 'perf') + '">Suivi des performances (4 piliers)</button>' +
+          '<button type="button" role="tab" data-admin-seo-sec="tasks" aria-selected="' + (repState.seoSection === 'tasks') + '">Suivi des tâches (' + completedCount + '/' + monthTasksAll.length + ')</button>' +
+          '<button type="button" role="tab" data-admin-seo-sec="perf" aria-selected="' + (repState.seoSection === 'perf') + '">Performances (4 piliers)</button>' +
+          '<button type="button" role="tab" data-admin-seo-sec="local_config" aria-selected="' + (repState.seoSection === 'local_config') + '">Configuration Local SEO</button>' +
         '</div>' +
         '<div data-admin-seo-sec-pane="tasks"' + (repState.seoSection === 'tasks' ? '' : ' hidden') + '>' + tasksAdminHtml + '</div>' +
         '<div data-admin-seo-sec-pane="perf"' + (repState.seoSection === 'perf' ? '' : ' hidden') + '>' +
@@ -700,7 +695,353 @@ window.StamupAdminWorkspace = (function () {
               '<label class="lp-field wide"><span>Rapport mensuel de performances</span><textarea name="monthly_report" rows="2">' + e(seo.monthly_report || '') + '</textarea></label>' +
             '</div>' +
           '<div class="form-actions"><button class="lp-primary" type="submit">Enregistrer les performances</button></div><p class="lp-message" data-seo-msg></p></form>' +
-        '</div></section>' +
+        '</div>' +
+        '<div data-admin-seo-sec-pane="local_config"' + (repState.seoSection === 'local_config' ? '' : ' hidden') + '>' + localConfigHtml + '</div>' +
+      '</section>';
+
+    var seoGoogleBox = box.querySelector('[data-seo-google-overview]');
+    if (seoGoogleBox && window.StamupGoogle) window.StamupGoogle.admin(seoGoogleBox, db);
+
+    box.querySelector('[data-rep-client]').onchange = function () { repState.client = this.value; renderSeoWorkspace(ctx); };
+    box.querySelector('[data-rep-month]').onchange = function () { if (this.value) { repState.month = this.value + '-01'; renderSeoWorkspace(ctx); } };
+
+    async function logSeoTaskActivity(taskId, action, details) {
+      var sess = (await db.auth.getSession()).data.session;
+      await db.from('seo_task_activity_log').insert({
+        task_id: taskId || null,
+        client_id: repState.client,
+        actor_id: sess && sess.user ? sess.user.id : null,
+        actor_email: (sess && sess.user && sess.user.email) || null,
+        action: action,
+        details: details || {}
+      });
+    }
+
+    var copySqlSeoBtn = box.querySelector('[data-copy-seo-sql]');
+    if (copySqlSeoBtn) copySqlSeoBtn.onclick = async function () {
+      await navigator.clipboard.writeText(SEO_TASKS_SQL);
+      this.textContent = 'SQL copié ✓';
+    };
+
+    var planForm = box.querySelector('[data-seo-plan-form]');
+    if (planForm) planForm.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(planForm), pMsg = planForm.querySelector('[data-seo-plan-msg]');
+      var sess = (await db.auth.getSession()).data.session;
+      var baseMo = String(fd.get('baseline_month') || '').trim();
+      var r = await db.from('seo_monthly_plans').upsert({
+        client_id: repState.client,
+        report_month: repState.month,
+        program_duration_label: String(fd.get('program_duration_label') || '').trim() || 'Abonnement continu (mois par mois)',
+        baseline_month: baseMo ? baseMo + '-01' : null,
+        monthly_objective: String(fd.get('monthly_objective') || '').trim() || null,
+        updated_by: sess && sess.user ? sess.user.id : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'client_id,report_month' });
+      pMsg.style.color = r.error ? '#c53939' : '#15803D';
+      pMsg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Programme & objectif mensuel enregistrés ✓';
+      if (!r.error) await ctx.reload();
+    };
+
+    box.querySelectorAll('[data-admin-seo-sec]').forEach(function (sb) {
+      sb.onclick = function () {
+        repState.seoSection = sb.dataset.adminSeoSec;
+        box.querySelectorAll('[data-admin-seo-sec]').forEach(function (b) { b.setAttribute('aria-selected', String(b === sb)); });
+        box.querySelectorAll('[data-admin-seo-sec-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoSecPane !== repState.seoSection; });
+      };
+    });
+
+    var addTaskBtn = box.querySelector('[data-seo-add-task]');
+    if (addTaskBtn) addTaskBtn.onclick = function () { repState.editingTaskId = 'new'; repState.taskAttachments = []; renderSeoWorkspace(ctx); };
+    var cancelTaskBtn = box.querySelector('[data-seo-task-cancel]');
+    if (cancelTaskBtn) cancelTaskBtn.onclick = function () { repState.editingTaskId = ''; repState.taskAttachments = []; renderSeoWorkspace(ctx); };
+    var pillarSel = box.querySelector('[data-admin-task-pillar]');
+    if (pillarSel) pillarSel.onchange = function () { repState.taskPillar = this.value; renderSeoWorkspace(ctx); };
+    var stSel = box.querySelector('[data-admin-task-status]');
+    if (stSel) stSel.onchange = function () { repState.taskStatus = this.value; renderSeoWorkspace(ctx); };
+    var pubSel = box.querySelector('[data-admin-task-pub]');
+    if (pubSel) pubSel.onchange = function () { repState.taskPub = this.value; renderSeoWorkspace(ctx); };
+
+    var taskForm = box.querySelector('[data-seo-task-form]');
+    if (taskForm) {
+      var attMsg = taskForm.querySelector('[data-seo-task-msg]');
+      var syncTaskAtts = function () {
+        var list = taskForm.querySelector('[data-task-att-list]');
+        if (!list) return;
+        list.innerHTML = repState.taskAttachments.map(function (a, ix) {
+          return '<span class="cr-file-chip"><a href="' + e(a.url) + '" target="_blank" rel="noopener">' + e(a.name || a.url) + '</a><button type="button" data-del-task-att="' + ix + '" aria-label="Retirer">×</button></span>';
+        }).join('');
+        list.querySelectorAll('[data-del-task-att]').forEach(function (b) {
+          b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
+        });
+      };
+      taskForm.querySelectorAll('[data-del-task-att]').forEach(function (b) {
+        b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
+      });
+      var upAttInp = taskForm.querySelector('[data-task-att-upload]');
+      if (upAttInp) upAttInp.onchange = async function () {
+        var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+        attMsg.style.color = '#5C5B55'; attMsg.textContent = 'Import du fichier…';
+        var safe = String(f.name || 'piece-jointe').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-50);
+        var path = repState.client + '/seo-tasks/' + Date.now() + '-' + safe;
+        var up = await db.storage.from('butcher-media').upload(path, f, { contentType: f.type || 'application/octet-stream', cacheControl: '31536000', upsert: false });
+        if (up.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur upload : ' + up.error.message; return; }
+        repState.taskAttachments.push({ name: f.name, url: db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl });
+        syncTaskAtts();
+        attMsg.style.color = '#15803D'; attMsg.textContent = 'Pièce jointe ajoutée ✓';
+      };
+      var addAttLinkBtn = taskForm.querySelector('[data-task-att-add]');
+      if (addAttLinkBtn) addAttLinkBtn.onclick = function () {
+        var u = taskForm.elements.att_url.value.trim(), nm = taskForm.elements.att_name.value.trim();
+        if (!/^https?:\/\//i.test(u)) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Saisissez une URL valide (https://…).'; return; }
+        repState.taskAttachments.push({ name: nm || u, url: u });
+        taskForm.elements.att_url.value = ''; taskForm.elements.att_name.value = '';
+        syncTaskAtts();
+      };
+      taskForm.querySelectorAll('[data-task-save]').forEach(function (saveBtn) {
+        saveBtn.onclick = async function () {
+          if (!taskForm.reportValidity()) return;
+          var fd = new FormData(taskForm), pubMode = saveBtn.dataset.taskSave, stVal = String(fd.get('status') || 'pending');
+          var rawMonth = String(fd.get('report_month') || '').trim(), rMonth = rawMonth ? rawMonth + '-01' : repState.month;
+          var rawComp = String(fd.get('completed_at') || '').trim(), compIso = stVal === 'completed' ? (rawComp ? rawComp + 'T12:00:00Z' : new Date().toISOString()) : null;
+          var nowIso = new Date().toISOString(), sess = (await db.auth.getSession()).data.session, uid = sess && sess.user ? sess.user.id : null;
+          var payload = {
+            client_id: repState.client, report_month: rMonth, pillar: String(fd.get('pillar') || 'advanced_seo'),
+            title: String(fd.get('title') || '').trim(), description: String(fd.get('description') || '').trim() || null,
+            priority: String(fd.get('priority') || 'medium'), status: stVal, publication_status: pubMode,
+            start_date: String(fd.get('start_date') || '').trim() || null, due_date: String(fd.get('due_date') || '').trim() || null,
+            assigned_to: String(fd.get('assigned_to') || '').trim() || null, expected_objective: String(fd.get('expected_objective') || '').trim() || null,
+            target_url: String(fd.get('target_url') || '').trim() || null, internal_notes: String(fd.get('internal_notes') || '').trim() || null,
+            client_notes: String(fd.get('client_notes') || '').trim() || null, attachments: repState.taskAttachments || [],
+            before_metrics: String(fd.get('before_metrics') || '').trim() || null, after_metrics: String(fd.get('after_metrics') || '').trim() || null,
+            achieved_result: String(fd.get('achieved_result') || '').trim() || null, completed_at: compIso,
+            published_at: pubMode === 'published' ? (editingTask.published_at || nowIso) : (editingTask.published_at || null),
+            archived_at: pubMode === 'archived' ? nowIso : null, updated_by: uid, updated_at: nowIso
+          };
+          saveBtn.disabled = true;
+          var res = editingTask && editingTask.id
+            ? await db.from('seo_monthly_tasks').update(payload).eq('id', editingTask.id).select().single()
+            : await db.from('seo_monthly_tasks').insert(Object.assign(payload, { created_by: uid })).select().single();
+          saveBtn.disabled = false;
+          if (res.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur : ' + res.error.message; return; }
+          await logSeoTaskActivity(res.data && res.data.id, (editingTask && editingTask.id ? 'updated_' : 'created_') + pubMode, { title: payload.title, pillar: payload.pillar, target_month: rMonth });
+          repState.month = rMonth; repState.editingTaskId = ''; repState.taskAttachments = [];
+          await ctx.reload();
+        };
+      });
+    }
+
+    box.querySelectorAll('[data-edit-task]').forEach(function (b) {
+      b.onclick = function () {
+        var found = (state.seoTasks || []).find(function (t) { return t.id === b.dataset.editTask; });
+        repState.editingTaskId = b.dataset.editTask;
+        repState.taskAttachments = found && Array.isArray(found.attachments) ? found.attachments.slice() : [];
+        renderSeoWorkspace(ctx);
+      };
+    });
+    box.querySelectorAll('[data-quick-task-status]').forEach(function (sel) {
+      sel.onchange = async function () {
+        var tid = sel.dataset.quickTaskStatus, st = sel.value, nowIso = new Date().toISOString();
+        var sess = (await db.auth.getSession()).data.session;
+        var r = await db.from('seo_monthly_tasks').update({ status: st, completed_at: st === 'completed' ? nowIso : null, updated_by: sess && sess.user ? sess.user.id : null, updated_at: nowIso }).eq('id', tid);
+        if (!r.error) {
+          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+          await logSeoTaskActivity(tid, 'status_' + st, { title: t && t.title });
+          await ctx.reload();
+        }
+      };
+    });
+    box.querySelectorAll('[data-complete-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var tid = b.dataset.completeTask, t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+        var resultText = prompt('Résultat obtenu pour "' + (t ? t.title : 'cette tâche') + '" (optionnel, visible par le client si publiée) :', (t && t.achieved_result) || '');
+        if (resultText === null) return;
+        var nowIso = new Date().toISOString(), sess = (await db.auth.getSession()).data.session;
+        var r = await db.from('seo_monthly_tasks').update({
+          status: 'completed', completed_at: nowIso,
+          achieved_result: resultText.trim() || (t && t.achieved_result) || null,
+          updated_by: sess && sess.user ? sess.user.id : null, updated_at: nowIso
+        }).eq('id', tid);
+        if (!r.error) { await logSeoTaskActivity(tid, 'completed', { title: t && t.title, achieved_result: resultText.trim() }); await ctx.reload(); }
+      };
+    });
+    box.querySelectorAll('[data-pub-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var tid = b.dataset.pubTask, pv = b.dataset.pubVal, nowIso = new Date().toISOString(), sess = (await db.auth.getSession()).data.session;
+        var r = await db.from('seo_monthly_tasks').update({
+          publication_status: pv, published_at: pv === 'published' ? nowIso : undefined,
+          updated_by: sess && sess.user ? sess.user.id : null, updated_at: nowIso
+        }).eq('id', tid);
+        if (!r.error) {
+          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+          await logSeoTaskActivity(tid, pv === 'published' ? 'published' : 'set_draft', { title: t && t.title });
+          await ctx.reload();
+        }
+      };
+    });
+    box.querySelectorAll('[data-copy-task],[data-move-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var isMove = b.hasAttribute('data-move-task'), tid = isMove ? b.dataset.moveTask : b.dataset.copyTask;
+        var moInp = box.querySelector('[data-transfer-month="' + tid + '"]'), targetMo = moInp && moInp.value ? moInp.value + '-01' : '';
+        if (!targetMo) return;
+        var t = (state.seoTasks || []).find(function (x) { return x.id === tid; }); if (!t) return;
+        var sess = (await db.auth.getSession()).data.session, uid = sess && sess.user ? sess.user.id : null, nowIso = new Date().toISOString();
+        if (isMove) {
+          var mr = await db.from('seo_monthly_tasks').update({ report_month: targetMo, updated_by: uid, updated_at: nowIso }).eq('id', tid);
+          if (!mr.error) { await logSeoTaskActivity(tid, 'moved_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
+        } else {
+          var cr = await db.from('seo_monthly_tasks').insert({
+            client_id: t.client_id, report_month: targetMo, pillar: t.pillar, title: t.title,
+            description: t.description, priority: t.priority, status: 'pending', publication_status: 'draft',
+            assigned_to: t.assigned_to, expected_objective: t.expected_objective, target_url: t.target_url,
+            internal_notes: t.internal_notes, client_notes: t.client_notes, attachments: t.attachments || [],
+            before_metrics: t.before_metrics, created_by: uid, updated_by: uid
+          }).select().single();
+          if (!cr.error) { await logSeoTaskActivity(cr.data && cr.data.id, 'copied_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
+        }
+      };
+    });
+    box.querySelectorAll('[data-del-task]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Supprimer définitivement cette tâche ?')) return;
+        var tid = b.dataset.delTask, t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+        await logSeoTaskActivity(null, 'deleted', { title: t && t.title, report_month: t && t.report_month });
+        await db.from('seo_monthly_tasks').delete().eq('id', tid);
+        await ctx.reload();
+      };
+    });
+
+    box.querySelectorAll('[data-admin-seo-tab]').forEach(function (tb) {
+      tb.onclick = function () {
+        repState.seoTab = tb.dataset.adminSeoTab;
+        box.querySelectorAll('[data-admin-seo-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b === tb)); });
+        box.querySelectorAll('[data-admin-seo-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoPane !== repState.seoTab; });
+      };
+    });
+
+    var seoForm = box.querySelector('[data-seo-form]');
+    if (seoForm) seoForm.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(seoForm), msg = seoForm.querySelector('[data-seo-msg]');
+      var keywords = String(fd.get('keywords') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { keyword: p[0], current_rank: p[1] || '—', previous_rank: p[2] || '—' } : null;
+      }).filter(Boolean);
+      var geoQueries = String(fd.get('geo_queries') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { prompt: p[0], engine: p[1] || 'ChatGPT', result: p[2] || '—' } : null;
+      }).filter(Boolean);
+      var aeoQuestions = String(fd.get('aeo_questions') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { question: p[0], answer_status: p[1] || 'Suivi' } : null;
+      }).filter(Boolean);
+      var locCitations = String(fd.get('loc_citations') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { directory: p[0], status: p[1] || 'Vérifié' } : null;
+      }).filter(Boolean);
+      var pillarsPayload = {
+        advanced_seo: { status: String(fd.get('adv_status') || '').trim(), tech_score: String(fd.get('adv_tech_score') || '').trim(), top10: String(fd.get('adv_top10') || '').trim(), notes: String(fd.get('adv_notes') || '').trim(), keywords: keywords },
+        geo: { status: String(fd.get('geo_status') || '').trim(), citations: String(fd.get('geo_citations') || '').trim(), score: String(fd.get('geo_score') || '').trim(), prompts_count: String(fd.get('geo_prompts') || '').trim(), notes: String(fd.get('geo_notes') || '').trim(), queries: geoQueries },
+        aeo: { status: String(fd.get('aeo_status') || '').trim(), snippets: String(fd.get('aeo_snippets') || '').trim(), questions_count: String(fd.get('aeo_questions_count') || '').trim(), schema_status: String(fd.get('aeo_schema') || '').trim(), notes: String(fd.get('aeo_notes') || '').trim(), questions: aeoQuestions },
+        local_seo: { status: String(fd.get('local_seo_status') || '').trim(), pack_rank: String(fd.get('loc_pack_rank') || '').trim(), map_actions: String(fd.get('loc_map_actions') || '').trim(), notes: String(fd.get('loc_notes') || '').trim(), citations: locCitations }
+      };
+      var sess = (await db.auth.getSession()).data.session;
+      var r = await db.from('seo_geo_metrics').upsert({
+        client_id: repState.client, report_month: repState.month,
+        local_seo_status: String(fd.get('local_seo_status') || '').trim() || null,
+        google_business_status: String(fd.get('google_business_status') || '').trim() || null,
+        impressions: Number(fd.get('impressions')) || 0, clicks: Number(fd.get('clicks')) || 0,
+        visibility_summary: String(fd.get('visibility_summary') || '').trim() || null,
+        keywords: keywords, tasks: [{ type: '__pillars_v1', pillars: pillarsPayload }],
+        recommendations: String(fd.get('recommendations') || '').trim() || null,
+        monthly_report: String(fd.get('monthly_report') || '').trim() || null,
+        updated_by: sess && sess.user ? sess.user.id : null, updated_at: new Date().toISOString(),
+      }, { onConflict: 'client_id,report_month' });
+      msg.style.color = r.error ? '#c53939' : '#15803D';
+      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Performances enregistrées ✓';
+      if (!r.error) await ctx.reload();
+    };
+
+    var locCfgForm = box.querySelector('[data-local-config-form]');
+    if (locCfgForm) locCfgForm.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(locCfgForm), msg = locCfgForm.querySelector('[data-local-config-msg]');
+      var urlVal = String(fd.get('google_review_url') || '').trim();
+      var rUrl = await db.rpc('admin_set_google_review_url', { p_client_id: repState.client, p_url: urlVal });
+      if (rUrl.error) { msg.style.color = '#c53939'; msg.textContent = 'Erreur lien Google : ' + rUrl.error.message; return; }
+      var locCitations = String(fd.get('loc_citations') || '').split('\n').map(function (l) {
+        var p = l.split('|').map(function (s) { return s.trim(); });
+        return p[0] ? { directory: p[0], status: p[1] || 'Vérifié' } : null;
+      }).filter(Boolean);
+      var updatedPillars = Object.assign({}, ap, {
+        local_seo: {
+          status: String(fd.get('local_seo_status') || '').trim(),
+          pack_rank: String(fd.get('loc_pack_rank') || '').trim(),
+          map_actions: String(fd.get('loc_map_actions') || '').trim(),
+          notes: String(fd.get('loc_notes') || '').trim(),
+          citations: locCitations
+        }
+      });
+      var sess = (await db.auth.getSession()).data.session;
+      var r = await db.from('seo_geo_metrics').upsert({
+        client_id: repState.client, report_month: repState.month,
+        local_seo_status: String(fd.get('local_seo_status') || '').trim() || null,
+        google_business_status: String(fd.get('google_business_status') || '').trim() || null,
+        impressions: Number(seo.impressions) || 0, clicks: Number(seo.clicks) || 0,
+        visibility_summary: seo.visibility_summary || null,
+        keywords: advKws, tasks: [{ type: '__pillars_v1', pillars: updatedPillars }],
+        recommendations: seo.recommendations || null, monthly_report: seo.monthly_report || null,
+        updated_by: sess && sess.user ? sess.user.id : null, updated_at: new Date().toISOString(),
+      }, { onConflict: 'client_id,report_month' });
+      msg.style.color = r.error ? '#c53939' : '#15803D';
+      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Configuration Local SEO enregistrée ✓';
+      if (!r.error) await ctx.reload();
+    };
+  }
+
+  function renderReports(ctx) {
+    var box = ctx.box, db = ctx.db, state = ctx.state;
+    if (!repState.client && state.profiles && state.profiles.length) repState.client = state.profiles[0].id;
+    var soc = (state.social || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) ||
+      (state.social || []).find(function (x) { return x.client_id === repState.client; }) || {};
+    var clientAnalytics = (state.analytics || []).filter(function (x) { return x.client_id === repState.client; });
+    var curEntry = clientAnalytics.find(function (x) { return x.entry_date === repState.entryDate; }) || {};
+
+    var analyticsRows = clientAnalytics.slice(0, 20).map(function (a) {
+      return '<tr><td><strong>' + e(a.entry_date) + '</strong></td><td>' + (a.visitors || 0) + '</td><td>' + (a.page_views || 0) + '</td><td>' + ((a.calls || 0) + (a.directions || 0) + (a.leads || 0)) + '</td><td><small>' + e(a.notes || '—') + '</small></td><td><button type="button" class="small-btn" data-edit-an="' + e(a.entry_date) + '">Modifier</button> <button type="button" class="small-btn danger" data-del-an="' + e(a.id) + '">×</button></td></tr>';
+    }).join('');
+
+    var recentLines = (Array.isArray(soc.recent_content) ? soc.recent_content : []).map(function (c) {
+      return [c.platform || 'Instagram', c.title || '', c.metric || ''].join(' | ');
+    }).join('\n');
+    var rev = (state.googleReviews || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) || {};
+    var curShop = (state.profiles || []).find(function (p) { return p.id === repState.client; }) || {};
+    var clientAds = (state.ads || []).filter(function (x) { return x.client_id === repState.client; }).slice(0, 12);
+    var adsRows = clientAds.map(function (x) {
+      return '<tr><td>' + e(x.entry_date) + '</td><td>' + (x.platform === 'meta_ads' ? 'Meta Ads' : 'Google Ads') + '</td><td><strong>' + e(x.campaign_name) + '</strong></td><td>' + e(x.spend_eur) + ' €</td><td>' + (x.clicks || 0) + '</td><td>' + (x.leads || 0) + '</td><td><button type="button" class="small-btn danger" data-del-ads="' + e(x.id) + '">×</button></td></tr>';
+    }).join('');
+
+    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'Analytics, Social Media & Publicité', 'Pilotez Analytics site web, Social Media, Avis Google et Ads. Visibilité & SEO dispose de sa propre section dédiée.') +
+      '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
+        '<select data-rep-client aria-label="Client">' + (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (repState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
+        '<input class="ws-range" type="month" data-rep-month value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois du rapport">' +
+        '<a class="small-btn dark" href="#seo">Ouvrir Visibilité &amp; SEO →</a>' +
+      '</div></section>' +
+      '<section class="panel"><div class="panel-head"><div><h2>Analytics · Site web (Visiteurs &amp; trafic)</h2><p>Ajoutez les statistiques du site web par jour ou par mois : le client les suit par Semaine / Mois / Année et clique sur chaque barre pour voir le détail.</p></div><button class="small-btn" type="button" data-seed-analytics>Générer un exemple site web</button></div>' +
+      '<form data-analytics-form><div class="form-grid">' +
+        '<label class="lp-field"><span>Date *</span><input type="date" name="entry_date" required value="' + e(repState.entryDate) + '"></label>' +
+        '<label class="lp-field"><span>Visiteurs *</span><input type="number" min="0" name="visitors" value="' + e(curEntry.visitors || 0) + '"></label>' +
+        '<label class="lp-field"><span>Vues de pages</span><input type="number" min="0" name="page_views" value="' + e(curEntry.page_views || 0) + '"></label>' +
+        '<label class="lp-field"><span>Appels</span><input type="number" min="0" name="calls" value="' + e(curEntry.calls || 0) + '"></label>' +
+        '<label class="lp-field"><span>Itinéraires (Maps)</span><input type="number" min="0" name="directions" value="' + e(curEntry.directions || 0) + '"></label>' +
+        '<label class="lp-field"><span>Demandes / Leads</span><input type="number" min="0" name="leads" value="' + e(curEntry.leads || 0) + '"></label>' +
+        '<label class="lp-field"><span>Source Google</span><input type="number" min="0" name="source_google" value="' + e(curEntry.source_google || 0) + '"></label>' +
+        '<label class="lp-field"><span>Source Réseaux sociaux</span><input type="number" min="0" name="source_social" value="' + e(curEntry.source_social || 0) + '"></label>' +
+        '<label class="lp-field"><span>Source Direct</span><input type="number" min="0" name="source_direct" value="' + e(curEntry.source_direct || 0) + '"></label>' +
+        '<label class="lp-field wide"><span>Note visible au clic dans Analytics</span><input name="notes" maxlength="2000" placeholder="Ex. Pic de visites suite au post Instagram de vendredi" value="' + e(curEntry.notes || '') + '"></label>' +
+      '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer les visiteurs</button></div><p class="lp-message" data-an-msg></p></form>' +
+      (analyticsRows ? '<div class="table-wrap" style="margin-top:16px"><table class="data-table"><thead><tr><th>Date</th><th>Visiteurs</th><th>Vues</th><th>Contacts</th><th>Note</th><th></th></tr></thead><tbody>' + analyticsRows + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:12px">Aucune entrée visiteurs enregistrée pour ce client.</p>') +
+      '</section>' +
       '<div class="ws-two" style="margin-top:16px">' +
 
         '<section class="panel"><div class="panel-head"><div><h2>Social Media</h2><p>Performances mensuelles et contenus récents.</p></div></div>' +
@@ -831,340 +1172,6 @@ window.StamupAdminWorkspace = (function () {
         if (!r.error) await ctx.reload();
       };
     }
-
-    async function logSeoTaskActivity(taskId, action, details) {
-      var sess = (await db.auth.getSession()).data.session;
-      await db.from('seo_task_activity_log').insert({
-        task_id: taskId || null,
-        client_id: repState.client,
-        actor_id: sess && sess.user ? sess.user.id : null,
-        actor_email: (sess && sess.user && sess.user.email) || null,
-        action: action,
-        details: details || {}
-      });
-    }
-
-    var copySqlSeoBtn = box.querySelector('[data-copy-seo-sql]');
-    if (copySqlSeoBtn) copySqlSeoBtn.onclick = async function () {
-      await navigator.clipboard.writeText(SEO_TASKS_SQL);
-      this.textContent = 'SQL copié ✓';
-    };
-
-    var planForm = box.querySelector('[data-seo-plan-form]');
-    if (planForm) planForm.onsubmit = async function (ev) {
-      ev.preventDefault();
-      var fd = new FormData(planForm), pMsg = planForm.querySelector('[data-seo-plan-msg]');
-      var sess = (await db.auth.getSession()).data.session;
-      var baseMo = String(fd.get('baseline_month') || '').trim();
-      var r = await db.from('seo_monthly_plans').upsert({
-        client_id: repState.client,
-        report_month: repState.month,
-        program_duration_label: String(fd.get('program_duration_label') || '').trim() || 'Abonnement continu (mois par mois)',
-        baseline_month: baseMo ? baseMo + '-01' : null,
-        monthly_objective: String(fd.get('monthly_objective') || '').trim() || null,
-        updated_by: sess && sess.user ? sess.user.id : null,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'client_id,report_month' });
-      pMsg.style.color = r.error ? '#c53939' : '#15803D';
-      pMsg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Programme & objectif mensuel enregistrés ✓';
-      if (!r.error) await ctx.reload();
-    };
-
-    box.querySelectorAll('[data-admin-seo-sec]').forEach(function (sb) {
-      sb.onclick = function () {
-        repState.seoSection = sb.dataset.adminSeoSec;
-        box.querySelectorAll('[data-admin-seo-sec]').forEach(function (b) { b.setAttribute('aria-selected', String(b === sb)); });
-        box.querySelectorAll('[data-admin-seo-sec-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoSecPane !== repState.seoSection; });
-      };
-    });
-
-    var addTaskBtn = box.querySelector('[data-seo-add-task]');
-    if (addTaskBtn) addTaskBtn.onclick = function () {
-      repState.editingTaskId = 'new';
-      repState.taskAttachments = [];
-      renderReports(ctx);
-    };
-    var cancelTaskBtn = box.querySelector('[data-seo-task-cancel]');
-    if (cancelTaskBtn) cancelTaskBtn.onclick = function () {
-      repState.editingTaskId = '';
-      repState.taskAttachments = [];
-      renderReports(ctx);
-    };
-    var pillarSel = box.querySelector('[data-admin-task-pillar]');
-    if (pillarSel) pillarSel.onchange = function () { repState.taskPillar = this.value; renderReports(ctx); };
-    var stSel = box.querySelector('[data-admin-task-status]');
-    if (stSel) stSel.onchange = function () { repState.taskStatus = this.value; renderReports(ctx); };
-    var pubSel = box.querySelector('[data-admin-task-pub]');
-    if (pubSel) pubSel.onchange = function () { repState.taskPub = this.value; renderReports(ctx); };
-
-    var taskForm = box.querySelector('[data-seo-task-form]');
-    if (taskForm) {
-      var attMsg = taskForm.querySelector('[data-seo-task-msg]');
-      var syncTaskAtts = function () {
-        var list = taskForm.querySelector('[data-task-att-list]');
-        if (!list) return;
-        list.innerHTML = repState.taskAttachments.map(function (a, ix) {
-          return '<span class="cr-file-chip"><a href="' + e(a.url) + '" target="_blank" rel="noopener">' + e(a.name || a.url) + '</a><button type="button" data-del-task-att="' + ix + '" aria-label="Retirer">×</button></span>';
-        }).join('');
-        list.querySelectorAll('[data-del-task-att]').forEach(function (b) {
-          b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
-        });
-      };
-      taskForm.querySelectorAll('[data-del-task-att]').forEach(function (b) {
-        b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
-      });
-      var upAttInp = taskForm.querySelector('[data-task-att-upload]');
-      if (upAttInp) upAttInp.onchange = async function () {
-        var f = this.files && this.files[0]; this.value = ''; if (!f) return;
-        attMsg.style.color = '#5C5B55'; attMsg.textContent = 'Import du fichier…';
-        var safe = String(f.name || 'piece-jointe').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-50);
-        var path = repState.client + '/seo-tasks/' + Date.now() + '-' + safe;
-        var up = await db.storage.from('butcher-media').upload(path, f, { contentType: f.type || 'application/octet-stream', cacheControl: '31536000', upsert: false });
-        if (up.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur upload : ' + up.error.message; return; }
-        var pubUrl = db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
-        repState.taskAttachments.push({ name: f.name, url: pubUrl });
-        syncTaskAtts();
-        attMsg.style.color = '#15803D'; attMsg.textContent = 'Pièce jointe ajoutée ✓';
-      };
-      var addAttLinkBtn = taskForm.querySelector('[data-task-att-add]');
-      if (addAttLinkBtn) addAttLinkBtn.onclick = function () {
-        var u = taskForm.elements.att_url.value.trim(), nm = taskForm.elements.att_name.value.trim();
-        if (!/^https?:\/\//i.test(u)) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Saisissez une URL valide (https://…).'; return; }
-        repState.taskAttachments.push({ name: nm || u, url: u });
-        taskForm.elements.att_url.value = ''; taskForm.elements.att_name.value = '';
-        syncTaskAtts();
-      };
-
-      taskForm.querySelectorAll('[data-task-save]').forEach(function (saveBtn) {
-        saveBtn.onclick = async function () {
-          if (!taskForm.reportValidity()) return;
-          var fd = new FormData(taskForm), pubMode = saveBtn.dataset.taskSave;
-          var stVal = String(fd.get('status') || 'pending');
-          var rawMonth = String(fd.get('report_month') || '').trim();
-          var rMonth = rawMonth ? rawMonth + '-01' : repState.month;
-          var rawComp = String(fd.get('completed_at') || '').trim();
-          var compIso = stVal === 'completed' ? (rawComp ? rawComp + 'T12:00:00Z' : new Date().toISOString()) : null;
-          var nowIso = new Date().toISOString();
-          var sess = (await db.auth.getSession()).data.session;
-          var uid = sess && sess.user ? sess.user.id : null;
-          var payload = {
-            client_id: repState.client,
-            report_month: rMonth,
-            pillar: String(fd.get('pillar') || 'advanced_seo'),
-            title: String(fd.get('title') || '').trim(),
-            description: String(fd.get('description') || '').trim() || null,
-            priority: String(fd.get('priority') || 'medium'),
-            status: stVal,
-            publication_status: pubMode,
-            start_date: String(fd.get('start_date') || '').trim() || null,
-            due_date: String(fd.get('due_date') || '').trim() || null,
-            assigned_to: String(fd.get('assigned_to') || '').trim() || null,
-            expected_objective: String(fd.get('expected_objective') || '').trim() || null,
-            target_url: String(fd.get('target_url') || '').trim() || null,
-            internal_notes: String(fd.get('internal_notes') || '').trim() || null,
-            client_notes: String(fd.get('client_notes') || '').trim() || null,
-            attachments: repState.taskAttachments || [],
-            before_metrics: String(fd.get('before_metrics') || '').trim() || null,
-            after_metrics: String(fd.get('after_metrics') || '').trim() || null,
-            achieved_result: String(fd.get('achieved_result') || '').trim() || null,
-            completed_at: compIso,
-            published_at: pubMode === 'published' ? (editingTask.published_at || nowIso) : (editingTask.published_at || null),
-            archived_at: pubMode === 'archived' ? nowIso : null,
-            updated_by: uid,
-            updated_at: nowIso
-          };
-          saveBtn.disabled = true;
-          var res;
-          if (editingTask && editingTask.id) {
-            res = await db.from('seo_monthly_tasks').update(payload).eq('id', editingTask.id).select().single();
-          } else {
-            payload.created_by = uid;
-            res = await db.from('seo_monthly_tasks').insert(payload).select().single();
-          }
-          saveBtn.disabled = false;
-          if (res.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur : ' + res.error.message; return; }
-          await logSeoTaskActivity(res.data && res.data.id, (editingTask && editingTask.id ? 'updated_' : 'created_') + pubMode, { title: payload.title, pillar: payload.pillar, target_month: rMonth });
-          repState.month = rMonth;
-          repState.editingTaskId = '';
-          repState.taskAttachments = [];
-          await ctx.reload();
-        };
-      });
-    }
-
-    box.querySelectorAll('[data-edit-task]').forEach(function (b) {
-      b.onclick = function () {
-        var found = (state.seoTasks || []).find(function (t) { return t.id === b.dataset.editTask; });
-        repState.editingTaskId = b.dataset.editTask;
-        repState.taskAttachments = found && Array.isArray(found.attachments) ? found.attachments.slice() : [];
-        renderReports(ctx);
-      };
-    });
-    box.querySelectorAll('[data-quick-task-status]').forEach(function (sel) {
-      sel.onchange = async function () {
-        var tid = sel.dataset.quickTaskStatus, st = sel.value, nowIso = new Date().toISOString();
-        var sess = (await db.auth.getSession()).data.session;
-        var upd = { status: st, completed_at: st === 'completed' ? nowIso : null, updated_by: sess && sess.user ? sess.user.id : null, updated_at: nowIso };
-        var r = await db.from('seo_monthly_tasks').update(upd).eq('id', tid);
-        if (!r.error) {
-          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
-          await logSeoTaskActivity(tid, 'status_' + st, { title: t && t.title });
-          await ctx.reload();
-        }
-      };
-    });
-    box.querySelectorAll('[data-complete-task]').forEach(function (b) {
-      b.onclick = async function () {
-        var tid = b.dataset.completeTask;
-        var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
-        var resultText = prompt('Résultat obtenu pour "' + (t ? t.title : 'cette tâche') + '" (optionnel, visible par le client si publiée) :', (t && t.achieved_result) || '');
-        if (resultText === null) return;
-        var nowIso = new Date().toISOString();
-        var sess = (await db.auth.getSession()).data.session;
-        var r = await db.from('seo_monthly_tasks').update({
-          status: 'completed',
-          completed_at: nowIso,
-          achieved_result: resultText.trim() || (t && t.achieved_result) || null,
-          updated_by: sess && sess.user ? sess.user.id : null,
-          updated_at: nowIso
-        }).eq('id', tid);
-        if (!r.error) {
-          await logSeoTaskActivity(tid, 'completed', { title: t && t.title, achieved_result: resultText.trim() });
-          await ctx.reload();
-        }
-      };
-    });
-    box.querySelectorAll('[data-pub-task]').forEach(function (b) {
-      b.onclick = async function () {
-        var tid = b.dataset.pubTask, pv = b.dataset.pubVal, nowIso = new Date().toISOString();
-        var sess = (await db.auth.getSession()).data.session;
-        var r = await db.from('seo_monthly_tasks').update({
-          publication_status: pv,
-          published_at: pv === 'published' ? nowIso : undefined,
-          updated_by: sess && sess.user ? sess.user.id : null,
-          updated_at: nowIso
-        }).eq('id', tid);
-        if (!r.error) {
-          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
-          await logSeoTaskActivity(tid, pv === 'published' ? 'published' : 'set_draft', { title: t && t.title });
-          await ctx.reload();
-        }
-      };
-    });
-    box.querySelectorAll('[data-copy-task],[data-move-task]').forEach(function (b) {
-      b.onclick = async function () {
-        var isMove = b.hasAttribute('data-move-task'), tid = isMove ? b.dataset.moveTask : b.dataset.copyTask;
-        var moInp = box.querySelector('[data-transfer-month="' + tid + '"]');
-        var targetMo = moInp && moInp.value ? moInp.value + '-01' : '';
-        if (!targetMo) return;
-        var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
-        if (!t) return;
-        var sess = (await db.auth.getSession()).data.session, uid = sess && sess.user ? sess.user.id : null, nowIso = new Date().toISOString();
-        if (isMove) {
-          var mr = await db.from('seo_monthly_tasks').update({ report_month: targetMo, updated_by: uid, updated_at: nowIso }).eq('id', tid);
-          if (!mr.error) { await logSeoTaskActivity(tid, 'moved_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
-        } else {
-          var clone = {
-            client_id: t.client_id, report_month: targetMo, pillar: t.pillar, title: t.title,
-            description: t.description, priority: t.priority, status: 'pending', publication_status: 'draft',
-            assigned_to: t.assigned_to, expected_objective: t.expected_objective, target_url: t.target_url,
-            internal_notes: t.internal_notes, client_notes: t.client_notes, attachments: t.attachments || [],
-            before_metrics: t.before_metrics, created_by: uid, updated_by: uid
-          };
-          var cr = await db.from('seo_monthly_tasks').insert(clone).select().single();
-          if (!cr.error) { await logSeoTaskActivity(cr.data && cr.data.id, 'copied_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
-        }
-      };
-    });
-    box.querySelectorAll('[data-del-task]').forEach(function (b) {
-      b.onclick = async function () {
-        if (!confirm('Supprimer définitivement cette tâche ?')) return;
-        var tid = b.dataset.delTask, t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
-        await logSeoTaskActivity(null, 'deleted', { title: t && t.title, report_month: t && t.report_month });
-        await db.from('seo_monthly_tasks').delete().eq('id', tid);
-        await ctx.reload();
-      };
-    });
-
-    box.querySelectorAll('[data-admin-seo-tab]').forEach(function (tb) {
-      tb.onclick = function () {
-        repState.seoTab = tb.dataset.adminSeoTab;
-        box.querySelectorAll('[data-admin-seo-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b === tb)); });
-        box.querySelectorAll('[data-admin-seo-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoPane !== repState.seoTab; });
-      };
-    });
-
-    box.querySelector('[data-seo-form]').onsubmit = async function (ev) {
-      ev.preventDefault();
-      var f = ev.currentTarget, fd = new FormData(f), msg = f.querySelector('[data-seo-msg]');
-      var keywords = String(fd.get('keywords') || '').split('\n').map(function (l) {
-        var p = l.split('|').map(function (s) { return s.trim(); });
-        return p[0] ? { keyword: p[0], current_rank: p[1] || '—', previous_rank: p[2] || '—' } : null;
-      }).filter(Boolean);
-      var geoQueries = String(fd.get('geo_queries') || '').split('\n').map(function (l) {
-        var p = l.split('|').map(function (s) { return s.trim(); });
-        return p[0] ? { prompt: p[0], engine: p[1] || 'ChatGPT', result: p[2] || '—' } : null;
-      }).filter(Boolean);
-      var aeoQuestions = String(fd.get('aeo_questions') || '').split('\n').map(function (l) {
-        var p = l.split('|').map(function (s) { return s.trim(); });
-        return p[0] ? { question: p[0], answer_status: p[1] || 'Suivi' } : null;
-      }).filter(Boolean);
-      var locCitations = String(fd.get('loc_citations') || '').split('\n').map(function (l) {
-        var p = l.split('|').map(function (s) { return s.trim(); });
-        return p[0] ? { directory: p[0], status: p[1] || 'Vérifié' } : null;
-      }).filter(Boolean);
-      var pillarsPayload = {
-        advanced_seo: {
-          status: String(fd.get('adv_status') || '').trim(),
-          tech_score: String(fd.get('adv_tech_score') || '').trim(),
-          top10: String(fd.get('adv_top10') || '').trim(),
-          notes: String(fd.get('adv_notes') || '').trim(),
-          keywords: keywords
-        },
-        geo: {
-          status: String(fd.get('geo_status') || '').trim(),
-          citations: String(fd.get('geo_citations') || '').trim(),
-          score: String(fd.get('geo_score') || '').trim(),
-          prompts_count: String(fd.get('geo_prompts') || '').trim(),
-          notes: String(fd.get('geo_notes') || '').trim(),
-          queries: geoQueries
-        },
-        aeo: {
-          status: String(fd.get('aeo_status') || '').trim(),
-          snippets: String(fd.get('aeo_snippets') || '').trim(),
-          questions_count: String(fd.get('aeo_questions_count') || '').trim(),
-          schema_status: String(fd.get('aeo_schema') || '').trim(),
-          notes: String(fd.get('aeo_notes') || '').trim(),
-          questions: aeoQuestions
-        },
-        local_seo: {
-          status: String(fd.get('local_seo_status') || '').trim(),
-          pack_rank: String(fd.get('loc_pack_rank') || '').trim(),
-          map_actions: String(fd.get('loc_map_actions') || '').trim(),
-          notes: String(fd.get('loc_notes') || '').trim(),
-          citations: locCitations
-        }
-      };
-      var sess = (await db.auth.getSession()).data.session;
-      var r = await db.from('seo_geo_metrics').upsert({
-        client_id: repState.client,
-        report_month: repState.month,
-        local_seo_status: String(fd.get('local_seo_status') || '').trim() || null,
-        google_business_status: String(fd.get('google_business_status') || '').trim() || null,
-        impressions: Number(fd.get('impressions')) || 0,
-        clicks: Number(fd.get('clicks')) || 0,
-        visibility_summary: String(fd.get('visibility_summary') || '').trim() || null,
-        keywords: keywords,
-        tasks: [{ type: '__pillars_v1', pillars: pillarsPayload }],
-        recommendations: String(fd.get('recommendations') || '').trim() || null,
-        monthly_report: String(fd.get('monthly_report') || '').trim() || null,
-        updated_by: sess && sess.user ? sess.user.id : null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'client_id,report_month' });
-      msg.style.color = r.error ? '#c53939' : '#15803D';
-      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Performances enregistrées ✓';
-      if (!r.error) await ctx.reload();
-    };
 
     box.querySelector('[data-social-form]').onsubmit = async function (ev) {
       ev.preventDefault();
@@ -2284,5 +2291,5 @@ window.StamupAdminWorkspace = (function () {
     });
   }
 
-  return { features: renderFeatures, content: renderContent, reports: renderReports, credits: renderCredits, chat: renderChat, marketing: renderMarketing };
+  return { features: renderFeatures, content: renderContent, reports: renderReports, seo: renderSeoWorkspace, credits: renderCredits, chat: renderChat, marketing: renderMarketing };
 })();

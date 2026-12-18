@@ -2294,9 +2294,22 @@
 
     var bodyHtml='',chartActive=false;
     if(seoActiveTab==='tasks'){
+      var seoCreditSum=creditSummary(),seoCreditReqs=(state.creditRequests||[]).filter(function(r){return r.category==='seo_geo'||/visibilit|seo|geo|aeo|local/i.test(String(r.title||''))});
+      var seoCreditBoxHtml=featureEnabled('credits')&&!state.staffMembership?(
+        '<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Demande spécifique · Crédits Stamup</h2><p>Besoin d’une optimisation ciblée en plus du suivi mensuel (mot-clé, fiche Google, page locale) ? Utilisez <strong>1 crédit</strong> ('+fmt(seoCreditSum.remaining)+' disponible'+(seoCreditSum.remaining>1?'s':'')+').</p></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lp-primary" data-seo-credit-ask>Demander une action spécifique (1 crédit)</button><a class="small-btn" href="#credits" data-go-seo-credits>Mes crédits →</a></div></div>'+
+        (seoCreditReqs.length?'<ul class="seo-task-simple-list" style="margin-top:10px">'+seoCreditReqs.slice(0,4).map(function(cr){
+          var parsedCr=splitCreditAttachments(cr.description||'');
+          return'<li class="seo-task-row">'+
+            '<div class="seo-task-row-main"><span class="seo-pill">'+esc(date(cr.created_at))+'</span><div><strong>'+esc(cr.title||'Demande Visibilité & SEO')+'</strong>'+(parsedCr.text?'<small class="seo-task-row-res" style="color:var(--muted)">'+esc(parsedCr.text.slice(0,140))+(parsedCr.text.length>140?'…':'')+'</small>':'')+(cr.admin_reply?'<small class="seo-task-row-res">Réponse Stamup : '+esc(cr.admin_reply.slice(0,140))+(cr.admin_reply.length>140?'…':'')+'</small>':'')+'</div></div>'+
+            '<span class="badge '+esc(cr.status||'pending')+'">'+esc(CREDIT_STATUSES[cr.status]||cr.status||'En attente')+'</span>'+
+          '</li>';
+        }).join('')+'</ul>':'')+
+        '</section>'
+      ):'';
       if(!totalTasks){
         bodyHtml='<section class="panel"><div class="panel-head"><div><h2>Suivi des tâches · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>Plan d’action mensuel (lecture seule).</p></div></div>'+
-          '<div class="empty-state" style="padding:28px">'+"Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."+'</div></section>';
+          '<div class="empty-state" style="padding:28px">'+"Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."+'</div></section>'+seoCreditBoxHtml;
       }else{
         var shownTasks=publishedTasks.filter(function(t){
           if(seoTaskPillarFilter&&t.pillar!==seoTaskPillarFilter)return false;
@@ -2327,7 +2340,7 @@
             '<div class="seo-task-row-main"><span class="seo-pill">'+esc(pillarName(t.pillar))+'</span><div><strong>'+esc(t.title)+'</strong>'+(t.achieved_result?'<small class="seo-task-row-res">✓ '+esc(t.achieved_result)+'</small>':'')+'</div></div>'+
             '<span class="badge '+esc(t.status||'pending')+'">'+esc(stLabel(t.status))+'</span>'+
           '</li>';
-        }).join(''):'<li class="empty-state" style="padding:18px">Aucune tâche pour ces filtres.</li>')+'</ul></section>';
+        }).join(''):'<li class="empty-state" style="padding:18px">Aucune tâche pour ces filtres.</li>')+'</ul></section>'+seoCreditBoxHtml;
       }
     }else if(seoActiveTab==='local_seo'){
       var locHtml='';
@@ -2413,6 +2426,17 @@
     if(tpSel)tpSel.onchange=function(){seoTaskPillarFilter=this.value;seoGeo()};
     var tsSel=content.querySelector('[data-client-task-status]');
     if(tsSel)tsSel.onchange=function(){seoTaskStatusFilter=this.value;seoGeo()};
+    var seoAskBtn=content.querySelector('[data-seo-credit-ask]');
+    if(seoAskBtn)seoAskBtn.onclick=function(){
+      openCreditConfirmModal({
+        title:'Demande spécifique · Visibilité & SEO ('+seoSelectedMonth.slice(0,7)+')',
+        category:'seo_update',
+        description:'',
+        onDone:function(){toast('Demande envoyée à l’équipe Stamup');seoGeo()}
+      });
+    };
+    var goSeoCr=content.querySelector('[data-go-seo-credits]');
+    if(goSeoCr)goSeoCr.onclick=function(){creditsTab='list';creditsFilter='all'};
   }
   function taskList(value){var list=Array.isArray(value)?value:[];return list.length?'<ul class="ws-tasks">'+list.map(function(x){return'<li><span class="badge '+esc(x.status||'todo')+'">'+esc(({todo:'À faire',in_progress:'En cours',completed:'Terminée'}[x.status]||x.status||'À faire'))+'</span><p>'+esc(x.title||x.name||'Action')+'</p></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucune action en attente.</p>'}
   function socialMedia(){
