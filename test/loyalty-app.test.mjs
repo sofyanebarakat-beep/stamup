@@ -719,7 +719,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=25/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=26/);
   assert.match(adminHtml, /workspace\.css\?v=36/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -759,6 +759,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   const adminHtmlFile = await file('loyalty/admin/index.html');
   assert.match(adminHtmlFile, /href="#seo" data-route="seo"[\s\S]*Visibilité &amp; SEO/);
   assert.ok(!workspace.includes('data-seed-seo'), 'admin-workspace.js must NOT auto-generate or seed monthly SEO tasks');
+  assert.ok(!workspace.includes('completedCount'), 'admin-workspace.js must use doneCount instead of undefined completedCount');
   for (const token of ['renderSeoWorkspace', 'Configuration Local SEO', 'data-local-config-form', 'StamupGoogle.admin', 'adminSeoPillars', 'data-admin-seo-tab', 'data-admin-seo-pane', 'data-seo-add-task', 'data-seo-task-form', 'data-task-save="draft"', 'data-task-save="published"', 'data-task-save="archived"', 'data-copy-task', 'data-move-task', 'data-complete-task', 'program_duration_label', 'monthly_objective', 'internal_notes', 'client_notes', 'before_metrics', 'after_metrics', 'achieved_result', 'En attente', 'En cours', 'Terminée', "'seo_geo', 'Visibilité & SEO'"]) {
     assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
   }

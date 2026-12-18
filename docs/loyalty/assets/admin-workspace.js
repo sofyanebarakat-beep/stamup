@@ -632,7 +632,7 @@ window.StamupAdminWorkspace = (function () {
       '</div><div class="form-actions"><button type="submit" class="lp-primary green">Enregistrer Configuration Local SEO</button><a class="small-btn" href="#businesses">Modifier GPS / commerce</a></div><p class="lp-message" data-local-config-msg></p></form></section>' +
       '<div data-seo-google-overview></div>';
 
-    box.innerHTML = ctx.head('VISIBILITÉ & SEO', 'Visibilité & SEO · ' + e(curShop.business_name || 'Commerce'), 'Section dédiée pour configurer Local SEO, saisir les données des 4 piliers et gérer manuellement Suivi des tâches (' + completedCount + '/' + monthTasksAll.length + ').') +
+    box.innerHTML = ctx.head('VISIBILITÉ & SEO', 'Visibilité & SEO · ' + e(curShop.business_name || 'Commerce'), 'Section dédiée pour configurer Local SEO, saisir les données des 4 piliers et gérer manuellement Suivi des tâches (' + doneCount + '/' + monthTasksAll.length + ').') +
       '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
         '<select data-rep-client aria-label="Client">' + (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (repState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
         '<input class="ws-range" type="month" data-rep-month value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois du rapport">' +
@@ -644,7 +644,7 @@ window.StamupAdminWorkspace = (function () {
           '<label class="lp-field wide"><span>Objectif mensuel du commerce (' + e(repState.month.slice(0, 7)) + ')</span><input name="monthly_objective" value="' + e(curPlan.monthly_objective || '') + '" placeholder="Ex. Gagner 5 mots-clés Top 3 locaux et renforcer les citations ChatGPT/Gemini"></label>' +
         '</div><div class="form-actions"><button type="submit" class="small-btn dark">Enregistrer le programme &amp; l’objectif</button></div><p class="lp-message" data-seo-plan-msg></p></form>' +
         '<div class="cr-main-tabs" role="tablist" aria-label="Workspace Visibilité & SEO" style="margin:0 0 14px">' +
-          '<button type="button" role="tab" data-admin-seo-sec="tasks" aria-selected="' + (repState.seoSection === 'tasks') + '">Suivi des tâches (' + completedCount + '/' + monthTasksAll.length + ')</button>' +
+          '<button type="button" role="tab" data-admin-seo-sec="tasks" aria-selected="' + (repState.seoSection === 'tasks') + '">Suivi des tâches (' + doneCount + '/' + monthTasksAll.length + ')</button>' +
           '<button type="button" role="tab" data-admin-seo-sec="perf" aria-selected="' + (repState.seoSection === 'perf') + '">Performances (4 piliers)</button>' +
           '<button type="button" role="tab" data-admin-seo-sec="local_config" aria-selected="' + (repState.seoSection === 'local_config') + '">Configuration Local SEO</button>' +
         '</div>' +
