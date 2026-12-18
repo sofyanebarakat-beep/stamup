@@ -2124,6 +2124,9 @@
     if(s.indexOf('[CAL_MEDIA]')===0)return'📅 Médias partagés (Content Calendar)\n'+s.slice(11).trim();
     if(s.indexOf('[CAL_ASK]')===0)return'📅 Question Content Calendar : '+s.slice(9).trim();
     if(s.indexOf('[CAL_REPLY]')===0)return'📅 Réponse Content Calendar : '+s.slice(11).trim();
+    if(s.indexOf('[CAL_NOTIFY]')===0)return'🔔 Content Calendar — Publications prêtes : '+s.slice(12).trim();
+    if(s.indexOf('[SOCIAL_IDEA]')===0)return'💡 Idée Social Media :\n'+s.slice(13).trim();
+    if(s.indexOf('[SOCIAL_IDEA_REPLY]')===0)return'💡 Réponse Social Media : '+s.slice(19).trim();
     return s;
   }
   function chatView(){
@@ -2203,10 +2206,11 @@
     if(!diff)return'<span class="seo-delta">Stable '+esc(label)+'</span>';
     return'<span class="seo-delta '+(diff>0?'is-up':'is-down')+'">'+(diff>0?'↑ +':'↓ ')+diff+' '+esc(label)+'</span>';
   }
-  // Uses the exact shared .ov-chart-panel template & scale as Overview / Analytics / Google.
-  function seoHistoryChart(reportsChrono,seriesList,activeKey){
+  // Shared .ov-chart-panel builder used by Visibilité & SEO and Social Media Analytics.
+  function buildMonthlyChartPanel(opts){
+    var reportsChrono=opts.reportsChrono||[],seriesList=opts.seriesList||[],activeKey=opts.activeKey;
     var now=new Date(),curYear=now.getFullYear(),curMonthIdx=now.getMonth();
-    var yr=seoChartYear||curYear;
+    var yr=opts.year||curYear;
     var active=seriesList.find(function(s){return s[0]===activeKey})||seriesList[0];
     var byMonth={},prevTotal=0,hasPrev=false;
     reportsChrono.forEach(function(r){
@@ -2229,18 +2233,21 @@
     var unitWord=function(v){return active[2]+(v>1?'s':'')};
     var bars=months.map(function(b,idx){
       var label=fmt(b.val)+' '+unitWord(b.val);
-      return'<button type="button" data-seo-bar-month="'+esc(b.ym)+'-01" data-v="'+fmt(b.val)+'" class="ov-bar'+(b.val?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(b.val?' is-drill':'')+(idx<2?' tip-l':idx>=months.length-2?' tip-r':'')+'" aria-label="'+esc(b.full+' : '+label)+'"><i style="height:'+(b.val?Math.max(3,b.val/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+esc(label)+'</b>'+(b.val?'<span>Cliquez pour ouvrir ce mois</span>':'')+'</span><em>'+esc(b.short)+'</em></button>';
+      return'<button type="button" '+opts.barAttr+'="'+esc(b.ym)+'-01" data-v="'+fmt(b.val)+'" class="ov-bar'+(b.val?'':' is-zero')+(b.isFuture?' is-future':'')+(b.isNow?' is-now':'')+(b.val?' is-drill':'')+(idx<2?' tip-l':idx>=months.length-2?' tip-r':'')+'" aria-label="'+esc(b.full+' : '+label)+'"><i style="height:'+(b.val?Math.max(3,b.val/top*100):0)+'%"></i><span class="ov-tip"><small>'+esc(b.full)+'</small><b>'+esc(label)+'</b>'+(b.val?'<span>Cliquez pour ouvrir ce mois</span>':'')+'</span><em>'+esc(b.short)+'</em></button>';
     }).join('');
     return'<section class="panel ov-chart-panel" data-chart="">'+
       '<div class="panel-head ov-chart-head">'+
         '<div class="ov-tabs" role="tablist" aria-label="Historique mensuel">'+seriesList.map(function(s){
-          return'<button type="button" role="tab" aria-selected="'+(s[0]===active[0])+'" data-seo-metric="'+esc(s[0])+'">'+esc(s[1])+'</button>';
+          return'<button type="button" role="tab" aria-selected="'+(s[0]===active[0])+'" '+opts.metricAttr+'="'+esc(s[0])+'">'+esc(s[1])+'</button>';
         }).join('')+'</div>'+
-        '<div class="ws-an-controls"><div class="ov-year"><button type="button" data-seo-year="-1" aria-label="Année précédente">‹</button><b>'+yr+'</b><button type="button" data-seo-year="1" aria-label="Année suivante"'+(yr>=curYear?' disabled':'')+'>›</button></div></div>'+
+        '<div class="ws-an-controls"><div class="ov-year"><button type="button" '+opts.yearAttr+'="-1" aria-label="Année précédente">‹</button><b>'+yr+'</b><button type="button" '+opts.yearAttr+'="1" aria-label="Année suivante"'+(yr>=curYear?' disabled':'')+'>›</button></div></div>'+
       '</div>'+
       '<p class="ov-total"><strong data-value="'+totalVal+'">'+fmt(totalVal)+'</strong> '+esc(unitWord(totalVal))+' en '+yr+(growth!=null?' '+growthBadge(growth):'')+'</p>'+
       '<div class="ov-chart" role="group" aria-label="Historique mensuel · '+yr+'"><div class="ov-grid" aria-hidden="true">'+grid+'</div><div class="ov-bars" style="--n:12">'+bars+'</div></div>'+
     '</section>';
+  }
+  function seoHistoryChart(reportsChrono,seriesList,activeKey){
+    return buildMonthlyChartPanel({reportsChrono:reportsChrono,seriesList:seriesList,activeKey:activeKey,year:seoChartYear,metricAttr:'data-seo-metric',yearAttr:'data-seo-year',barAttr:'data-seo-bar-month'});
   }
   function seoGeo(){
     var nowMonth=new Date().toISOString().slice(0,7)+'-01';
@@ -2446,10 +2453,183 @@
     if(goSeoCr)goSeoCr.onclick=function(){creditsTab='list';creditsFilter='all'};
   }
   function taskList(value){var list=Array.isArray(value)?value:[];return list.length?'<ul class="ws-tasks">'+list.map(function(x){return'<li><span class="badge '+esc(x.status||'todo')+'">'+esc(({todo:'À faire',in_progress:'En cours',completed:'Terminée'}[x.status]||x.status||'À faire'))+'</span><p>'+esc(x.title||x.name||'Action')+'</p></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucune action en attente.</p>'}
+  var smTab='stats',smPlatform='all',smMonth='',smChartMetric='reach',smChartYear=0;
+  var SM_PLATFORMS=[['all','Tous réseaux'],['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['linkedin','LinkedIn'],['google_business','Google Business']];
+  function extractSocialPlatforms(row){
+    var raw=Array.isArray(row&&row.recent_content)?row.recent_content:[],platforms={},visible=[];
+    raw.forEach(function(item){
+      if(item&&item.type==='__platforms_v1'&&item.platforms)platforms=item.platforms;
+      else if(item)visible.push(item);
+    });
+    return{platforms:platforms,visibleRecent:visible};
+  }
+  function socialPlatformMetrics(row,platKey){
+    if(!row)return{followers:0,reach:0,impressions:0,engagement:0,posts_published:0,notes:''};
+    if(!platKey||platKey==='all'){
+      return{followers:Number(row.followers)||0,reach:Number(row.reach)||0,impressions:Number(row.impressions)||0,engagement:Number(row.engagement)||0,posts_published:Number(row.posts_published)||0,notes:row.summary||''};
+    }
+    var p=extractSocialPlatforms(row).platforms[platKey]||{};
+    return{followers:Number(p.followers)||0,reach:Number(p.reach)||0,impressions:Number(p.impressions)||0,engagement:Number(p.engagement)||0,posts_published:Number(p.posts_published)||0,notes:p.notes||''};
+  }
+  function parseSupportMediaLines(lines){
+    var note=[],files=[];
+    (lines||[]).forEach(function(ln){
+      var mm=/^Media:\s*(.+?)\s*\|\s*(image|video|other)\s*\|\s*(https?:\/\/\S+)\s*$/i.exec(String(ln||'').trim());
+      if(mm)files.push({name:mm[1],kind:mm[2].toLowerCase(),url:mm[3]});
+      else if(String(ln||'').trim())note.push(ln);
+    });
+    return{note:note.join('\n').trim(),files:files};
+  }
+  async function uploadClientMediaFiles(files,folder){
+    var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id),lines=[];
+    for(var i=0;i<files.length;i++){
+      if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/.test(files[i].type))throw new Error('Format non accepté : '+files[i].name);
+      if(files[i].size>50*1024*1024)throw new Error('Fichier > 50 Mo : '+files[i].name);
+    }
+    for(var j=0;j<files.length;j++){
+      var f=files[j],safe=String(f.name||'media').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-60);
+      var path=cid+'/'+folder+'/'+Date.now()+'-'+j+'-'+safe;
+      var up=await db.storage.from('butcher-media').upload(path,f,{contentType:f.type||'application/octet-stream',cacheControl:'31536000',upsert:false});
+      if(up.error)throw up.error;
+      var pubUrl=db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
+      lines.push('Media: '+f.name+' | '+(f.type.indexOf('video/')===0?'video':'image')+' | '+pubUrl);
+    }
+    return lines;
+  }
+  function parseSocialIdeas(){
+    var ideas=[],replies=[];
+    (state.chatMessages||[]).forEach(function(m){
+      var b=String(m.body||'');
+      if(b.indexOf('[SOCIAL_IDEA]')===0){
+        var lines=b.slice(13).split('\n'),headLine=String(lines[0]||'').trim(),parts=headLine.split('|');
+        var parsed=parseSupportMediaLines(lines.slice(1));
+        ideas.push({id:m.id,created_at:m.created_at,title:(parts[0]||'Idée Social Media').trim(),network:(parts[1]||'Instagram').trim(),note:parsed.note,files:parsed.files});
+      }else if(b.indexOf('[SOCIAL_IDEA_REPLY]')===0){
+        replies.push({id:m.id,sender_role:m.sender_role,created_at:m.created_at,text:b.slice(19).trim()});
+      }
+    });
+    return{ideas:ideas.reverse(),replies:replies};
+  }
   function socialMedia(){
-    var x=state.social[0],upcoming=state.calendar.filter(function(i){return ['approved','scheduled'].indexOf(i.status)>-1});
-    var recentHtml=x&&Array.isArray(x.recent_content)&&x.recent_content.length?'<ul class="ws-list">'+x.recent_content.map(function(c){return'<li><span><strong>'+esc(c.title||c.name||'Publication')+'</strong><br><small class="ws-muted">'+esc(c.platform||'')+'</small></span><b>'+esc(c.metric||c.engagement||'—')+'</b></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucun contenu récent enregistré.</p>';
-    content.innerHTML=head('','Social Media','Suivez la performance de vos réseaux sociaux et vos prochaines publications.')+(x?'<section class="stats-grid">'+stat('Abonnés',x.followers,'Tous réseaux')+stat('Portée',x.reach,'Comptes touchés')+stat('Impressions',x.impressions,'Affichages')+stat('Engagement',x.engagement+' %','Interactions')+stat('Posts publiés',x.posts_published,'Ce mois')+stat('À venir',upcoming.length,'Contenus programmés')+'</section><section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Canaux connectés</h2></div></div><div class="ws-chips">'+(x.connected_channels||[]).map(function(c){return'<span>'+esc(c)+'</span>'}).join('')+'</div><h3>Contenus récents</h3>'+recentHtml+'</article><article class="panel"><div class="panel-head"><div><h2>Résumé mensuel</h2><p>'+esc(x.report_month)+'</p></div></div><p>'+esc(x.summary||'Rapport en préparation.')+'</p>'+(upcoming.length?'<h3>Prochaines publications</h3><ul class="ws-list">'+upcoming.slice(0,5).map(function(u){return'<li><span>'+esc(u.title)+'</span><small class="ws-muted">'+date(u.scheduled_at)+'</small></li>'}).join('')+'</ul>':'')+'</article></section>':'<div class="panel empty-state">Votre premier rapport Social Media est en préparation.</div>');
+    if(['stats','analytics','ideas'].indexOf(smTab)<0)smTab='stats';
+    var socialChrono=(state.social||[]).slice().sort(function(a,b){return String(a.report_month||'').localeCompare(String(b.report_month||''))});
+    var monthsList=socialChrono.map(function(r){return r.report_month}).filter(Boolean).reverse();
+    if(!smMonth||monthsList.indexOf(smMonth)<0)smMonth=monthsList[0]||'';
+    if(!smChartYear)smChartYear=(smMonth?Number(smMonth.slice(0,4)):0)||new Date().getFullYear();
+    var x=socialChrono.find(function(r){return r.report_month===smMonth})||state.social[0]||null;
+    var xIdx=x?socialChrono.indexOf(x):-1;
+    var prevX=xIdx>0?socialChrono[xIdx-1]:null;
+
+    var upcoming=state.calendar.filter(function(i){return ['approved','scheduled'].indexOf(i.status)>-1});
+    var visRecent=extractSocialPlatforms(x).visibleRecent;
+    var recentHtml=visRecent.length?'<ul class="ws-list">'+visRecent.map(function(c){return'<li><span><strong>'+esc(c.title||c.name||'Publication')+'</strong><br><small class="ws-muted">'+esc(c.platform||'')+'</small></span><b>'+esc(c.metric||c.engagement||'—')+'</b></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucun contenu récent enregistré.</p>';
+    var smData=parseSocialIdeas();
+
+    var tabsHtml='<div class="cr-main-tabs" role="tablist" aria-label="Social Media" style="margin:0 0 14px">'+
+      '<button type="button" role="tab" data-sm-tab="stats" aria-selected="'+(smTab==='stats')+'">Performances &amp; Résultats</button>'+
+      '<button type="button" role="tab" data-sm-tab="analytics" aria-selected="'+(smTab==='analytics')+'">Social Media Analytics</button>'+
+      '<button type="button" role="tab" data-sm-tab="ideas" aria-selected="'+(smTab==='ideas')+'">Idées &amp; Médias ('+smData.ideas.length+')</button>'+
+    '</div>';
+
+    var statsHtml=x?'<section class="stats-grid">'+stat('Abonnés',x.followers,'Tous réseaux')+stat('Portée',x.reach,'Comptes touchés')+stat('Impressions',x.impressions,'Affichages')+stat('Engagement',x.engagement+' %','Interactions')+stat('Posts publiés',x.posts_published,'Ce mois')+stat('À venir',upcoming.length,'Contenus programmés')+'</section><section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Canaux connectés</h2></div></div><div class="ws-chips">'+(x.connected_channels||[]).map(function(c){return'<span>'+esc(c)+'</span>'}).join('')+'</div><h3>Contenus récents</h3>'+recentHtml+'</article><article class="panel"><div class="panel-head"><div><h2>Résumé mensuel</h2><p>'+esc(x.report_month)+'</p></div></div><p>'+esc(x.summary||'Rapport en préparation.')+'</p>'+(upcoming.length?'<h3>Prochaines publications</h3><ul class="ws-list">'+upcoming.slice(0,5).map(function(u){return'<li><span>'+esc(u.title)+'</span><small class="ws-muted">'+date(u.scheduled_at)+'</small></li>'}).join('')+'</ul>':'')+'</article></section>'
+      :'<div class="panel empty-state"><p style="margin:0 0 12px">Votre premier rapport Social Media est en préparation.</p><button type="button" class="lp-primary" data-sm-go-ideas>Envoyer une idée ou des photos/vidéos →</button></div>';
+
+    var platTabsHtml='<div class="cr-main-tabs" role="tablist" aria-label="Plateformes Social Media" style="margin:0 0 14px">'+
+      SM_PLATFORMS.map(function(p){
+        return'<button type="button" role="tab" data-sm-platform="'+p[0]+'" aria-selected="'+(smPlatform===p[0])+'">'+p[1]+'</button>';
+      }).join('')+
+    '</div>';
+    var monthPicker=monthsList.length?'<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">Mois :<select data-sm-month aria-label="Mois Social Media" style="min-height:36px;padding:0 10px;border:1px solid #d5d7de;border-radius:9px;background:#fff">'+monthsList.map(function(m){return'<option value="'+esc(m)+'"'+(m===smMonth?' selected':'')+'>'+esc(m.slice(0,7))+'</option>'}).join('')+'</select></label>':'';
+    var curPm=socialPlatformMetrics(x,smPlatform),prevPm=socialPlatformMetrics(prevX,smPlatform);
+    var activePlatLabel=(SM_PLATFORMS.find(function(p){return p[0]===smPlatform})||['all','Tous réseaux'])[1];
+    var smChartSeries=[
+      ['reach','Portée','compte touché',function(r){return socialPlatformMetrics(r,smPlatform).reach}],
+      ['impressions','Impressions','impression',function(r){return socialPlatformMetrics(r,smPlatform).impressions}],
+      ['followers','Abonnés','abonné',function(r){return socialPlatformMetrics(r,smPlatform).followers}],
+      ['posts_published','Publications','publication',function(r){return socialPlatformMetrics(r,smPlatform).posts_published}]
+    ];
+    var analyticsHtml='<section class="panel" style="margin-bottom:14px"><div class="panel-head" style="margin-bottom:10px"><div><h2>Social Media Analytics · '+esc(activePlatLabel)+'</h2><p>Suivez l’évolution mensuelle par réseau social (même modèle que votre tableau Analytics).</p></div>'+monthPicker+'</div>'+platTabsHtml+'</section>'+
+      (x?'<section class="stats-grid">'+
+        stat('Abonnés',curPm.followers,(prevX?'Préc. : '+fmt(prevPm.followers):activePlatLabel))+
+        stat('Portée',curPm.reach,(prevX?'Préc. : '+fmt(prevPm.reach):'Comptes touchés'))+
+        stat('Impressions',curPm.impressions,(prevX?'Préc. : '+fmt(prevPm.impressions):'Affichages'))+
+        stat('Engagement',String(curPm.engagement).replace('.',',')+' %',(prevX?'Préc. : '+String(prevPm.engagement).replace('.',',')+' %':'Interactions'))+
+        stat('Posts publiés',curPm.posts_published,(prevX?'Préc. : '+fmt(prevPm.posts_published):'Ce mois'))+
+      '</section>'+
+      '<div style="margin-top:14px">'+buildMonthlyChartPanel({reportsChrono:socialChrono,seriesList:smChartSeries,activeKey:smChartMetric,year:smChartYear,metricAttr:'data-sm-metric',yearAttr:'data-sm-year',barAttr:'data-sm-bar-month'})+'</div>'+
+      (curPm.notes?'<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Analyse · '+esc(activePlatLabel)+'</h2><p>'+esc(smMonth.slice(0,7))+'</p></div></div><p style="margin:0">'+esc(curPm.notes).replace(/\n/g,'<br>')+'</p></section>':'')
+      :'<div class="panel empty-state">Aucune donnée Social Media Analytics enregistrée pour ce réseau pour le moment.</div>');
+
+    var ideasListHtml=smData.ideas.length?smData.ideas.map(function(it){
+      var thumbs=it.files.length?'<div class="cal-gallery" style="margin-top:8px">'+it.files.map(function(f){
+        var isV=f.kind==='video'||/\.(mp4|webm|mov)(\?|$)/i.test(f.url);
+        return'<article class="cal-media-card"><a class="cal-media-thumb" href="'+esc(f.url)+'" target="_blank" rel="noopener">'+(isV?'<video src="'+esc(f.url)+'" muted playsinline preload="metadata" controls></video>':'<img src="'+esc(f.url)+'" alt="'+esc(f.name)+'" loading="lazy">')+'</a><div class="cal-media-meta"><strong>'+esc(f.name)+'</strong></div></article>';
+      }).join('')+'</div>':'';
+      return'<article class="ws-task-card"><div class="ws-task-top"><div><strong>'+esc(it.title)+'</strong><small>'+esc(it.network)+' · '+date(it.created_at)+'</small></div><span class="seo-pill">'+it.files.length+' média'+(it.files.length>1?'s':'')+'</span></div>'+(it.note?'<p class="ws-task-desc">'+esc(it.note).replace(/\n/g,'<br>')+'</p>':'')+thumbs+'</article>';
+    }).join(''):'<div class="empty-state" style="padding:20px">Aucune idée partagée pour le moment. Envoyez vos premières photos, vidéos ou idées ci-dessus !</div>';
+
+    var repliesHtml=smData.replies.length?'<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Réponses de votre équipe Stamup</h2></div></div><div class="cal-qa-list">'+smData.replies.map(function(rp){
+      return'<div class="cal-qa-msg is-admin"><div class="cal-qa-msg-head"><strong>Équipe Stamup</strong><span>'+date(rp.created_at)+'</span></div><div>'+esc(rp.text).replace(/\n/g,'<br>')+'</div></div>';
+    }).join('')+'</div></section>':'';
+
+    var ideasHtml='<section class="panel" data-sm-ideas-panel><div class="panel-head"><div><h2>Envoyer une idée, des photos ou des vidéos</h2><p>Partagez vos nouveautés, coulisses, promos ou vidéos brutes : notre équipe Social Media les reçoit instantanément.</p></div></div>'+
+      '<form class="cal-dropzone" data-sm-idea-form><div class="form-grid">'+
+        '<label class="lp-field"><span>Titre de l’idée *</span><input name="title" required maxlength="140" placeholder="Ex. Nouvelle recette du week-end, coulisses…"></label>'+
+        '<label class="lp-field"><span>Réseau principal</span><select name="network"><option value="Instagram">Instagram</option><option value="Facebook">Facebook</option><option value="TikTok">TikTok</option><option value="Google Business">Google Business</option><option value="Tous réseaux">Tous réseaux</option></select></label>'+
+        '<label class="lp-field wide"><span>Votre idée / précisions (optionnel)</span><textarea name="note" rows="3" maxlength="2000" placeholder="Texte à mettre en avant, tarif, offre, ambiance souhaitée…"></textarea></label>'+
+        '<label class="lp-field wide"><span>Photos ou vidéos (JPG, PNG, WebP, GIF, MP4, WebM, MOV · max 50 Mo)</span><input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label>'+
+      '</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="lp-primary green" type="submit">Envoyer à l’équipe Stamup</button><small class="ws-muted" data-sm-idea-msg role="status"></small></div></form>'+
+    '</section>'+
+    '<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Vos idées &amp; médias envoyés ('+smData.ideas.length+')</h2><p>Historique de vos partages pour vos réseaux sociaux.</p></div></div>'+ideasListHtml+'</section>'+repliesHtml;
+
+    content.innerHTML=head('','Social Media','Suivez vos résultats, vos Analytics par plateforme et partagez vos idées, photos et vidéos.')+tabsHtml+
+      '<div data-sm-pane="stats"'+(smTab==='stats'?'':' hidden')+'>'+statsHtml+'</div>'+
+      '<div data-sm-pane="analytics"'+(smTab==='analytics'?'':' hidden')+'>'+analyticsHtml+'</div>'+
+      '<div data-sm-pane="ideas"'+(smTab==='ideas'?'':' hidden')+'>'+ideasHtml+'</div>';
+
+    if(smTab==='analytics'&&x){
+      enhanceChart(content.querySelector('[data-sm-pane="analytics"] .ov-chart-panel[data-chart]'),'sm-'+smPlatform+'-'+smChartMetric+'-'+smChartYear,'Ce mois-ci');
+    }
+
+    content.querySelectorAll('[data-sm-tab]').forEach(function(b){
+      b.onclick=function(){smTab=b.dataset.smTab;socialMedia()};
+    });
+    content.querySelectorAll('[data-sm-platform]').forEach(function(b){
+      b.onclick=function(){smPlatform=b.dataset.smPlatform;socialMedia()};
+    });
+    content.querySelectorAll('[data-sm-metric]').forEach(function(b){
+      b.onclick=function(){smChartMetric=b.dataset.smMetric;socialMedia()};
+    });
+    content.querySelectorAll('[data-sm-year]').forEach(function(b){
+      b.onclick=function(){smChartYear=(smChartYear||new Date().getFullYear())+Number(b.dataset.smYear);socialMedia()};
+    });
+    content.querySelectorAll('[data-sm-bar-month].is-drill').forEach(function(b){
+      b.onclick=function(){smMonth=b.dataset.smBarMonth;socialMedia()};
+    });
+    var smMonthSel=content.querySelector('[data-sm-month]');
+    if(smMonthSel)smMonthSel.onchange=function(){smMonth=this.value;smChartYear=Number(this.value.slice(0,4))||smChartYear;socialMedia()};
+    var goIdeas=content.querySelector('[data-sm-go-ideas]');
+    if(goIdeas)goIdeas.onclick=function(){smTab='ideas';socialMedia()};
+
+    var ideaForm=content.querySelector('[data-sm-idea-form]'),ideaMsg=content.querySelector('[data-sm-idea-msg]');
+    if(ideaForm){
+      ideaForm.onsubmit=async function(ev){
+        ev.preventDefault();
+        var title=String(ideaForm.elements.title.value||'').trim(),network=ideaForm.elements.network.value,note=String(ideaForm.elements.note.value||'').trim();
+        var files=Array.from(ideaForm.elements.media.files||[]);
+        if(!title){ideaMsg.style.color='#c53939';ideaMsg.textContent='Indiquez un titre pour votre idée.';return}
+        var btn=ideaForm.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Envoi…';ideaMsg.style.color='';ideaMsg.textContent=files.length?'Téléversement des médias…':'Envoi de votre idée…';
+        try{
+          var lines=files.length?await uploadClientMediaFiles(files,'social-ideas'):[];
+          var body='[SOCIAL_IDEA] '+title+' | '+network+(note?'\n'+note:'')+(lines.length?'\n'+lines.join('\n'):'');
+          var r=await db.rpc('send_support_message',{p_body:body});
+          if(r.error)throw r.error;
+          smTab='ideas';toast('Idée & médias envoyés à l’équipe Stamup ✓');await load();
+        }catch(err){
+          btn.disabled=false;btn.textContent='Envoyer à l’équipe Stamup';ideaMsg.style.color='#c53939';ideaMsg.textContent='Erreur : '+(err.message||'Envoi impossible');
+        }
+      };
+    }
   }
   var calendarMode='ig',calendarDate=new Date();
   function extractCalMeta(x){
@@ -2474,13 +2654,8 @@
     (state.chatMessages||[]).forEach(function(m){
       var b=String(m.body||'');
       if(b.indexOf('[CAL_MEDIA]')===0){
-        var lines=b.slice(11).split('\n'),note=[],files=[];
-        lines.forEach(function(ln){
-          var mm=/^Media:\s*(.+?)\s*\|\s*(image|video|other)\s*\|\s*(https?:\/\/\S+)\s*$/i.exec(ln.trim());
-          if(mm)files.push({name:mm[1],kind:mm[2].toLowerCase(),url:mm[3]});
-          else if(ln.trim())note.push(ln);
-        });
-        uploads.push({id:m.id,created_at:m.created_at,note:note.join('\n').trim(),files:files});
+        var parsed=parseSupportMediaLines(b.slice(11).split('\n'));
+        uploads.push({id:m.id,created_at:m.created_at,note:parsed.note,files:parsed.files});
       }else if(b.indexOf('[CAL_ASK]')===0||b.indexOf('[CAL_REPLY]')===0){
         qa.push({id:m.id,sender_role:m.sender_role,created_at:m.created_at,text:b.replace(/^\[CAL_(?:ASK|REPLY)\]\s*/,'')});
       }
@@ -2549,8 +2724,14 @@
       '</section>'+
     '</div>';
 
-    content.innerHTML=head('','Content Calendar','Visualisez votre planning Instagram, validez vos publications (carrousels, vidéos, images) et partagez vos propres médias.')+controls+mainView+extraSections+'<div data-calendar-detail></div>';
+    var readyCount=state.calendar.filter(function(i){return i.status==='ready_for_review'}).length;
+    var latestCalNotif=(state.chatMessages||[]).slice().reverse().find(function(m){return String(m.body||'').indexOf('[CAL_NOTIFY]')===0});
+    var readyBanner=readyCount?'<section class="panel cal-review-banner" style="margin-bottom:14px;border-color:#F1CA4B;background:#FFFDF3"><div class="panel-head" style="margin:0"><div><h2>🔔 '+readyCount+' publication'+(readyCount>1?'s':'')+' prête'+(readyCount>1?'s':'')+' à vérifier</h2><p>'+(latestCalNotif?esc(String(latestCalNotif.body||'').slice(12).trim()):'Votre équipe Stamup a préparé des publications à approuver ou commenter.')+'</p></div>'+(status==='ready_for_review'?'':'<button type="button" class="lp-primary" data-cal-filter-ready>Voir à valider ('+readyCount+')</button>')+'</div></section>':'';
+
+    content.innerHTML=head('','Content Calendar','Visualisez votre planning Instagram, validez vos publications (carrousels, vidéos, images) et partagez vos propres médias.')+readyBanner+controls+mainView+extraSections+'<div data-calendar-detail></div>';
     bindCalendarControls();
+    var readyBtn=content.querySelector('[data-cal-filter-ready]');
+    if(readyBtn)readyBtn.onclick=function(){sessionStorage.setItem('sb-cal-status','ready_for_review');contentCalendar()};
     content.querySelectorAll('[data-content-id]').forEach(function(b){b.onclick=function(){showContent(this.dataset.contentId)}});
 
     if(calendarMode==='ig'){
@@ -2570,21 +2751,9 @@
         ev.preventDefault();
         var files=Array.from(upForm.elements.media.files||[]),note=upForm.elements.note.value.trim();
         if(!files.length){upMsg.style.color='#c53939';upMsg.textContent='Sélectionnez au moins une image ou vidéo.';return}
-        for(var i=0;i<files.length;i++){
-          if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/.test(files[i].type)){upMsg.style.color='#c53939';upMsg.textContent='Format non accepté : '+files[i].name;return}
-          if(files[i].size>50*1024*1024){upMsg.style.color='#c53939';upMsg.textContent='Fichier > 50 Mo : '+files[i].name;return}
-        }
         var btn=upForm.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Envoi…';upMsg.style.color='';upMsg.textContent='Téléversement en cours…';
         try{
-          var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id),lines=[];
-          for(var j=0;j<files.length;j++){
-            var f=files[j],safe=String(f.name||'media').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-60);
-            var path=cid+'/calendar/'+Date.now()+'-'+j+'-'+safe;
-            var up=await db.storage.from('butcher-media').upload(path,f,{contentType:f.type||'application/octet-stream',cacheControl:'31536000',upsert:false});
-            if(up.error)throw up.error;
-            var pubUrl=db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
-            lines.push('Media: '+f.name+' | '+(f.type.indexOf('video/')===0?'video':'image')+' | '+pubUrl);
-          }
+          var lines=await uploadClientMediaFiles(files,'calendar');
           var payload='[CAL_MEDIA] '+(note||'Médias envoyés pour le calendrier')+'\n'+lines.join('\n');
           var r=await db.rpc('send_support_message',{p_body:payload});
           if(r.error)throw r.error;

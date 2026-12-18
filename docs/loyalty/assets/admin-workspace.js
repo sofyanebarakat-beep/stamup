@@ -44,6 +44,35 @@ window.StamupAdminWorkspace = (function () {
     ['9:16', 'Vertical 9:16 (Reel / Story)'],
     ['16:9', 'Paysage 16:9'],
   ];
+  var SM_PLATFORMS = [
+    ['instagram', 'Instagram'],
+    ['facebook', 'Facebook'],
+    ['tiktok', 'TikTok'],
+    ['linkedin', 'LinkedIn'],
+    ['google_business', 'Google Business'],
+  ];
+
+  function adminSocialPlatforms(soc) {
+    var list = Array.isArray(soc && soc.recent_content) ? soc.recent_content : [];
+    var meta = null, visible = [];
+    list.forEach(function (c) {
+      if (c && c.type === '__platforms_v1' && c.platforms && typeof c.platforms === 'object') meta = c.platforms;
+      else if (c) visible.push(c);
+    });
+    var platforms = {};
+    SM_PLATFORMS.forEach(function (p) {
+      var cur = meta && meta[p[0]] ? meta[p[0]] : {};
+      platforms[p[0]] = {
+        followers: Number(cur.followers) || 0,
+        reach: Number(cur.reach) || 0,
+        impressions: Number(cur.impressions) || 0,
+        engagement: Number(cur.engagement) || 0,
+        posts_published: Number(cur.posts_published) || 0,
+        notes: String(cur.notes || ''),
+      };
+    });
+    return { platforms: platforms, visibleRecent: visible };
+  }
 
   function extractCalMeta(item) {
     var raw = String((item && item.client_notes) || '');
@@ -77,19 +106,23 @@ window.StamupAdminWorkspace = (function () {
       return (r.data && r.data.signedUrl) || '';
     });
   }
+  function parseMediaLines(lines) {
+    var noteLines = [], files = [];
+    (lines || []).forEach(function (ln) {
+      var mm = /^Media:\s*(.+?)\s*\|\s*(image|video|other)\s*\|\s*(https?:\/\/\S+)\s*$/i.exec(String(ln || '').trim());
+      if (mm) files.push({ name: mm[1], kind: mm[2].toLowerCase(), url: mm[3] });
+      else if (String(ln || '').trim()) noteLines.push(ln);
+    });
+    return { note: noteLines.join('\n').trim(), files: files };
+  }
   function parseCalMessages(allMsgs, clientId) {
     var uploads = [], qa = [];
     (allMsgs || []).forEach(function (m) {
       if (clientId && m.client_id !== clientId) return;
       var body = String(m.body || '');
       if (body.indexOf('[CAL_MEDIA]') === 0) {
-        var lines = body.slice(11).split('\n'), noteLines = [], files = [];
-        lines.forEach(function (ln) {
-          var mm = /^Media:\s*(.+?)\s*\|\s*(image|video|other)\s*\|\s*(https?:\/\/\S+)\s*$/i.exec(ln.trim());
-          if (mm) files.push({ name: mm[1], kind: mm[2].toLowerCase(), url: mm[3] });
-          else if (ln.trim()) noteLines.push(ln);
-        });
-        uploads.push({ id: m.id, client_id: m.client_id, created_at: m.created_at, note: noteLines.join('\n').trim(), files: files });
+        var parsed = parseMediaLines(body.slice(11).split('\n'));
+        uploads.push({ id: m.id, client_id: m.client_id, created_at: m.created_at, note: parsed.note, files: parsed.files });
       } else if (body.indexOf('[CAL_ASK]') === 0 || body.indexOf('[CAL_REPLY]') === 0) {
         var clean = body.replace(/^\[CAL_(?:ASK|REPLY)\]\s*/, '');
         qa.push({ id: m.id, client_id: m.client_id, sender_role: m.sender_role, sender_name: m.sender_name, created_at: m.created_at, text: clean });
@@ -97,11 +130,31 @@ window.StamupAdminWorkspace = (function () {
     });
     return { uploads: uploads, qa: qa };
   }
+  function parseSocialIdeasAdmin(allMsgs, clientId) {
+    var ideas = [], replies = [], byClientCount = {};
+    (allMsgs || []).forEach(function (m) {
+      var body = String(m.body || '');
+      if (body.indexOf('[SOCIAL_IDEA]') === 0) {
+        byClientCount[m.client_id] = (byClientCount[m.client_id] || 0) + 1;
+        if (clientId && m.client_id !== clientId) return;
+        var lines = body.slice(13).split('\n'), headParts = String(lines[0] || '').trim().split('|');
+        var parsed = parseMediaLines(lines.slice(1));
+        ideas.push({ id: m.id, client_id: m.client_id, created_at: m.created_at, title: (headParts[0] || 'Idée Social Media').trim(), network: (headParts[1] || 'Instagram').trim(), note: parsed.note, files: parsed.files });
+      } else if (body.indexOf('[SOCIAL_IDEA_REPLY]') === 0) {
+        if (clientId && m.client_id !== clientId) return;
+        replies.push({ id: m.id, client_id: m.client_id, sender_role: m.sender_role, created_at: m.created_at, text: body.slice(19).trim() });
+      }
+    });
+    return { ideas: ideas.reverse(), replies: replies, byClientCount: byClientCount };
+  }
   function formatSupportText(body) {
     var s = String(body || '');
     if (s.indexOf('[CAL_MEDIA]') === 0) return '📅 Médias partagés (Content Calendar)\n' + s.slice(11).trim();
     if (s.indexOf('[CAL_ASK]') === 0) return '📅 Question Content Calendar : ' + s.slice(9).trim();
     if (s.indexOf('[CAL_REPLY]') === 0) return '📅 Réponse Content Calendar : ' + s.slice(11).trim();
+    if (s.indexOf('[CAL_NOTIFY]') === 0) return '🔔 Content Calendar — Publications prêtes : ' + s.slice(12).trim();
+    if (s.indexOf('[SOCIAL_IDEA]') === 0) return '💡 Idée Social Media :\n' + s.slice(13).trim();
+    if (s.indexOf('[SOCIAL_IDEA_REPLY]') === 0) return '💡 Réponse Social Media : ' + s.slice(19).trim();
     return s;
   }
 
@@ -315,11 +368,14 @@ window.StamupAdminWorkspace = (function () {
       }).join('') : '<div class="empty-state">Aucun contenu pour ces filtres. Cliquez sur « + Nouveau contenu ».</div>') + '</section>';
     }
 
+    var notifyEligible = (state.content || []).filter(function (x) {
+      return (!calState.client || x.client_id === calState.client) && (x.status === 'draft' || x.status === 'ready_for_review');
+    }).length;
     box.innerHTML = ctx.head(
       'CONTENT CALENDAR',
       'Calendrier de contenu',
       'Préparez le planning mensuel (images, vidéos, carrousels, formats IG), recevez les médias des clients et répondez à leurs questions.',
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="lp-secondary" type="button" data-remind-due>Rappeler les échéances</button><button class="lp-primary green" type="button" data-new-item>+ Nouveau contenu</button></div>'
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-btn dark" type="button" data-open-cal-notify>🔔 Notifier le client' + (notifyEligible ? ' (' + notifyEligible + ')' : '') + '</button><button class="lp-secondary" type="button" data-remind-due>Rappeler les échéances</button><button class="lp-primary green" type="button" data-new-item>+ Nouveau contenu</button></div>'
     ) + topTabs + controls + body + '<div data-admin-cal-modal></div>';
 
     if (calState.tab === 'plan' && calState.mode === 'ig') {
@@ -347,6 +403,7 @@ window.StamupAdminWorkspace = (function () {
     box.querySelector('[data-f-platform]').onchange = function () { calState.platform = this.value; renderContent(ctx); };
     box.querySelector('[data-f-status]').onchange = function () { calState.status = this.value; renderContent(ctx); };
     box.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { calState.tab = 'plan'; calState.mode = b.dataset.mode; renderContent(ctx); }; });
+    box.querySelector('[data-open-cal-notify]').onclick = function () { openContentNotifyModal(ctx, calState.client); };
     box.querySelector('[data-new-item]').onclick = function () { openContentModal(ctx, null); };
     box.querySelector('[data-remind-due]').onclick = async function () {
       var b = this; b.disabled = true; b.textContent = 'Envoi…';
@@ -380,6 +437,109 @@ window.StamupAdminWorkspace = (function () {
         await ctx.reload();
       };
     });
+  }
+
+  function openContentNotifyModal(ctx, initialClientId) {
+    var box = ctx.box, db = ctx.db, state = ctx.state, slot = box.querySelector('[data-admin-cal-modal]');
+    var profiles = state.profiles || [];
+    var cid = initialClientId || (profiles[0] && profiles[0].id) || '';
+
+    function buildNotifyDialog() {
+      var shopNameOf = function (id) {
+        var found = profiles.find(function (p) { return p.id === id; });
+        return found ? found.business_name : 'Client';
+      };
+      var clientOpts = profiles.map(function (p) {
+        return '<option value="' + e(p.id) + '"' + (cid === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>';
+      }).join('');
+      var clientItems = (state.content || []).filter(function (x) { return x.client_id === cid; });
+      var readyOrDraft = clientItems.filter(function (x) { return x.status === 'draft' || x.status === 'ready_for_review' || x.status === 'changes_requested'; });
+      var listItems = readyOrDraft.length ? readyOrDraft : clientItems.slice(0, 12);
+      var listHtml = listItems.length ? '<div style="display:grid;gap:8px;max-height:240px;overflow:auto;margin:8px 0 12px;padding:2px">' + listItems.map(function (x) {
+        var checked = (x.status === 'draft' || x.status === 'ready_for_review') ? ' checked' : '';
+        return '<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e5e5e0;border-radius:10px;background:#fafaf8;cursor:pointer">' +
+          '<input type="checkbox" name="notify_items" value="' + e(x.id) + '"' + checked + '>' +
+          '<span style="flex:1;min-width:0"><strong>' + e(x.title) + '</strong><small style="display:block;color:#737373">' + e(labelOf(PLATFORMS, x.platform)) + ' · ' + e(fmtDate(x.scheduled_at || x.created_at)) + '</small></span>' +
+          '<span class="badge ' + e(x.status) + '">' + e(labelOf(STATUSES, x.status)) + '</span>' +
+        '</label>';
+      }).join('') + '</div>' : '<p class="ws-muted">Aucun post créé pour ce client pour le moment.</p>';
+
+      var defaultCheckedCount = listItems.filter(function (x) { return x.status === 'draft' || x.status === 'ready_for_review'; }).length || listItems.length;
+      var defaultMsg = defaultCheckedCount > 1
+        ? (defaultCheckedCount + ' nouvelles publications sont prêtes pour validation dans votre Content Calendar (' + shopNameOf(cid) + ').')
+        : (defaultCheckedCount === 1 ? '1 nouvelle publication est prête pour validation dans votre Content Calendar.' : 'De nouveaux contenus sont disponibles dans votre Content Calendar.');
+
+      slot.innerHTML = '<div class="ws-modal-backdrop" data-close></div><article class="ws-modal" role="dialog" aria-modal="true" style="width:min(640px,calc(100% - 28px))">' +
+        '<button class="ws-close" type="button" data-close aria-label="Fermer">×</button>' +
+        '<small>NOTIFICATION GROUPÉE</small>' +
+        '<h2>Notifier le client · Content Calendar</h2>' +
+        '<p class="ws-muted" style="margin-top:4px">Sélectionnez les publications prêtes (ex. 3 ou 4 posts) : les brouillons cochés passeront automatiquement en « Prêt pour validation » et le client recevra une alerte dans sa cloche, son tableau de bord et par e-mail.</p>' +
+        '<form data-batch-notify-form>' +
+          '<label class="lp-field"><span>Commerce *</span><select name="client_id" data-notify-client required>' + clientOpts + '</select></label>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px">' +
+            '<strong style="font-size:13px">Publications à notifier (' + listItems.length + ')</strong>' +
+            '<div style="display:flex;gap:6px"><button type="button" class="small-btn" data-notify-all="1">Tout cocher</button><button type="button" class="small-btn" data-notify-all="0">Décocher</button></div>' +
+          '</div>' +
+          listHtml +
+          '<label class="lp-field wide"><span>Message envoyé au client *</span><textarea name="message" rows="3" required maxlength="1000">' + e(defaultMsg) + '</textarea></label>' +
+          '<div class="form-actions"><button class="lp-secondary" type="button" data-close>Annuler</button><button class="lp-primary green" type="submit" data-send-batch-notif>Envoyer la notification client</button></div>' +
+          '<p class="lp-message" data-batch-notify-msg></p>' +
+        '</form>' +
+      '</article>';
+
+      slot.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { slot.innerHTML = ''; }; });
+      slot.querySelector('[data-notify-client]').onchange = function () { cid = this.value; buildNotifyDialog(); };
+      slot.querySelectorAll('[data-notify-all]').forEach(function (b) {
+        b.onclick = function () {
+          var check = b.dataset.notifyAll === '1';
+          slot.querySelectorAll('input[name="notify_items"]').forEach(function (cb) { cb.checked = check; });
+        };
+      });
+      slot.querySelector('[data-batch-notify-form]').onsubmit = async function (ev) {
+        ev.preventDefault();
+        var form = ev.currentTarget, msg = form.querySelector('[data-batch-notify-msg]'), btn = form.querySelector('[data-send-batch-notif]');
+        var checkedIds = Array.from(form.querySelectorAll('input[name="notify_items"]:checked')).map(function (cb) { return cb.value; });
+        var noteText = String(form.elements.message.value || '').trim();
+        if (!cid || !noteText) return;
+        btn.disabled = true; msg.style.color = '#737373'; msg.textContent = 'Envoi de la notification…';
+        try {
+          var nowIso = new Date().toISOString();
+          var sess = (await db.auth.getSession()).data.session;
+          var checkedObjs = checkedIds.map(function (id) { return (state.content || []).find(function (x) { return x.id === id; }); }).filter(Boolean);
+          var draftsToPromote = checkedObjs.filter(function (x) { return x.status === 'draft'; }).map(function (x) { return x.id; });
+          if (draftsToPromote.length) {
+            var upRes = await db.from('content_calendar_items').update({ status: 'ready_for_review', submitted_at: nowIso, updated_at: nowIso }).in('id', draftsToPromote);
+            if (upRes.error) throw upRes.error;
+            await db.from('content_calendar_audit_log').insert(draftsToPromote.map(function (id) {
+              return { content_id: id, client_id: cid, actor_id: sess && sess.user ? sess.user.id : null, action: 'submitted_for_review', details: { batch_notify: true } };
+            }));
+          }
+          try {
+            await db.from('client_notifications').insert({
+              client_id: cid, route: '#content-calendar', content_id: checkedIds[0] || null,
+              title: checkedIds.length > 1 ? (checkedIds.length + ' publications à valider') : 'Nouveau contenu à valider',
+              body: noteText,
+            });
+          } catch (_) {}
+          if (checkedIds.length) {
+            try { await db.functions.invoke('workspace-notifications', { body: { action: 'submitted_for_review', content_id: checkedIds[0] } }); } catch (_) {}
+          }
+          var titlesSummary = checkedObjs.slice(0, 4).map(function (x) { return x.title; }).join(', ');
+          var fullAlert = noteText + (titlesSummary ? ' (' + titlesSummary + (checkedObjs.length > 4 ? '…' : '') + ')' : '');
+          var sr = await db.rpc('send_support_message', { p_body: '[CAL_NOTIFY] ' + fullAlert, p_client_id: cid });
+          if (sr.error) throw sr.error;
+          msg.style.color = '#15803D';
+          msg.textContent = 'Notification envoyée au client ✓' + (draftsToPromote.length ? ' (' + draftsToPromote.length + ' brouillon(s) soumis)' : '');
+          setTimeout(async function () { slot.innerHTML = ''; await ctx.reload(); }, 650);
+        } catch (err) {
+          btn.disabled = false;
+          msg.style.color = '#c53939';
+          msg.textContent = 'Erreur : ' + (err && err.message ? err.message : 'envoi impossible');
+        }
+      };
+    }
+
+    buildNotifyDialog();
   }
 
   async function openContentModal(ctx, item, opts) {
@@ -659,7 +819,8 @@ window.StamupAdminWorkspace = (function () {
     taskPub: '',
     editingTaskId: '',
     taskAttachments: [],
-    seoNotice: null
+    seoNotice: null,
+    smPlat: 'instagram'
   };
 
   var SEO_PILLARS = [
@@ -1272,11 +1433,29 @@ window.StamupAdminWorkspace = (function () {
       return '<tr><td><strong>' + e(a.entry_date) + '</strong></td><td>' + (a.visitors || 0) + '</td><td>' + (a.page_views || 0) + '</td><td>' + ((a.calls || 0) + (a.directions || 0) + (a.leads || 0)) + '</td><td><small>' + e(a.notes || '—') + '</small></td><td><button type="button" class="small-btn" data-edit-an="' + e(a.entry_date) + '">Modifier</button> <button type="button" class="small-btn danger" data-del-an="' + e(a.id) + '">×</button></td></tr>';
     }).join('');
 
-    var recentLines = (Array.isArray(soc.recent_content) ? soc.recent_content : []).map(function (c) {
+    var socMeta = adminSocialPlatforms(soc);
+    var curSmPlat = SM_PLATFORMS.some(function (p) { return p[0] === repState.smPlat; }) ? repState.smPlat : 'instagram';
+    var recentLines = socMeta.visibleRecent.map(function (c) {
       return [c.platform || 'Instagram', c.title || '', c.metric || ''].join(' | ');
     }).join('\n');
     var rev = (state.googleReviews || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) || {};
     var curShop = (state.profiles || []).find(function (p) { return p.id === repState.client; }) || {};
+    var smIdeas = parseSocialIdeasAdmin(state.chatMessages || [], repState.client);
+    var ideasClientsBar = Object.keys(smIdeas.byClientCount).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + Object.keys(smIdeas.byClientCount).map(function (cid) {
+      var shop = (state.profiles || []).find(function (p) { return p.id === cid; }) || {};
+      return '<button type="button" class="small-btn' + (cid === repState.client ? ' dark' : '') + '" data-sm-idea-shop="' + e(cid) + '">' + e(shop.business_name || 'Client') + ' (' + smIdeas.byClientCount[cid] + ')</button>';
+    }).join('') + '</div>' : '';
+    var adminSocialIdeasHtml = (smIdeas.ideas.length ? smIdeas.ideas.map(function (it) {
+      var filesHtml = it.files.length ? '<div class="cal-gallery" style="margin-top:8px">' + it.files.map(function (f) {
+        var isV = f.kind === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(f.url);
+        return '<article class="cal-media-card"><a class="cal-media-thumb" href="' + e(f.url) + '" target="_blank" rel="noopener">' + (isV ? '<video src="' + e(f.url) + '" muted playsinline preload="metadata" controls></video>' : '<img src="' + e(f.url) + '" alt="' + e(f.name) + '" loading="lazy">') + '</a><div class="cal-media-meta"><strong>' + e(f.name) + '</strong><a class="small-btn dark" style="margin-top:4px;text-align:center" href="' + e(f.url) + '" target="_blank" rel="noopener">Ouvrir</a></div></article>';
+      }).join('') + '</div>' : '';
+      return '<article class="ws-task-card"><div class="ws-task-top"><div><strong>' + e(it.title) + '</strong><small>' + e(it.network) + ' · ' + fmtDate(it.created_at) + '</small></div><span class="seo-pill">' + it.files.length + ' média(s)</span></div>' + (it.note ? '<p class="ws-task-desc">' + e(it.note).replace(/\n/g, '<br>') + '</p>' : '') + filesHtml + '</article>';
+    }).join('') : '<p class="ws-muted">Aucune idée / média Social Media envoyé par ce client.</p>') +
+    (smIdeas.replies.length ? '<div class="cal-qa-list" style="margin-top:10px">' + smIdeas.replies.map(function (rp) {
+      return '<div class="cal-qa-msg is-admin"><div class="cal-qa-msg-head"><strong>Équipe Stamup</strong><span>' + fmtDate(rp.created_at) + '</span></div><div>' + e(rp.text).replace(/\n/g, '<br>') + '</div></div>';
+    }).join('') + '</div>' : '') +
+    '<form class="ws-chat-form" style="margin-top:10px" data-admin-sm-reply><textarea name="body" rows="2" required maxlength="2000" placeholder="Répondre au client à propos de son idée Social Media…"></textarea><button class="lp-primary green" type="submit">Répondre</button></form><p class="lp-message" data-admin-sm-reply-msg></p>';
     var clientAds = (state.ads || []).filter(function (x) { return x.client_id === repState.client; }).slice(0, 12);
     var adsRows = clientAds.map(function (x) {
       return '<tr><td>' + e(x.entry_date) + '</td><td>' + (x.platform === 'meta_ads' ? 'Meta Ads' : 'Google Ads') + '</td><td><strong>' + e(x.campaign_name) + '</strong></td><td>' + e(x.spend_eur) + ' €</td><td>' + (x.clicks || 0) + '</td><td>' + (x.leads || 0) + '</td><td><button type="button" class="small-btn danger" data-del-ads="' + e(x.id) + '">×</button></td></tr>';
@@ -1305,17 +1484,37 @@ window.StamupAdminWorkspace = (function () {
       '</section>' +
       '<div class="ws-two" style="margin-top:16px">' +
 
-        '<section class="panel"><div class="panel-head"><div><h2>Social Media</h2><p>Performances mensuelles et contenus récents.</p></div></div>' +
+        '<section class="panel"><div class="panel-head"><div><h2>Social Media &amp; Analytics par plateforme</h2><p>Performances mensuelles globales + onglets par réseau social affichés sur le dashboard client.</p></div></div>' +
         '<form data-social-form><div class="form-grid">' +
-          '<label class="lp-field wide"><span>Canaux connectés (séparés par virgule)</span><input name="connected_channels" placeholder="Instagram, Facebook, TikTok, Google Business" value="' + e((soc.connected_channels || []).join(', ')) + '"></label>' +
-          '<label class="lp-field"><span>Abonnés</span><input type="number" min="0" name="followers" value="' + e(soc.followers || 0) + '"></label>' +
-          '<label class="lp-field"><span>Portée (Reach)</span><input type="number" min="0" name="reach" value="' + e(soc.reach || 0) + '"></label>' +
-          '<label class="lp-field"><span>Impressions</span><input type="number" min="0" name="impressions" value="' + e(soc.impressions || 0) + '"></label>' +
-          '<label class="lp-field"><span>Engagement (%)</span><input type="number" step="0.01" min="0" name="engagement" value="' + e(soc.engagement || 0) + '"></label>' +
-          '<label class="lp-field"><span>Posts publiés</span><input type="number" min="0" name="posts_published" value="' + e(soc.posts_published || 0) + '"></label>' +
-          '<label class="lp-field wide"><span>Contenus récents (1 par ligne : plateforme | titre | résultat)</span><textarea name="recent_content" rows="4" placeholder="Instagram | Reel préparation | 4 200 vues">' + e(recentLines) + '</textarea></label>' +
+          '<label class="lp-field wide"><span>Canaux connectés (séparés par virgule)</span><input name="connected_channels" placeholder="Instagram, Facebook, TikTok, LinkedIn, Google Business" value="' + e((soc.connected_channels || []).join(', ')) + '"></label>' +
+          '<label class="lp-field"><span>Abonnés (global)</span><input type="number" min="0" name="followers" value="' + e(soc.followers || 0) + '"></label>' +
+          '<label class="lp-field"><span>Portée / Reach (global)</span><input type="number" min="0" name="reach" value="' + e(soc.reach || 0) + '"></label>' +
+          '<label class="lp-field"><span>Impressions (global)</span><input type="number" min="0" name="impressions" value="' + e(soc.impressions || 0) + '"></label>' +
+          '<label class="lp-field"><span>Engagement % (global)</span><input type="number" step="0.01" min="0" name="engagement" value="' + e(soc.engagement || 0) + '"></label>' +
+          '<label class="lp-field"><span>Posts publiés (global)</span><input type="number" min="0" name="posts_published" value="' + e(soc.posts_published || 0) + '"></label>' +
+        '</div>' +
+        '<div style="margin:14px 0 8px"><strong style="font-size:13px">Analytics par plateforme (onglets client)</strong></div>' +
+        '<div class="cr-main-tabs" role="tablist" aria-label="Plateforme Social Media" style="margin:0 0 12px">' +
+          SM_PLATFORMS.map(function (p) {
+            return '<button type="button" role="tab" data-admin-sm-plat="' + p[0] + '" aria-selected="' + (curSmPlat === p[0]) + '">' + e(p[1]) + '</button>';
+          }).join('') +
+        '</div>' +
+        SM_PLATFORMS.map(function (p) {
+          var pm = socMeta.platforms[p[0]] || {};
+          return '<div class="form-grid" data-admin-sm-pane="' + p[0] + '"' + (curSmPlat === p[0] ? '' : ' hidden') + '>' +
+            '<label class="lp-field"><span>Abonnés (' + e(p[1]) + ')</span><input type="number" min="0" name="sm_p_' + p[0] + '_followers" value="' + e(pm.followers || 0) + '"></label>' +
+            '<label class="lp-field"><span>Portée / Reach</span><input type="number" min="0" name="sm_p_' + p[0] + '_reach" value="' + e(pm.reach || 0) + '"></label>' +
+            '<label class="lp-field"><span>Impressions</span><input type="number" min="0" name="sm_p_' + p[0] + '_impressions" value="' + e(pm.impressions || 0) + '"></label>' +
+            '<label class="lp-field"><span>Engagement (%)</span><input type="number" step="0.01" min="0" name="sm_p_' + p[0] + '_engagement" value="' + e(pm.engagement || 0) + '"></label>' +
+            '<label class="lp-field"><span>Posts publiés</span><input type="number" min="0" name="sm_p_' + p[0] + '_posts" value="' + e(pm.posts_published || 0) + '"></label>' +
+            '<label class="lp-field wide"><span>Note plateforme (' + e(p[1]) + ')</span><input name="sm_p_' + p[0] + '_notes" placeholder="Ex. Reel boucherie : forte portée locale" value="' + e(pm.notes || '') + '"></label>' +
+          '</div>';
+        }).join('') +
+        '<div class="form-grid" style="margin-top:12px">' +
+          '<label class="lp-field wide"><span>Contenus récents (1 par ligne : plateforme | titre | résultat)</span><textarea name="recent_content" rows="3" placeholder="Instagram | Reel préparation | 4 200 vues">' + e(recentLines) + '</textarea></label>' +
           '<label class="lp-field wide"><span>Résumé mensuel</span><textarea name="summary" rows="3">' + e(soc.summary || '') + '</textarea></label>' +
         '</div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer Social Media</button></div><p class="lp-message" data-social-msg></p></form></section>' +
+        '<section class="panel" data-admin-social-ideas><div class="panel-head"><div><h2>Idées &amp; Médias clients (Social Media · ' + smIdeas.ideas.length + ')</h2><p>Photos, vidéos et idées envoyées par le client depuis son onglet « Idées &amp; Médias ».</p></div></div>' + ideasClientsBar + adminSocialIdeasHtml + '</section>' +
       '</div>' +
       '<div class="ws-two" style="margin-top:16px">' +
         '<section class="panel"><div class="panel-head"><div><h2>Avis Google · Réputation</h2><p>Recopiez les chiffres de la fiche Google du client. Laissez-les vides pour enregistrer seulement le lien.</p></div></div>' +
@@ -1434,6 +1633,18 @@ window.StamupAdminWorkspace = (function () {
       };
     }
 
+    box.querySelectorAll('[data-admin-sm-plat]').forEach(function (b) {
+      b.onclick = function () {
+        repState.smPlat = b.dataset.adminSmPlat;
+        box.querySelectorAll('[data-admin-sm-plat]').forEach(function (t) {
+          t.setAttribute('aria-selected', t.dataset.adminSmPlat === repState.smPlat ? 'true' : 'false');
+        });
+        box.querySelectorAll('[data-admin-sm-pane]').forEach(function (pane) {
+          pane.hidden = pane.dataset.adminSmPane !== repState.smPlat;
+        });
+      };
+    });
+
     box.querySelector('[data-social-form]').onsubmit = async function (ev) {
       ev.preventDefault();
       var f = ev.currentTarget, fd = new FormData(f), msg = f.querySelector('[data-social-msg]');
@@ -1442,6 +1653,19 @@ window.StamupAdminWorkspace = (function () {
         var p = l.split('|').map(function (s) { return s.trim(); });
         return p[0] ? { platform: p[0], title: p[1] || p[0], metric: p[2] || '' } : null;
       }).filter(Boolean);
+      var platPayload = {};
+      SM_PLATFORMS.forEach(function (p) {
+        var k = p[0];
+        platPayload[k] = {
+          followers: Number(fd.get('sm_p_' + k + '_followers')) || 0,
+          reach: Number(fd.get('sm_p_' + k + '_reach')) || 0,
+          impressions: Number(fd.get('sm_p_' + k + '_impressions')) || 0,
+          engagement: Number(fd.get('sm_p_' + k + '_engagement')) || 0,
+          posts_published: Number(fd.get('sm_p_' + k + '_posts')) || 0,
+          notes: String(fd.get('sm_p_' + k + '_notes') || '').trim(),
+        };
+      });
+      recent.push({ type: '__platforms_v1', platforms: platPayload });
       var sess = (await db.auth.getSession()).data.session;
       var r = await db.from('social_media_metrics').upsert({
         client_id: repState.client,
@@ -1461,6 +1685,24 @@ window.StamupAdminWorkspace = (function () {
       msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Rapport Social Media enregistré ✓';
       if (!r.error) await ctx.reload();
     };
+
+    box.querySelectorAll('[data-sm-idea-shop]').forEach(function (b) {
+      b.onclick = function () { repState.client = b.dataset.smIdeaShop; renderReports(ctx); };
+    });
+    var smReplyForm = box.querySelector('[data-admin-sm-reply]');
+    if (smReplyForm) {
+      smReplyForm.onsubmit = async function (ev) {
+        ev.preventDefault();
+        var ta = smReplyForm.elements.body, text = ta.value.trim(), msgEl = box.querySelector('[data-admin-sm-reply-msg]');
+        if (!text) return;
+        var btn = smReplyForm.querySelector('[type=submit]'); btn.disabled = true; msgEl.textContent = '';
+        var r = await db.rpc('send_support_message', { p_body: '[SOCIAL_IDEA_REPLY] ' + text, p_client_id: repState.client });
+        btn.disabled = false;
+        if (r.error) { msgEl.style.color = '#c53939'; msgEl.textContent = 'Erreur : ' + r.error.message; return; }
+        ta.value = '';
+        await ctx.reload();
+      };
+    }
 
     box.querySelector('[data-reviews-form]').onsubmit = async function (ev) {
       ev.preventDefault();

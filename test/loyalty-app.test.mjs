@@ -719,7 +719,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=27/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=29/);
   assert.match(adminHtml, /workspace\.css\?v=37/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -746,7 +746,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=10/);
-  assert.match(dashHtml, /client\.js\?v=98/);
+  assert.match(dashHtml, /client\.js\?v=100/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=37/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
@@ -831,5 +831,35 @@ test('public technical SEO: redirect stubs are noindex, hreflang is reciprocal, 
     const html = await file(landing);
     const ids = [...html.matchAll(/[\s<]id="([^"]+)"/g)].map(m => m[1]);
     assert.equal(ids.length, new Set(ids).size, `${landing} must not contain duplicate DOM IDs`);
+  }
+});
+
+test('Social Media exposes client Ideas & Media upload submenu (photos/videos) received by Super Admin', async () => {
+  const [client, workspace] = await Promise.all([
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin-workspace.js'),
+  ]);
+  for (const token of ['data-sm-tab="stats"', 'data-sm-tab="ideas"', 'data-sm-idea-form', 'uploadClientMediaFiles', '[SOCIAL_IDEA]', 'parseSocialIdeas']) {
+    assert.ok(client.includes(token), `client.js missing ${token}`);
+  }
+  for (const token of ['parseSocialIdeasAdmin', 'data-admin-social-ideas', 'data-admin-sm-reply', '[SOCIAL_IDEA_REPLY]', 'data-sm-idea-shop']) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
+  }
+});
+
+test('Social Media Analytics per-platform tabs and Content Calendar batch client notifications are wired end-to-end', async () => {
+  const [client, workspace, dashHtml, adminHtml] = await Promise.all([
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/dashboard/index.html'),
+    file('loyalty/admin/index.html'),
+  ]);
+  assert.match(dashHtml, /client\.js\?v=100/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=29/);
+  for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
+    assert.ok(client.includes(token), `client.js missing ${token}`);
+  }
+  for (const token of ['data-admin-sm-plat', 'adminSocialPlatforms', '__platforms_v1', 'data-open-cal-notify', 'openContentNotifyModal', 'data-send-batch-notif', '[CAL_NOTIFY]']) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
   }
 });
