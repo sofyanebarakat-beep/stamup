@@ -456,3 +456,44 @@ a.cr-task-file:hover{background:#F2EFE6}
 .mkt-setup-card{border:1px solid #F1CA4B;background:#FFFDF6}
 .mkt-code{margin:10px 0 0;padding:12px;border-radius:10px;background:#171717;color:#F8F7F2;font:500 11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;max-height:220px}
 @media(max-width:1080px){.mkt-split{grid-template-columns:1fr}.mkt-preview-panel{position:static}}
+
+/* Visibilité & SEO: Manual Monthly Task Management & Performance Comparison */
+.seo-plan-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid #EAE6DC;border-radius:14px;background:#FAF9F5;margin-bottom:14px}
+.seo-plan-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#5C5B55}
+.seo-plan-meta strong{color:#171717}
+.seo-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#F3F0E6;color:#171717}
+.seo-pill.is-draft{background:#FEF3C7;color:#854D0E}
+.seo-pill.is-published{background:#DCFCE7;color:#15803D}
+.seo-pill.is-archived{background:#E5E7EB;color:#4B5563}
+.seo-pill.is-prio-urgent{background:#FEE2E2;color:#B91C1C}
+.seo-pill.is-prio-high{background:#FEF3C7;color:#92400E}
+.seo-progress-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.seo-progress-card{padding:11px 12px;border:1px solid #EAE6DC;border-radius:12px;background:#FFFFFF;display:grid;gap:6px}
+.seo-progress-card-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#171717}
+.seo-progress-card small{font-size:11.5px;color:#6E6A5E}
+.seo-progress-track{height:7px;border-radius:999px;background:#EFECE3;overflow:hidden}
+.seo-progress-track i{display:block;height:100%;border-radius:999px;background:#171717;transition:width .2s}
+.seo-task-list{display:grid;gap:12px;margin-top:14px}
+.seo-task-item{padding:16px;border:1px solid #EAE6DC;border-radius:14px;background:#FFFFFF;display:grid;gap:10px}
+.seo-task-item.is-completed{border-color:#BBF7D0;background:#FCFFFD}
+.seo-task-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.seo-task-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seo-task-title{margin:0;font-size:15.5px;font-weight:700;color:#171717}
+.seo-task-desc{margin:0;font-size:13.5px;line-height:1.5;color:#4A473F}
+.seo-task-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:10px 12px;border-radius:10px;background:#FAF9F5;border:1px solid #ECEAE2;font-size:12px}
+.seo-task-facts div{display:grid;gap:2px}
+.seo-task-facts small{color:#6E6A5E;font-size:11px}
+.seo-task-facts strong{color:#171717;font-weight:600;word-break:break-word}
+.seo-task-result{padding:10px 12px;border-radius:10px;background:#F0FDF4;border:1px solid #BBF7D0;font-size:13px;color:#14532D}
+.seo-task-internal{padding:10px 12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:12.5px;color:#78350F}
+.seo-task-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px;border-top:1px solid #F2EFE6}
+.seo-delta{display:inline-flex;align-items:center;margin-top:4px;font-size:11.5px;font-weight:700}
+.seo-delta.is-up{color:#15803D}
+.seo-delta.is-down{color:#B91C1C}
+.seo-hist-bars{display:flex;align-items:flex-end;gap:10px;height:140px;padding:16px 8px 6px;overflow-x:auto}
+.seo-hist-col{flex:1;min-width:52px;display:grid;justify-items:center;gap:5px}
+.seo-hist-col i{display:block;width:100%;max-width:38px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#F1CA4B,#C79D18)}
+.seo-hist-col strong{font-size:11px;color:#171717;font-variant-numeric:tabular-nums}
+.seo-hist-col span{font-size:10.5px;color:#6E6A5E;white-space:nowrap}
+@media(max-width:900px){.seo-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.seo-progress-grid{grid-template-columns:1fr}}

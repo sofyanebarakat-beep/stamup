@@ -386,34 +386,78 @@ window.StamupAdminWorkspace = (function () {
     };
   }
 
-  // ---------- 3. Super Admin Analytics (Visiteurs), Visibilité & SEO (4 piliers) & Social Media Reports ----------
-  var repState = { client: '', month: monthStart(new Date()), entryDate: new Date().toISOString().slice(0, 10), seoTab: 'advanced_seo' };
+  // ---------- 3. Super Admin Analytics (Visiteurs), Visibilité & SEO (Performances + Tâches manuelles) & Social Media Reports ----------
+  var repState = {
+    client: '',
+    month: monthStart(new Date()),
+    entryDate: new Date().toISOString().slice(0, 10),
+    seoSection: 'tasks',
+    seoTab: 'advanced_seo',
+    taskPillar: '',
+    taskStatus: '',
+    taskPub: '',
+    editingTaskId: '',
+    taskAttachments: [],
+    seoNotice: null
+  };
+
+  var SEO_PILLARS = [
+    ['advanced_seo', 'Advanced SEO'],
+    ['geo', 'GEO (IA)'],
+    ['aeo', 'AEO'],
+    ['local_seo', 'Local SEO']
+  ];
+  var SEO_TASK_STATUSES = [
+    ['pending', 'En attente'],
+    ['in_progress', 'En cours'],
+    ['completed', 'Terminée']
+  ];
+  var SEO_TASK_PRIORITIES = [
+    ['low', 'Basse'],
+    ['medium', 'Normale'],
+    ['high', 'Haute'],
+    ['urgent', 'Urgente']
+  ];
+  var SEO_TASK_PUBS = [
+    ['draft', 'Brouillon'],
+    ['published', 'Publiée'],
+    ['archived', 'Archivée']
+  ];
+
+  var SEO_TASKS_SQL = [
+    'create table if not exists public.seo_monthly_plans (',
+    '  id uuid primary key default gen_random_uuid(), client_id uuid not null references public.butcher_profiles(id) on delete cascade,',
+    '  report_month date not null, monthly_objective text, program_duration_label text not null default \'Abonnement continu (mois par mois)\',',
+    '  baseline_month date, notes text, created_by uuid, updated_by uuid, created_at timestamptz not null default now(), updated_at timestamptz not null default now(),',
+    '  unique (client_id, report_month));',
+    'create table if not exists public.seo_monthly_tasks (',
+    '  id uuid primary key default gen_random_uuid(), client_id uuid not null references public.butcher_profiles(id) on delete cascade,',
+    '  report_month date not null, pillar text not null check (pillar in (\'advanced_seo\',\'geo\',\'aeo\',\'local_seo\')),',
+    '  title text not null, description text, priority text not null default \'medium\', status text not null default \'pending\',',
+    '  publication_status text not null default \'draft\', start_date date, due_date date, assigned_to text, expected_objective text,',
+    '  target_url text, internal_notes text, client_notes text, attachments jsonb not null default \'[]\'::jsonb,',
+    '  before_metrics text, after_metrics text, achieved_result text, completed_at timestamptz, published_at timestamptz, archived_at timestamptz,',
+    '  created_by uuid, updated_by uuid, created_at timestamptz not null default now(), updated_at timestamptz not null default now());',
+    'create table if not exists public.seo_task_activity_log (',
+    '  id uuid primary key default gen_random_uuid(), task_id uuid references public.seo_monthly_tasks(id) on delete set null,',
+    '  client_id uuid not null references public.butcher_profiles(id) on delete cascade, actor_id uuid, actor_email text, action text not null,',
+    '  details jsonb not null default \'{}\'::jsonb, created_at timestamptz not null default now());',
+    'create or replace view public.seo_client_published_tasks as select id,client_id,report_month,pillar,title,description,priority,status,publication_status,start_date,due_date,assigned_to,expected_objective,target_url,client_notes,attachments,before_metrics,after_metrics,achieved_result,completed_at,published_at,created_at,updated_at from public.seo_monthly_tasks where publication_status=\'published\' and client_id=auth.uid();',
+    'grant select on public.seo_client_published_tasks to authenticated;'
+  ].join('\n');
 
   function adminSeoPillars(seo) {
-    var rawTasks = Array.isArray(seo && seo.tasks) ? seo.tasks : [], regular = [], meta = null;
+    var rawTasks = Array.isArray(seo && seo.tasks) ? seo.tasks : [], meta = null;
     rawTasks.forEach(function (t) {
       if (t && t.type === '__pillars_v1' && t.pillars) meta = t.pillars;
-      else regular.push(t);
     });
     var src = (seo && seo.pillars) || meta || {};
     return {
-      regular: regular,
-      advanced_seo: Object.assign({ status: '', tech_score: '', top10: '', notes: '', keywords: [], actions: [] }, src.advanced_seo || {}),
-      geo: Object.assign({ status: '', citations: '', score: '', prompts_count: '', notes: '', queries: [], actions: [] }, src.geo || {}),
-      aeo: Object.assign({ status: '', snippets: '', questions_count: '', schema_status: '', notes: '', questions: [], actions: [] }, src.aeo || {}),
-      local_seo: Object.assign({ status: '', pack_rank: '', map_actions: '', notes: '', citations: [], actions: [] }, src.local_seo || {})
+      advanced_seo: Object.assign({ status: '', tech_score: '', top10: '', notes: '', keywords: [] }, src.advanced_seo || {}),
+      geo: Object.assign({ status: '', citations: '', score: '', prompts_count: '', notes: '', queries: [] }, src.geo || {}),
+      aeo: Object.assign({ status: '', snippets: '', questions_count: '', schema_status: '', notes: '', questions: [] }, src.aeo || {}),
+      local_seo: Object.assign({ status: '', pack_rank: '', map_actions: '', notes: '', citations: [] }, src.local_seo || {})
     };
-  }
-  function parsePipeTasks(raw) {
-    return String(raw || '').split('\n').map(function (l) {
-      var p = l.split('|').map(function (s) { return s.trim(); });
-      if (!p[0]) return null;
-      var st = ['todo', 'in_progress', 'completed'].indexOf(p[0]) >= 0 ? p[0] : 'todo';
-      return { status: st, title: p[1] || p[0] };
-    }).filter(Boolean);
-  }
-  function fmtPipeTasks(arr) {
-    return (Array.isArray(arr) ? arr : []).map(function (t) { return [t.status || 'todo', t.title || ''].join(' | '); }).join('\n');
   }
 
   function renderReports(ctx) {
@@ -435,19 +479,15 @@ window.StamupAdminWorkspace = (function () {
     var kwLines = advKws.map(function (k) {
       return [k.keyword || '', k.current_rank != null ? k.current_rank : (k.position || ''), k.previous_rank != null ? k.previous_rank : ''].join(' | ');
     }).join('\n');
-    var advActionLines = fmtPipeTasks(adv.actions && adv.actions.length ? adv.actions : ap.regular);
     var geoQueryLines = (Array.isArray(geoP.queries) ? geoP.queries : []).map(function (q) {
       return [q.prompt || '', q.engine || 'ChatGPT', q.result || ''].join(' | ');
     }).join('\n');
-    var geoActionLines = fmtPipeTasks(geoP.actions);
     var aeoQuestionLines = (Array.isArray(aeoP.questions) ? aeoP.questions : []).map(function (q) {
       return [q.question || '', q.answer_status || ''].join(' | ');
     }).join('\n');
-    var aeoActionLines = fmtPipeTasks(aeoP.actions);
     var locCitationLines = (Array.isArray(locP.citations) ? locP.citations : []).map(function (c) {
       return [c.directory || '', c.status || ''].join(' | ');
     }).join('\n');
-    var locActionLines = fmtPipeTasks(locP.actions);
     var recentLines = (Array.isArray(soc.recent_content) ? soc.recent_content : []).map(function (c) {
       return [c.platform || 'Instagram', c.title || '', c.metric || ''].join(' | ');
     }).join('\n');
@@ -458,7 +498,132 @@ window.StamupAdminWorkspace = (function () {
       return '<tr><td>' + e(x.entry_date) + '</td><td>' + (x.platform === 'meta_ads' ? 'Meta Ads' : 'Google Ads') + '</td><td><strong>' + e(x.campaign_name) + '</strong></td><td>' + e(x.spend_eur) + ' €</td><td>' + (x.clicks || 0) + '</td><td>' + (x.leads || 0) + '</td><td><button type="button" class="small-btn danger" data-del-ads="' + e(x.id) + '">×</button></td></tr>';
     }).join('');
 
-    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'Visibilité & SEO, Analytics & Social Media', 'Pilotez les 4 piliers Visibilité & SEO (Advanced SEO, GEO, AEO, Local SEO), les visiteurs et les performances sociales par client et par mois.') +
+    var curPlan = (state.seoPlans || []).find(function (x) { return x.client_id === repState.client && x.report_month === repState.month; }) ||
+      (state.seoPlans || []).find(function (x) { return x.client_id === repState.client; }) || {};
+    var monthTasksAll = (state.seoTasks || []).filter(function (t) { return t.client_id === repState.client && t.report_month === repState.month; });
+    var publishedCount = monthTasksAll.filter(function (t) { return t.publication_status === 'published'; }).length;
+    var draftCount = monthTasksAll.filter(function (t) { return t.publication_status === 'draft'; }).length;
+    var pendingCount = monthTasksAll.filter(function (t) { return t.status === 'pending' && t.publication_status !== 'archived'; }).length;
+    var inProgCount = monthTasksAll.filter(function (t) { return t.status === 'in_progress' && t.publication_status !== 'archived'; }).length;
+    var doneCount = monthTasksAll.filter(function (t) { return t.status === 'completed' && t.publication_status !== 'archived'; }).length;
+    var activeTaskCount = pendingCount + inProgCount + doneCount;
+    var overallPct = activeTaskCount ? Math.round((doneCount / activeTaskCount) * 100) : 0;
+
+    var filteredTasks = monthTasksAll.filter(function (t) {
+      if (repState.taskPillar && t.pillar !== repState.taskPillar) return false;
+      if (repState.taskStatus && t.status !== repState.taskStatus) return false;
+      if (repState.taskPub && t.publication_status !== repState.taskPub) return false;
+      return true;
+    });
+    var editingTask = repState.editingTaskId === 'new'
+      ? { id: '', pillar: repState.taskPillar || repState.seoTab || 'advanced_seo', report_month: repState.month, priority: 'medium', status: 'pending', publication_status: 'draft', attachments: [] }
+      : (monthTasksAll.concat(state.seoTasks || []).find(function (t) { return t.id === repState.editingTaskId; }) || null);
+
+    var clientLogs = (state.seoTaskLogs || []).filter(function (l) { return l.client_id === repState.client; }).slice(0, 30);
+
+    var tasksAdminHtml = '';
+    if (state.seoTasksError) {
+      tasksAdminHtml += '<div class="panel mkt-setup-card" style="margin:0 0 14px"><div class="panel-head"><div><h3>Tables Visibilité &amp; SEO à activer sur Supabase</h3><p>Exécutez le script SQL dans Supabase pour enregistrer les tâches manuelles, plans mensuels et le journal d’activité (' + e(state.seoTasksError) + ').</p></div><button type="button" class="small-btn dark" data-copy-seo-sql>Copier le SQL</button></div><details><summary style="cursor:pointer;font-size:12.5px;font-weight:700">Voir le script SQL (ou consultez architecture/visibility-tasks-management.md)</summary><pre class="mkt-code">' + e(SEO_TASKS_SQL) + '</pre></details></div>';
+    }
+    tasksAdminHtml += '<div class="stats-grid" style="margin-bottom:12px">' +
+      '<article class="stat-card"><small>Total du mois</small><strong>' + monthTasksAll.length + '</strong><span>' + publishedCount + ' publiée(s) · ' + draftCount + ' brouillon(s)</span></article>' +
+      '<article class="stat-card"><small>En attente</small><strong>' + pendingCount + '</strong><span>Planifiées manuellement</span></article>' +
+      '<article class="stat-card"><small>En cours</small><strong>' + inProgCount + '</strong><span>En production</span></article>' +
+      '<article class="stat-card"><small>Terminées</small><strong>' + doneCount + ' <small style="font-size:13px">(' + overallPct + '%)</small></strong><span>Avancement du mois</span></article>' +
+    '</div>' +
+    '<div class="seo-progress-grid" style="margin-bottom:14px">' + SEO_PILLARS.map(function (pm) {
+      var list = monthTasksAll.filter(function (t) { return t.pillar === pm[0] && t.publication_status !== 'archived'; });
+      var cDone = list.filter(function (t) { return t.status === 'completed'; }).length;
+      var pct = list.length ? Math.round((cDone / list.length) * 100) : 0;
+      return '<div class="seo-progress-card"><div class="seo-progress-card-top"><span>' + pm[1] + '</span><b>' + cDone + ' / ' + list.length + '</b></div><div class="seo-progress-track"><i style="width:' + pct + '%"></i></div><small>' + pct + ' % terminées · reco. ~6/mois</small></div>';
+    }).join('') + '</div>' +
+    '<div class="ws-cal-controls" style="margin-bottom:10px">' +
+      '<select data-admin-task-pillar aria-label="Filtrer par pilier"><option value="">Tous les piliers</option>' + SEO_PILLARS.map(function (p) { return '<option value="' + p[0] + '"' + (repState.taskPillar === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select>' +
+      '<select data-admin-task-status aria-label="Filtrer par statut"><option value="">Tous les statuts</option>' + SEO_TASK_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (repState.taskStatus === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' +
+      '<select data-admin-task-pub aria-label="Filtrer par publication"><option value="">Toutes publications</option>' + SEO_TASK_PUBS.map(function (s) { return '<option value="' + s[0] + '"' + (repState.taskPub === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="lp-primary green" data-seo-add-task>+ Ajouter une tâche</button>' +
+    '</div>' +
+    '<p class="field-help" style="margin:0 0 12px">Création 100 % manuelle : aucune tâche n’est générée ni reportée automatiquement au changement de mois. Recommandation indicative : ~6 tâches par pilier et par mois (sans limite).</p>';
+
+    if (editingTask) {
+      var taskAtts = repState.taskAttachments && repState.taskAttachments.length ? repState.taskAttachments : (Array.isArray(editingTask.attachments) ? editingTask.attachments : []);
+      var attChips = taskAtts.map(function (a, ix) {
+        return '<span class="cr-file-chip"><a href="' + e(a.url) + '" target="_blank" rel="noopener">' + e(a.name || a.url) + '</a><button type="button" data-del-task-att="' + ix + '" aria-label="Retirer">×</button></span>';
+      }).join('');
+      tasksAdminHtml += '<form class="panel" style="margin:0 0 14px;border:1.5px solid #171717;background:#FAF9F5" data-seo-task-form>' +
+        '<div class="panel-head"><div><h3>' + (editingTask.id ? 'Modifier la tâche' : 'Nouvelle tâche manuelle') + '</h3><p>Seuls le commerce, le mois, le pilier et le titre sont obligatoires.</p></div><button type="button" class="small-btn" data-seo-task-cancel>Fermer</button></div>' +
+        '<div class="form-grid">' +
+          '<label class="lp-field"><span>Commerce *</span><input value="' + e(curShop.business_name || 'Commerce') + '" readonly></label>' +
+          '<label class="lp-field"><span>Mois et année *</span><input type="month" name="report_month" required value="' + e(String(editingTask.report_month || repState.month).slice(0, 7)) + '"></label>' +
+          '<label class="lp-field"><span>Pilier d’optimisation *</span><select name="pillar" required>' + SEO_PILLARS.map(function (p) { return '<option value="' + p[0] + '"' + (editingTask.pillar === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
+          '<label class="lp-field"><span>Priorité</span><select name="priority">' + SEO_TASK_PRIORITIES.map(function (p) { return '<option value="' + p[0] + '"' + ((editingTask.priority || 'medium') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
+          '<label class="lp-field wide"><span>Titre de la tâche *</span><input name="title" required maxlength="200" value="' + e(editingTask.title || '') + '" placeholder="Ex. Optimiser les balises Title et H1 des pages locales"></label>' +
+          '<label class="lp-field wide"><span>Description de la tâche</span><textarea name="description" rows="2" placeholder="Détail de l’intervention prévue…">' + e(editingTask.description || '') + '</textarea></label>' +
+          '<label class="lp-field"><span>Statut</span><select name="status">' + SEO_TASK_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + ((editingTask.status || 'pending') === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>' +
+          '<label class="lp-field"><span>Membre assigné</span><input name="assigned_to" maxlength="100" value="' + e(editingTask.assigned_to || '') + '" placeholder="Ex. Équipe SEO Stamup"></label>' +
+          '<label class="lp-field"><span>Date de début</span><input type="date" name="start_date" value="' + e(editingTask.start_date || '') + '"></label>' +
+          '<label class="lp-field"><span>Échéance</span><input type="date" name="due_date" value="' + e(editingTask.due_date || '') + '"></label>' +
+          '<label class="lp-field wide"><span>Objectif attendu</span><input name="expected_objective" maxlength="300" value="' + e(editingTask.expected_objective || '') + '" placeholder="Ex. Entrer dans le Top 3 Google Maps sur la requête principale"></label>' +
+          '<label class="lp-field wide"><span>URL cible (si applicable)</span><input type="url" name="target_url" value="' + e(editingTask.target_url || '') + '" placeholder="https://…"></label>' +
+          '<label class="lp-field"><span>Métriques avant</span><input name="before_metrics" maxlength="200" value="' + e(editingTask.before_metrics || '') + '" placeholder="Ex. Position #8 · 120 clics"></label>' +
+          '<label class="lp-field"><span>Métriques après</span><input name="after_metrics" maxlength="200" value="' + e(editingTask.after_metrics || '') + '" placeholder="Ex. Position #2 · 310 clics"></label>' +
+          '<label class="lp-field wide"><span>Notes internes (Super Admin uniquement — masquées au client)</span><textarea name="internal_notes" rows="2">' + e(editingTask.internal_notes || '') + '</textarea></label>' +
+          '<label class="lp-field wide"><span>Notes visibles par le client</span><textarea name="client_notes" rows="2">' + e(editingTask.client_notes || '') + '</textarea></label>' +
+          '<div class="lp-field wide"><span>Pièces jointes (fichiers ou liens)</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small-btn" style="cursor:pointer;margin:0">Importer un fichier<input type="file" data-task-att-upload hidden></label><input type="url" name="att_url" placeholder="https://… (lien justificatif)" style="flex:1;min-width:180px"><input name="att_name" placeholder="Nom (optionnel)" style="width:150px"><button type="button" class="small-btn" data-task-att-add>Ajouter lien</button></div><div class="cr-files-list" style="margin-top:6px" data-task-att-list>' + attChips + '</div></div>' +
+          '<label class="lp-field"><span>Date d’achèvement (si Terminée)</span><input type="date" name="completed_at" value="' + e(editingTask.completed_at ? String(editingTask.completed_at).slice(0, 10) : '') + '"></label>' +
+          '<label class="lp-field"><span>Résultat obtenu (visible client si Terminée)</span><input name="achieved_result" maxlength="300" value="' + e(editingTask.achieved_result || '') + '" placeholder="Ex. +38 % de clics et passage en position #2"></label>' +
+        '</div>' +
+        '<div class="form-actions" style="flex-wrap:wrap">' +
+          '<button type="button" class="small-btn dark" data-task-save="draft">Enregistrer en brouillon</button>' +
+          '<button type="button" class="lp-primary green" data-task-save="published">Publier au client</button>' +
+          (editingTask.id ? '<button type="button" class="small-btn" data-task-save="archived">Archiver</button>' : '') +
+        '</div><p class="lp-message" data-seo-task-msg></p></form>';
+    }
+
+    var adminTaskCards = filteredTasks.length ? filteredTasks.map(function (t) {
+      var attHtml = Array.isArray(t.attachments) && t.attachments.length
+        ? '<div class="cr-task-files">' + t.attachments.map(function (a) { return '<a class="cr-task-file" href="' + e(a.url) + '" target="_blank" rel="noopener">' + e(a.name || a.url) + '</a>'; }).join('') + '</div>'
+        : '';
+      return '<article class="seo-task-item' + (t.status === 'completed' ? ' is-completed' : '') + '" data-seo-task-card="' + e(t.id) + '">' +
+        '<div class="seo-task-head"><div class="seo-task-badges">' +
+          '<span class="seo-pill">' + e(labelOf(SEO_PILLARS, t.pillar)) + '</span>' +
+          '<span class="seo-pill is-' + e(t.publication_status || 'draft') + '">' + e(labelOf(SEO_TASK_PUBS, t.publication_status || 'draft')) + '</span>' +
+          '<span class="badge ' + e(t.status || 'pending') + '">' + e(labelOf(SEO_TASK_STATUSES, t.status || 'pending')) + '</span>' +
+          (t.priority === 'urgent' || t.priority === 'high' ? '<span class="seo-pill is-prio-' + e(t.priority) + '">' + e(labelOf(SEO_TASK_PRIORITIES, t.priority)) + '</span>' : '') +
+        '</div>' +
+        '<select data-quick-task-status="' + e(t.id) + '" aria-label="Changer le statut" style="min-height:30px;padding:0 8px;border:1px solid #d5d7de;border-radius:8px">' + SEO_TASK_STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (t.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
+        '<h4 class="seo-task-title">' + e(t.title) + '</h4>' +
+        (t.description ? '<p class="seo-task-desc">' + e(t.description).replace(/\n/g, '<br>') + '</p>' : '') +
+        '<div class="seo-task-facts">' +
+          (t.assigned_to ? '<div><small>Responsable</small><strong>' + e(t.assigned_to) + '</strong></div>' : '') +
+          (t.start_date || t.due_date ? '<div><small>Période</small><strong>' + e((t.start_date || '—') + ' → ' + (t.due_date || '—')) + '</strong></div>' : '') +
+          (t.expected_objective ? '<div><small>Objectif attendu</small><strong>' + e(t.expected_objective) + '</strong></div>' : '') +
+          (t.before_metrics || t.after_metrics ? '<div><small>Avant / Après</small><strong>' + e((t.before_metrics || '—') + ' → ' + (t.after_metrics || '—')) + '</strong></div>' : '') +
+          (t.target_url ? '<div><small>URL cible</small><strong><a href="' + e(t.target_url) + '" target="_blank" rel="noopener">' + e(t.target_url) + '</a></strong></div>' : '') +
+        '</div>' +
+        (t.client_notes ? '<p class="ws-muted" style="margin:0;font-size:12.5px"><strong>Note client :</strong> ' + e(t.client_notes) + '</p>' : '') +
+        (t.internal_notes ? '<div class="seo-task-internal"><strong>Note interne :</strong> ' + e(t.internal_notes) + '</div>' : '') +
+        attHtml +
+        (t.achieved_result ? '<div class="seo-task-result"><strong>Résultat obtenu' + (t.completed_at ? ' (' + e(String(t.completed_at).slice(0, 10)) + ')' : '') + ' :</strong> ' + e(t.achieved_result) + '</div>' : '') +
+        '<div class="seo-task-actions">' +
+          '<button type="button" class="small-btn" data-edit-task="' + e(t.id) + '">Modifier</button>' +
+          (t.publication_status !== 'published' ? '<button type="button" class="small-btn dark" data-pub-task="' + e(t.id) + '" data-pub-val="published">Publier</button>' : '<button type="button" class="small-btn" data-pub-task="' + e(t.id) + '" data-pub-val="draft">Passer en brouillon</button>') +
+          (t.status !== 'completed' ? '<button type="button" class="small-btn" data-complete-task="' + e(t.id) + '">✓ Terminer</button>' : '') +
+          '<input type="month" data-transfer-month="' + e(t.id) + '" value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois cible" style="min-height:30px;padding:0 6px;border:1px solid #d5d7de;border-radius:8px;font-size:12px">' +
+          '<button type="button" class="small-btn" data-copy-task="' + e(t.id) + '">Copier</button>' +
+          '<button type="button" class="small-btn" data-move-task="' + e(t.id) + '">Déplacer</button>' +
+          '<button type="button" class="small-btn danger" data-del-task="' + e(t.id) + '">Supprimer</button>' +
+        '</div></article>';
+    }).join('') : '<div class="empty-state" style="padding:20px">Aucune tâche manuelle pour ce mois et ces filtres. Cliquez sur « + Ajouter une tâche » pour créer le plan du mois.</div>';
+
+    var logsHtml = '<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Journal d’activité administrateur (' + clientLogs.length + ')</summary>' +
+      (clientLogs.length ? '<div class="table-wrap" style="margin-top:8px"><table class="data-table"><thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Détails</th></tr></thead><tbody>' + clientLogs.map(function (lg) {
+        return '<tr><td>' + fmtDate(lg.created_at) + '</td><td>' + e(lg.actor_email || 'Admin') + '</td><td><strong>' + e(lg.action) + '</strong></td><td><small>' + e((lg.details && (lg.details.title || lg.details.target_month)) || '—') + '</small></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:8px">Aucune activité enregistrée pour ce commerce.</p>') + '</details>';
+
+    tasksAdminHtml += '<div class="seo-task-list">' + adminTaskCards + '</div>' + logsHtml;
+
+    box.innerHTML = ctx.head('RAPPORTS CLIENTS', 'Visibilité & SEO, Analytics & Social Media', 'Pilotez la stratégie manuelle par mois, la durée du programme, les tâches publiées au client et les performances (Advanced SEO, GEO, AEO, Local SEO).') +
       '<section class="panel"><div class="ws-cal-controls" style="margin:0">' +
         '<select data-rep-client aria-label="Client">' + (state.profiles || []).map(function (p) { return '<option value="' + e(p.id) + '"' + (repState.client === p.id ? ' selected' : '') + '>' + e(p.business_name || 'Client') + '</option>'; }).join('') + '</select>' +
         '<input class="ws-range" type="month" data-rep-month value="' + e(repState.month.slice(0, 7)) + '" aria-label="Mois du rapport">' +
@@ -478,57 +643,65 @@ window.StamupAdminWorkspace = (function () {
       '</div><div class="form-actions"><button class="lp-primary green" type="submit">Enregistrer les visiteurs</button></div><p class="lp-message" data-an-msg></p></form>' +
       (analyticsRows ? '<div class="table-wrap" style="margin-top:16px"><table class="data-table"><thead><tr><th>Date</th><th>Visiteurs</th><th>Vues</th><th>Contacts</th><th>Note</th><th></th></tr></thead><tbody>' + analyticsRows + '</tbody></table></div>' : '<p class="ws-muted" style="margin-top:12px">Aucune entrée visiteurs enregistrée pour ce client.</p>') +
       '</section>' +
-      '<div class="ws-two">' +
-        '<section class="panel"><div class="panel-head"><div><h2>Visibilité &amp; SEO (4 piliers)</h2><p>Renseignez les données suivies pour <strong>Advanced SEO</strong>, <strong>GEO</strong>, <strong>AEO</strong> et <strong>Local SEO</strong>.</p></div><button class="small-btn" type="button" data-seed-seo>Remplir un modèle type</button></div>' +
-        '<div class="cr-main-tabs" role="tablist" aria-label="Piliers Visibilité & SEO" style="margin:0 0 14px">' +
-          [['advanced_seo', 'Advanced SEO'], ['geo', 'GEO (IA)'], ['aeo', 'AEO'], ['local_seo', 'Local SEO']].map(function (t) {
-            return '<button type="button" role="tab" data-admin-seo-tab="' + t[0] + '" aria-selected="' + (repState.seoTab === t[0]) + '">' + t[1] + '</button>';
-          }).join('') +
+      '<section class="panel"><div class="panel-head"><div><h2>Visibilité &amp; SEO · Planification mensuelle &amp; performances</h2><p>Programmes sans limite de durée fixe : configurez la durée, l’objectif du mois, les tâches manuelles et les performances.</p></div></div>' +
+        '<form data-seo-plan-form style="margin-bottom:14px;padding:12px;border:1px solid #EAE6DC;border-radius:12px;background:#FAF9F5"><div class="form-grid">' +
+          '<label class="lp-field"><span>Durée du programme (libre, sans plafond 8 mois)</span><input name="program_duration_label" value="' + e(curPlan.program_duration_label || 'Abonnement continu (mois par mois)') + '" placeholder="Ex. Abonnement continu (mois par mois)"></label>' +
+          '<label class="lp-field"><span>Mois de référence (baseline)</span><input type="month" name="baseline_month" value="' + e(curPlan.baseline_month ? String(curPlan.baseline_month).slice(0, 7) : '') + '"></label>' +
+          '<label class="lp-field wide"><span>Objectif mensuel du commerce (' + e(repState.month.slice(0, 7)) + ')</span><input name="monthly_objective" value="' + e(curPlan.monthly_objective || '') + '" placeholder="Ex. Gagner 5 mots-clés Top 3 locaux et renforcer les citations ChatGPT/Gemini"></label>' +
+        '</div><div class="form-actions"><button type="submit" class="small-btn dark">Enregistrer le programme &amp; l’objectif</button></div><p class="lp-message" data-seo-plan-msg></p></form>' +
+        '<div class="cr-main-tabs" role="tablist" aria-label="Workspace Visibilité & SEO" style="margin:0 0 14px">' +
+          '<button type="button" role="tab" data-admin-seo-sec="tasks" aria-selected="' + (repState.seoSection === 'tasks') + '">Tâches mensuelles (' + monthTasksAll.length + ')</button>' +
+          '<button type="button" role="tab" data-admin-seo-sec="perf" aria-selected="' + (repState.seoSection === 'perf') + '">Suivi des performances (4 piliers)</button>' +
         '</div>' +
-        '<form data-seo-form>' +
-          '<div class="form-grid" data-admin-seo-pane="advanced_seo"' + (repState.seoTab === 'advanced_seo' ? '' : ' hidden') + '>' +
-            '<label class="lp-field"><span>Statut Advanced SEO</span><input name="adv_status" placeholder="Ex. Top 3 Google · +18 %" value="' + e(adv.status || '') + '"></label>' +
-            '<label class="lp-field"><span>Score technique SEO</span><input name="adv_tech_score" placeholder="Ex. 94 / 100" value="' + e(adv.tech_score || '') + '"></label>' +
-            '<label class="lp-field"><span>Impressions recherche</span><input type="number" min="0" name="impressions" value="' + e(seo.impressions || 0) + '"></label>' +
-            '<label class="lp-field"><span>Clics recherche</span><input type="number" min="0" name="clicks" value="' + e(seo.clicks || 0) + '"></label>' +
-            '<label class="lp-field"><span>Mots-clés Top 10</span><input name="adv_top10" placeholder="Ex. 12" value="' + e(adv.top10 || '') + '"></label>' +
-            '<label class="lp-field wide"><span>Mots-clés (1 par ligne : mot-clé | rang actuel | rang précédent)</span><textarea name="keywords" rows="3" placeholder="boucherie nice | 2 | 5">' + e(kwLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Actions Advanced SEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="adv_actions" rows="3" placeholder="completed | Optimisation balises Title &amp; Meta">' + e(advActionLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Note Advanced SEO</span><input name="adv_notes" placeholder="Ex. Gains sur les requêtes locales principales" value="' + e(adv.notes || '') + '"></label>' +
+        '<div data-admin-seo-sec-pane="tasks"' + (repState.seoSection === 'tasks' ? '' : ' hidden') + '>' + tasksAdminHtml + '</div>' +
+        '<div data-admin-seo-sec-pane="perf"' + (repState.seoSection === 'perf' ? '' : ' hidden') + '>' +
+          '<div class="cr-main-tabs" role="tablist" aria-label="Piliers Visibilité & SEO" style="margin:0 0 14px">' +
+            SEO_PILLARS.map(function (t) {
+              return '<button type="button" role="tab" data-admin-seo-tab="' + t[0] + '" aria-selected="' + (repState.seoTab === t[0]) + '">' + t[1] + '</button>';
+            }).join('') +
           '</div>' +
-          '<div class="form-grid" data-admin-seo-pane="geo"' + (repState.seoTab === 'geo' ? '' : ' hidden') + '>' +
-            '<label class="lp-field"><span>Statut GEO (IA)</span><input name="geo_status" placeholder="Ex. Recommandé IA" value="' + e(geoP.status || '') + '"></label>' +
-            '<label class="lp-field"><span>Citations IA (ce mois)</span><input name="geo_citations" placeholder="Ex. 18" value="' + e(geoP.citations || '') + '"></label>' +
-            '<label class="lp-field"><span>Score visibilité IA</span><input name="geo_score" placeholder="Ex. 82 %" value="' + e(geoP.score || '') + '"></label>' +
-            '<label class="lp-field"><span>Prompts suivis</span><input name="geo_prompts" placeholder="Ex. 12" value="' + e(geoP.prompts_count || '') + '"></label>' +
-            '<label class="lp-field wide"><span>Requêtes IA (1 par ligne : prompt | moteur | résultat)</span><textarea name="geo_queries" rows="3" placeholder="Meilleur artisan du quartier | ChatGPT | Cité Top 3">' + e(geoQueryLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Actions GEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="geo_actions" rows="3" placeholder="in_progress | Renforcer les mentions d’autorité locale">' + e(geoActionLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Note GEO</span><input name="geo_notes" placeholder="Ex. Apparaît désormais sur Gemini &amp; ChatGPT" value="' + e(geoP.notes || '') + '"></label>' +
-          '</div>' +
-          '<div class="form-grid" data-admin-seo-pane="aeo"' + (repState.seoTab === 'aeo' ? '' : ' hidden') + '>' +
-            '<label class="lp-field"><span>Statut AEO</span><input name="aeo_status" placeholder="Ex. Optimisé" value="' + e(aeoP.status || '') + '"></label>' +
-            '<label class="lp-field"><span>Extraits gagnés (Snippets)</span><input name="aeo_snippets" placeholder="Ex. 6" value="' + e(aeoP.snippets || '') + '"></label>' +
-            '<label class="lp-field"><span>Questions (PAA) couvertes</span><input name="aeo_questions_count" placeholder="Ex. 14" value="' + e(aeoP.questions_count || '') + '"></label>' +
-            '<label class="lp-field"><span>Schema / JSON-LD</span><input name="aeo_schema" placeholder="Ex. Actif ✓" value="' + e(aeoP.schema_status || '') + '"></label>' +
-            '<label class="lp-field wide"><span>Questions directes (1 par ligne : question | résultat)</span><textarea name="aeo_questions" rows="3" placeholder="Horaires &amp; commandes en ligne ? | Réponse directe #1">' + e(aeoQuestionLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Actions AEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="aeo_actions" rows="3" placeholder="completed | Ajout FAQ structurée Schema.org">' + e(aeoActionLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Note AEO</span><input name="aeo_notes" placeholder="Ex. 6 nouvelles réponses captées sur Google" value="' + e(aeoP.notes || '') + '"></label>' +
-          '</div>' +
-          '<div class="form-grid" data-admin-seo-pane="local_seo"' + (repState.seoTab === 'local_seo' ? '' : ' hidden') + '>' +
-            '<label class="lp-field"><span>Statut Local SEO</span><input name="local_seo_status" placeholder="Ex. Top 3 Pack Local" value="' + e(locP.status || seo.local_seo_status || '') + '"></label>' +
-            '<label class="lp-field"><span>Google Business Profile</span><input name="google_business_status" placeholder="Ex. Vérifié · 4.9★" value="' + e(seo.google_business_status || '') + '"></label>' +
-            '<label class="lp-field"><span>Position Pack Local</span><input name="loc_pack_rank" placeholder="Ex. #1 Maps" value="' + e(locP.pack_rank || '') + '"></label>' +
-            '<label class="lp-field"><span>Appels &amp; itinéraires Maps</span><input name="loc_map_actions" placeholder="Ex. 142" value="' + e(locP.map_actions || '') + '"></label>' +
-            '<label class="lp-field wide"><span>Annuaires locaux / NAP (1 par ligne : annuaire | statut)</span><textarea name="loc_citations" rows="3" placeholder="Google Maps | Vérifié ✓">' + e(locCitationLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Actions Local SEO (1 par ligne : todo|in_progress|completed | titre)</span><textarea name="loc_actions" rows="3" placeholder="completed | Synchronisation horaires &amp; catégories GBP">' + e(locActionLines) + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Note Local SEO</span><input name="loc_notes" placeholder="Ex. Forte hausse des demandes d’itinéraire" value="' + e(locP.notes || '') + '"></label>' +
-          '</div>' +
-          '<div class="form-grid" style="margin-top:12px;padding-top:12px;border-top:1px solid #EAE6DC">' +
-            '<label class="lp-field wide"><span>Résumé global de visibilité</span><textarea name="visibility_summary" rows="2">' + e(seo.visibility_summary || '') + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Actions recommandées</span><textarea name="recommendations" rows="2">' + e(seo.recommendations || '') + '</textarea></label>' +
-            '<label class="lp-field wide"><span>Rapport mensuel</span><textarea name="monthly_report" rows="2">' + e(seo.monthly_report || '') + '</textarea></label>' +
-          '</div>' +
-        '<div class="form-actions"><button class="lp-primary" type="submit">Enregistrer Visibilité &amp; SEO</button></div><p class="lp-message" data-seo-msg></p></form></section>' +
+          '<form data-seo-form>' +
+            '<div class="form-grid" data-admin-seo-pane="advanced_seo"' + (repState.seoTab === 'advanced_seo' ? '' : ' hidden') + '>' +
+              '<label class="lp-field"><span>Statut Advanced SEO</span><input name="adv_status" placeholder="Ex. Top 3 Google · +18 %" value="' + e(adv.status || '') + '"></label>' +
+              '<label class="lp-field"><span>Score technique SEO</span><input name="adv_tech_score" placeholder="Ex. 94 / 100" value="' + e(adv.tech_score || '') + '"></label>' +
+              '<label class="lp-field"><span>Impressions recherche</span><input type="number" min="0" name="impressions" value="' + e(seo.impressions || 0) + '"></label>' +
+              '<label class="lp-field"><span>Clics recherche</span><input type="number" min="0" name="clicks" value="' + e(seo.clicks || 0) + '"></label>' +
+              '<label class="lp-field"><span>Mots-clés Top 10</span><input name="adv_top10" placeholder="Ex. 12" value="' + e(adv.top10 || '') + '"></label>' +
+              '<label class="lp-field wide"><span>Mots-clés suivis (1 par ligne : mot-clé | rang actuel | rang précédent)</span><textarea name="keywords" rows="3" placeholder="boucherie nice | 2 | 5">' + e(kwLines) + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Note de performance Advanced SEO</span><input name="adv_notes" value="' + e(adv.notes || '') + '"></label>' +
+            '</div>' +
+            '<div class="form-grid" data-admin-seo-pane="geo"' + (repState.seoTab === 'geo' ? '' : ' hidden') + '>' +
+              '<label class="lp-field"><span>Statut GEO (IA)</span><input name="geo_status" placeholder="Ex. Recommandé IA" value="' + e(geoP.status || '') + '"></label>' +
+              '<label class="lp-field"><span>Citations IA (ce mois)</span><input name="geo_citations" placeholder="Ex. 18" value="' + e(geoP.citations || '') + '"></label>' +
+              '<label class="lp-field"><span>Score visibilité IA</span><input name="geo_score" placeholder="Ex. 82 %" value="' + e(geoP.score || '') + '"></label>' +
+              '<label class="lp-field"><span>Prompts suivis</span><input name="geo_prompts" placeholder="Ex. 12" value="' + e(geoP.prompts_count || '') + '"></label>' +
+              '<label class="lp-field wide"><span>Requêtes IA suivies (1 par ligne : prompt | moteur | résultat)</span><textarea name="geo_queries" rows="3" placeholder="Meilleur artisan | ChatGPT | Cité Top 3">' + e(geoQueryLines) + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Note de performance GEO</span><input name="geo_notes" value="' + e(geoP.notes || '') + '"></label>' +
+            '</div>' +
+            '<div class="form-grid" data-admin-seo-pane="aeo"' + (repState.seoTab === 'aeo' ? '' : ' hidden') + '>' +
+              '<label class="lp-field"><span>Statut AEO</span><input name="aeo_status" placeholder="Ex. Optimisé" value="' + e(aeoP.status || '') + '"></label>' +
+              '<label class="lp-field"><span>Extraits gagnés (Snippets)</span><input name="aeo_snippets" placeholder="Ex. 6" value="' + e(aeoP.snippets || '') + '"></label>' +
+              '<label class="lp-field"><span>Questions (PAA) couvertes</span><input name="aeo_questions_count" placeholder="Ex. 14" value="' + e(aeoP.questions_count || '') + '"></label>' +
+              '<label class="lp-field"><span>Schema / JSON-LD</span><input name="aeo_schema" placeholder="Ex. Actif ✓" value="' + e(aeoP.schema_status || '') + '"></label>' +
+              '<label class="lp-field wide"><span>Questions directes suivies (1 par ligne : question | résultat)</span><textarea name="aeo_questions" rows="3" placeholder="Horaires ? | Réponse directe #1">' + e(aeoQuestionLines) + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Note de performance AEO</span><input name="aeo_notes" value="' + e(aeoP.notes || '') + '"></label>' +
+            '</div>' +
+            '<div class="form-grid" data-admin-seo-pane="local_seo"' + (repState.seoTab === 'local_seo' ? '' : ' hidden') + '>' +
+              '<label class="lp-field"><span>Statut Local SEO</span><input name="local_seo_status" placeholder="Ex. Top 3 Pack Local" value="' + e(locP.status || seo.local_seo_status || '') + '"></label>' +
+              '<label class="lp-field"><span>Google Business Profile</span><input name="google_business_status" placeholder="Ex. Vérifié · 4.9★" value="' + e(seo.google_business_status || '') + '"></label>' +
+              '<label class="lp-field"><span>Position Pack Local</span><input name="loc_pack_rank" placeholder="Ex. #1 Maps" value="' + e(locP.pack_rank || '') + '"></label>' +
+              '<label class="lp-field"><span>Appels &amp; itinéraires Maps</span><input name="loc_map_actions" placeholder="Ex. 142" value="' + e(locP.map_actions || '') + '"></label>' +
+              '<label class="lp-field wide"><span>Annuaires locaux / NAP (1 par ligne : annuaire | statut)</span><textarea name="loc_citations" rows="3" placeholder="Google Maps | Vérifié ✓">' + e(locCitationLines) + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Note de performance Local SEO</span><input name="loc_notes" value="' + e(locP.notes || '') + '"></label>' +
+            '</div>' +
+            '<div class="form-grid" style="margin-top:12px;padding-top:12px;border-top:1px solid #EAE6DC">' +
+              '<label class="lp-field wide"><span>Résumé global de performances</span><textarea name="visibility_summary" rows="2">' + e(seo.visibility_summary || '') + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Actions recommandées</span><textarea name="recommendations" rows="2">' + e(seo.recommendations || '') + '</textarea></label>' +
+              '<label class="lp-field wide"><span>Rapport mensuel de performances</span><textarea name="monthly_report" rows="2">' + e(seo.monthly_report || '') + '</textarea></label>' +
+            '</div>' +
+          '<div class="form-actions"><button class="lp-primary" type="submit">Enregistrer les performances</button></div><p class="lp-message" data-seo-msg></p></form>' +
+        '</div></section>' +
+      '<div class="ws-two" style="margin-top:16px">' +
 
         '<section class="panel"><div class="panel-head"><div><h2>Social Media</h2><p>Performances mensuelles et contenus récents.</p></div></div>' +
         '<form data-social-form><div class="form-grid">' +
@@ -659,6 +832,260 @@ window.StamupAdminWorkspace = (function () {
       };
     }
 
+    async function logSeoTaskActivity(taskId, action, details) {
+      var sess = (await db.auth.getSession()).data.session;
+      await db.from('seo_task_activity_log').insert({
+        task_id: taskId || null,
+        client_id: repState.client,
+        actor_id: sess && sess.user ? sess.user.id : null,
+        actor_email: (sess && sess.user && sess.user.email) || null,
+        action: action,
+        details: details || {}
+      });
+    }
+
+    var copySqlSeoBtn = box.querySelector('[data-copy-seo-sql]');
+    if (copySqlSeoBtn) copySqlSeoBtn.onclick = async function () {
+      await navigator.clipboard.writeText(SEO_TASKS_SQL);
+      this.textContent = 'SQL copié ✓';
+    };
+
+    var planForm = box.querySelector('[data-seo-plan-form]');
+    if (planForm) planForm.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(planForm), pMsg = planForm.querySelector('[data-seo-plan-msg]');
+      var sess = (await db.auth.getSession()).data.session;
+      var baseMo = String(fd.get('baseline_month') || '').trim();
+      var r = await db.from('seo_monthly_plans').upsert({
+        client_id: repState.client,
+        report_month: repState.month,
+        program_duration_label: String(fd.get('program_duration_label') || '').trim() || 'Abonnement continu (mois par mois)',
+        baseline_month: baseMo ? baseMo + '-01' : null,
+        monthly_objective: String(fd.get('monthly_objective') || '').trim() || null,
+        updated_by: sess && sess.user ? sess.user.id : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'client_id,report_month' });
+      pMsg.style.color = r.error ? '#c53939' : '#15803D';
+      pMsg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Programme & objectif mensuel enregistrés ✓';
+      if (!r.error) await ctx.reload();
+    };
+
+    box.querySelectorAll('[data-admin-seo-sec]').forEach(function (sb) {
+      sb.onclick = function () {
+        repState.seoSection = sb.dataset.adminSeoSec;
+        box.querySelectorAll('[data-admin-seo-sec]').forEach(function (b) { b.setAttribute('aria-selected', String(b === sb)); });
+        box.querySelectorAll('[data-admin-seo-sec-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoSecPane !== repState.seoSection; });
+      };
+    });
+
+    var addTaskBtn = box.querySelector('[data-seo-add-task]');
+    if (addTaskBtn) addTaskBtn.onclick = function () {
+      repState.editingTaskId = 'new';
+      repState.taskAttachments = [];
+      renderReports(ctx);
+    };
+    var cancelTaskBtn = box.querySelector('[data-seo-task-cancel]');
+    if (cancelTaskBtn) cancelTaskBtn.onclick = function () {
+      repState.editingTaskId = '';
+      repState.taskAttachments = [];
+      renderReports(ctx);
+    };
+    var pillarSel = box.querySelector('[data-admin-task-pillar]');
+    if (pillarSel) pillarSel.onchange = function () { repState.taskPillar = this.value; renderReports(ctx); };
+    var stSel = box.querySelector('[data-admin-task-status]');
+    if (stSel) stSel.onchange = function () { repState.taskStatus = this.value; renderReports(ctx); };
+    var pubSel = box.querySelector('[data-admin-task-pub]');
+    if (pubSel) pubSel.onchange = function () { repState.taskPub = this.value; renderReports(ctx); };
+
+    var taskForm = box.querySelector('[data-seo-task-form]');
+    if (taskForm) {
+      var attMsg = taskForm.querySelector('[data-seo-task-msg]');
+      var syncTaskAtts = function () {
+        var list = taskForm.querySelector('[data-task-att-list]');
+        if (!list) return;
+        list.innerHTML = repState.taskAttachments.map(function (a, ix) {
+          return '<span class="cr-file-chip"><a href="' + e(a.url) + '" target="_blank" rel="noopener">' + e(a.name || a.url) + '</a><button type="button" data-del-task-att="' + ix + '" aria-label="Retirer">×</button></span>';
+        }).join('');
+        list.querySelectorAll('[data-del-task-att]').forEach(function (b) {
+          b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
+        });
+      };
+      taskForm.querySelectorAll('[data-del-task-att]').forEach(function (b) {
+        b.onclick = function () { repState.taskAttachments.splice(Number(b.dataset.delTaskAtt), 1); syncTaskAtts(); };
+      });
+      var upAttInp = taskForm.querySelector('[data-task-att-upload]');
+      if (upAttInp) upAttInp.onchange = async function () {
+        var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+        attMsg.style.color = '#5C5B55'; attMsg.textContent = 'Import du fichier…';
+        var safe = String(f.name || 'piece-jointe').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-50);
+        var path = repState.client + '/seo-tasks/' + Date.now() + '-' + safe;
+        var up = await db.storage.from('butcher-media').upload(path, f, { contentType: f.type || 'application/octet-stream', cacheControl: '31536000', upsert: false });
+        if (up.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur upload : ' + up.error.message; return; }
+        var pubUrl = db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
+        repState.taskAttachments.push({ name: f.name, url: pubUrl });
+        syncTaskAtts();
+        attMsg.style.color = '#15803D'; attMsg.textContent = 'Pièce jointe ajoutée ✓';
+      };
+      var addAttLinkBtn = taskForm.querySelector('[data-task-att-add]');
+      if (addAttLinkBtn) addAttLinkBtn.onclick = function () {
+        var u = taskForm.elements.att_url.value.trim(), nm = taskForm.elements.att_name.value.trim();
+        if (!/^https?:\/\//i.test(u)) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Saisissez une URL valide (https://…).'; return; }
+        repState.taskAttachments.push({ name: nm || u, url: u });
+        taskForm.elements.att_url.value = ''; taskForm.elements.att_name.value = '';
+        syncTaskAtts();
+      };
+
+      taskForm.querySelectorAll('[data-task-save]').forEach(function (saveBtn) {
+        saveBtn.onclick = async function () {
+          if (!taskForm.reportValidity()) return;
+          var fd = new FormData(taskForm), pubMode = saveBtn.dataset.taskSave;
+          var stVal = String(fd.get('status') || 'pending');
+          var rawMonth = String(fd.get('report_month') || '').trim();
+          var rMonth = rawMonth ? rawMonth + '-01' : repState.month;
+          var rawComp = String(fd.get('completed_at') || '').trim();
+          var compIso = stVal === 'completed' ? (rawComp ? rawComp + 'T12:00:00Z' : new Date().toISOString()) : null;
+          var nowIso = new Date().toISOString();
+          var sess = (await db.auth.getSession()).data.session;
+          var uid = sess && sess.user ? sess.user.id : null;
+          var payload = {
+            client_id: repState.client,
+            report_month: rMonth,
+            pillar: String(fd.get('pillar') || 'advanced_seo'),
+            title: String(fd.get('title') || '').trim(),
+            description: String(fd.get('description') || '').trim() || null,
+            priority: String(fd.get('priority') || 'medium'),
+            status: stVal,
+            publication_status: pubMode,
+            start_date: String(fd.get('start_date') || '').trim() || null,
+            due_date: String(fd.get('due_date') || '').trim() || null,
+            assigned_to: String(fd.get('assigned_to') || '').trim() || null,
+            expected_objective: String(fd.get('expected_objective') || '').trim() || null,
+            target_url: String(fd.get('target_url') || '').trim() || null,
+            internal_notes: String(fd.get('internal_notes') || '').trim() || null,
+            client_notes: String(fd.get('client_notes') || '').trim() || null,
+            attachments: repState.taskAttachments || [],
+            before_metrics: String(fd.get('before_metrics') || '').trim() || null,
+            after_metrics: String(fd.get('after_metrics') || '').trim() || null,
+            achieved_result: String(fd.get('achieved_result') || '').trim() || null,
+            completed_at: compIso,
+            published_at: pubMode === 'published' ? (editingTask.published_at || nowIso) : (editingTask.published_at || null),
+            archived_at: pubMode === 'archived' ? nowIso : null,
+            updated_by: uid,
+            updated_at: nowIso
+          };
+          saveBtn.disabled = true;
+          var res;
+          if (editingTask && editingTask.id) {
+            res = await db.from('seo_monthly_tasks').update(payload).eq('id', editingTask.id).select().single();
+          } else {
+            payload.created_by = uid;
+            res = await db.from('seo_monthly_tasks').insert(payload).select().single();
+          }
+          saveBtn.disabled = false;
+          if (res.error) { attMsg.style.color = '#c53939'; attMsg.textContent = 'Erreur : ' + res.error.message; return; }
+          await logSeoTaskActivity(res.data && res.data.id, (editingTask && editingTask.id ? 'updated_' : 'created_') + pubMode, { title: payload.title, pillar: payload.pillar, target_month: rMonth });
+          repState.month = rMonth;
+          repState.editingTaskId = '';
+          repState.taskAttachments = [];
+          await ctx.reload();
+        };
+      });
+    }
+
+    box.querySelectorAll('[data-edit-task]').forEach(function (b) {
+      b.onclick = function () {
+        var found = (state.seoTasks || []).find(function (t) { return t.id === b.dataset.editTask; });
+        repState.editingTaskId = b.dataset.editTask;
+        repState.taskAttachments = found && Array.isArray(found.attachments) ? found.attachments.slice() : [];
+        renderReports(ctx);
+      };
+    });
+    box.querySelectorAll('[data-quick-task-status]').forEach(function (sel) {
+      sel.onchange = async function () {
+        var tid = sel.dataset.quickTaskStatus, st = sel.value, nowIso = new Date().toISOString();
+        var sess = (await db.auth.getSession()).data.session;
+        var upd = { status: st, completed_at: st === 'completed' ? nowIso : null, updated_by: sess && sess.user ? sess.user.id : null, updated_at: nowIso };
+        var r = await db.from('seo_monthly_tasks').update(upd).eq('id', tid);
+        if (!r.error) {
+          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+          await logSeoTaskActivity(tid, 'status_' + st, { title: t && t.title });
+          await ctx.reload();
+        }
+      };
+    });
+    box.querySelectorAll('[data-complete-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var tid = b.dataset.completeTask;
+        var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+        var resultText = prompt('Résultat obtenu pour "' + (t ? t.title : 'cette tâche') + '" (optionnel, visible par le client si publiée) :', (t && t.achieved_result) || '');
+        if (resultText === null) return;
+        var nowIso = new Date().toISOString();
+        var sess = (await db.auth.getSession()).data.session;
+        var r = await db.from('seo_monthly_tasks').update({
+          status: 'completed',
+          completed_at: nowIso,
+          achieved_result: resultText.trim() || (t && t.achieved_result) || null,
+          updated_by: sess && sess.user ? sess.user.id : null,
+          updated_at: nowIso
+        }).eq('id', tid);
+        if (!r.error) {
+          await logSeoTaskActivity(tid, 'completed', { title: t && t.title, achieved_result: resultText.trim() });
+          await ctx.reload();
+        }
+      };
+    });
+    box.querySelectorAll('[data-pub-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var tid = b.dataset.pubTask, pv = b.dataset.pubVal, nowIso = new Date().toISOString();
+        var sess = (await db.auth.getSession()).data.session;
+        var r = await db.from('seo_monthly_tasks').update({
+          publication_status: pv,
+          published_at: pv === 'published' ? nowIso : undefined,
+          updated_by: sess && sess.user ? sess.user.id : null,
+          updated_at: nowIso
+        }).eq('id', tid);
+        if (!r.error) {
+          var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+          await logSeoTaskActivity(tid, pv === 'published' ? 'published' : 'set_draft', { title: t && t.title });
+          await ctx.reload();
+        }
+      };
+    });
+    box.querySelectorAll('[data-copy-task],[data-move-task]').forEach(function (b) {
+      b.onclick = async function () {
+        var isMove = b.hasAttribute('data-move-task'), tid = isMove ? b.dataset.moveTask : b.dataset.copyTask;
+        var moInp = box.querySelector('[data-transfer-month="' + tid + '"]');
+        var targetMo = moInp && moInp.value ? moInp.value + '-01' : '';
+        if (!targetMo) return;
+        var t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+        if (!t) return;
+        var sess = (await db.auth.getSession()).data.session, uid = sess && sess.user ? sess.user.id : null, nowIso = new Date().toISOString();
+        if (isMove) {
+          var mr = await db.from('seo_monthly_tasks').update({ report_month: targetMo, updated_by: uid, updated_at: nowIso }).eq('id', tid);
+          if (!mr.error) { await logSeoTaskActivity(tid, 'moved_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
+        } else {
+          var clone = {
+            client_id: t.client_id, report_month: targetMo, pillar: t.pillar, title: t.title,
+            description: t.description, priority: t.priority, status: 'pending', publication_status: 'draft',
+            assigned_to: t.assigned_to, expected_objective: t.expected_objective, target_url: t.target_url,
+            internal_notes: t.internal_notes, client_notes: t.client_notes, attachments: t.attachments || [],
+            before_metrics: t.before_metrics, created_by: uid, updated_by: uid
+          };
+          var cr = await db.from('seo_monthly_tasks').insert(clone).select().single();
+          if (!cr.error) { await logSeoTaskActivity(cr.data && cr.data.id, 'copied_month', { title: t.title, target_month: targetMo }); await ctx.reload(); }
+        }
+      };
+    });
+    box.querySelectorAll('[data-del-task]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Supprimer définitivement cette tâche ?')) return;
+        var tid = b.dataset.delTask, t = (state.seoTasks || []).find(function (x) { return x.id === tid; });
+        await logSeoTaskActivity(null, 'deleted', { title: t && t.title, report_month: t && t.report_month });
+        await db.from('seo_monthly_tasks').delete().eq('id', tid);
+        await ctx.reload();
+      };
+    });
+
     box.querySelectorAll('[data-admin-seo-tab]').forEach(function (tb) {
       tb.onclick = function () {
         repState.seoTab = tb.dataset.adminSeoTab;
@@ -666,48 +1093,6 @@ window.StamupAdminWorkspace = (function () {
         box.querySelectorAll('[data-admin-seo-pane]').forEach(function (p) { p.hidden = p.dataset.adminSeoPane !== repState.seoTab; });
       };
     });
-    var seedSeoBtn = box.querySelector('[data-seed-seo]');
-    if (seedSeoBtn) {
-      seedSeoBtn.onclick = function () {
-        var f = box.querySelector('[data-seo-form]');
-        var city = (curShop.city || 'votre ville').trim();
-        var biz = (curShop.business_name || 'Votre commerce').trim();
-        f.elements.adv_status.value = 'En hausse · +24 %';
-        f.elements.adv_tech_score.value = '94 / 100';
-        f.elements.impressions.value = 6420;
-        f.elements.clicks.value = 485;
-        f.elements.adv_top10.value = '9';
-        f.elements.keywords.value = biz.toLowerCase() + ' ' + city.toLowerCase() + ' | 1 | 3\nmeilleur commerce ' + city.toLowerCase() + ' | 2 | 6\ncarte fidélité ' + city.toLowerCase() + ' | 3 | 8';
-        f.elements.adv_actions.value = 'completed | Audit technique & vitesse mobile\ncompleted | Optimisation balises Title, H1 et maillage interne\nin_progress | Nouveaux contenus locaux ciblés';
-        f.elements.adv_notes.value = 'Progression nette des positions sur les requêtes principales à ' + city + '.';
-        f.elements.geo_status.value = 'Recommandé IA';
-        f.elements.geo_citations.value = '14';
-        f.elements.geo_score.value = '82 %';
-        f.elements.geo_prompts.value = '10';
-        f.elements.geo_queries.value = 'Où trouver un bon commerce à ' + city + ' | ChatGPT | Cité Top 3\nRecommandation locale ' + biz + ' | Gemini | Recommandé\nAvis & horaires ' + biz + ' | Perplexity | Source vérifiée';
-        f.elements.geo_actions.value = 'completed | Structuration entité & données marque Stamup\nin_progress | Renforcement des citations tierces locales';
-        f.elements.geo_notes.value = 'Votre établissement est désormais régulièrement cité dans les réponses IA.';
-        f.elements.aeo_status.value = 'Optimisé';
-        f.elements.aeo_snippets.value = '5';
-        f.elements.aeo_questions_count.value = '12';
-        f.elements.aeo_schema.value = 'Actif ✓';
-        f.elements.aeo_questions.value = 'Quels sont les horaires de ' + biz + ' ? | Réponse directe #1\nComment obtenir la carte de fidélité ? | Extrait PAA\nOù se situe ' + biz + ' à ' + city + ' ? | Réponse vocale ✓';
-        f.elements.aeo_actions.value = 'completed | Données structurées Schema LocalBusiness + FAQ\nin_progress | Optimisation des réponses courtes pour la recherche vocale';
-        f.elements.aeo_notes.value = '5 réponses directes actives sur les questions fréquentes clients.';
-        f.elements.local_seo_status.value = 'Top 3 Pack Local';
-        f.elements.google_business_status.value = 'Vérifié · Optimisé';
-        f.elements.loc_pack_rank.value = '#1 Maps';
-        f.elements.loc_map_actions.value = '148';
-        f.elements.loc_citations.value = 'Google Maps | Vérifié ✓\nApple Plans | Vérifié ✓\nPagesJaunes / Bing Places | Synchronisé ✓';
-        f.elements.loc_actions.value = 'completed | Catégories, attributs et photos Google Business à jour\ncompleted | Cohérence NAP (Nom, Adresse, Téléphone)';
-        f.elements.loc_notes.value = 'Très forte visibilité sur Google Maps dans le secteur de ' + city + '.';
-        f.elements.visibility_summary.value = 'Excellente dynamique ce mois-ci sur les 4 piliers (Advanced SEO, GEO, AEO et Local SEO) pour ' + biz + '.';
-        f.elements.recommendations.value = 'Continuer la publication de posts Google Business hebdomadaires et la collecte régulière d’avis 5★.';
-        f.elements.monthly_report.value = 'Rapport complet validé : progression des clics organiques (+24 %), présence IA active (GEO) et Top 3 Google Maps (Local SEO).';
-        var m = f.querySelector('[data-seo-msg]');
-        if (m) { m.style.color = '#15803D'; m.textContent = 'Modèle 4 piliers pré-rempli ✓ Ajustez si besoin puis cliquez sur « Enregistrer Visibilité & SEO ».'; }
-      };
-    }
 
     box.querySelector('[data-seo-form]').onsubmit = async function (ev) {
       ev.preventDefault();
@@ -716,10 +1101,6 @@ window.StamupAdminWorkspace = (function () {
         var p = l.split('|').map(function (s) { return s.trim(); });
         return p[0] ? { keyword: p[0], current_rank: p[1] || '—', previous_rank: p[2] || '—' } : null;
       }).filter(Boolean);
-      var advActions = parsePipeTasks(fd.get('adv_actions'));
-      var geoActions = parsePipeTasks(fd.get('geo_actions'));
-      var aeoActions = parsePipeTasks(fd.get('aeo_actions'));
-      var locActions = parsePipeTasks(fd.get('loc_actions'));
       var geoQueries = String(fd.get('geo_queries') || '').split('\n').map(function (l) {
         var p = l.split('|').map(function (s) { return s.trim(); });
         return p[0] ? { prompt: p[0], engine: p[1] || 'ChatGPT', result: p[2] || '—' } : null;
@@ -738,8 +1119,7 @@ window.StamupAdminWorkspace = (function () {
           tech_score: String(fd.get('adv_tech_score') || '').trim(),
           top10: String(fd.get('adv_top10') || '').trim(),
           notes: String(fd.get('adv_notes') || '').trim(),
-          keywords: keywords,
-          actions: advActions
+          keywords: keywords
         },
         geo: {
           status: String(fd.get('geo_status') || '').trim(),
@@ -747,8 +1127,7 @@ window.StamupAdminWorkspace = (function () {
           score: String(fd.get('geo_score') || '').trim(),
           prompts_count: String(fd.get('geo_prompts') || '').trim(),
           notes: String(fd.get('geo_notes') || '').trim(),
-          queries: geoQueries,
-          actions: geoActions
+          queries: geoQueries
         },
         aeo: {
           status: String(fd.get('aeo_status') || '').trim(),
@@ -756,19 +1135,16 @@ window.StamupAdminWorkspace = (function () {
           questions_count: String(fd.get('aeo_questions_count') || '').trim(),
           schema_status: String(fd.get('aeo_schema') || '').trim(),
           notes: String(fd.get('aeo_notes') || '').trim(),
-          questions: aeoQuestions,
-          actions: aeoActions
+          questions: aeoQuestions
         },
         local_seo: {
           status: String(fd.get('local_seo_status') || '').trim(),
           pack_rank: String(fd.get('loc_pack_rank') || '').trim(),
           map_actions: String(fd.get('loc_map_actions') || '').trim(),
           notes: String(fd.get('loc_notes') || '').trim(),
-          citations: locCitations,
-          actions: locActions
+          citations: locCitations
         }
       };
-      var combinedTasks = [{ type: '__pillars_v1', pillars: pillarsPayload }].concat(advActions, geoActions, aeoActions, locActions);
       var sess = (await db.auth.getSession()).data.session;
       var r = await db.from('seo_geo_metrics').upsert({
         client_id: repState.client,
@@ -779,14 +1155,14 @@ window.StamupAdminWorkspace = (function () {
         clicks: Number(fd.get('clicks')) || 0,
         visibility_summary: String(fd.get('visibility_summary') || '').trim() || null,
         keywords: keywords,
-        tasks: combinedTasks,
+        tasks: [{ type: '__pillars_v1', pillars: pillarsPayload }],
         recommendations: String(fd.get('recommendations') || '').trim() || null,
         monthly_report: String(fd.get('monthly_report') || '').trim() || null,
         updated_by: sess && sess.user ? sess.user.id : null,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'client_id,report_month' });
       msg.style.color = r.error ? '#c53939' : '#15803D';
-      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Rapport Visibilité & SEO (4 piliers) enregistré ✓';
+      msg.textContent = r.error ? 'Erreur : ' + r.error.message : 'Performances enregistrées ✓';
       if (!r.error) await ctx.reload();
     };
 

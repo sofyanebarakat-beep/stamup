@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  var config=window.SB_SUPABASE,content=document.querySelector('[data-content]'),state={session:null,profile:null,program:null,version:null,designRequest:null,automation:null,members:[],visits:[],repeats:[],riskEvents:[],rewards:[],features:{loyalty:true},calendar:[],notifications:[],seo:[],social:[],walletPasses:[],analytics:[],creditBalance:null,creditRequests:[],googleReviews:[],ads:[],staff:[],staffMembership:null,chatMessages:[]},dirty=false,lastData='';
+  var config=window.SB_SUPABASE,content=document.querySelector('[data-content]'),state={session:null,profile:null,program:null,version:null,designRequest:null,automation:null,members:[],visits:[],repeats:[],riskEvents:[],rewards:[],features:{loyalty:true},calendar:[],notifications:[],seo:[],seoPlans:[],seoTasks:[],social:[],walletPasses:[],analytics:[],creditBalance:null,creditRequests:[],googleReviews:[],ads:[],staff:[],staffMembership:null,chatMessages:[]},dirty=false,lastData='';
   if(!config||!window.supabase)return;
   // One-time access link (#access=…). Opened from the admin (&admin=1), the shop's session stays in this tab
   // so the admin is not signed out in the others.
@@ -44,11 +44,11 @@
     state.staffMembership=(!staffRes.error&&staffRes.data)||null;
     var id=state.staffMembership?state.staffMembership.owner_client_id:uid;
     var all=await Promise.all([
-      db.from('butcher_profiles').select('*').eq('id',id).maybeSingle(),db.from('loyalty_programs').select('*').eq('establishment_id',id).maybeSingle(),db.from('loyalty_memberships').select('*').eq('establishment_id',id).eq('is_test',false).order('enrolled_at',{ascending:false}),db.from('loyalty_visits').select('*').eq('establishment_id',id).eq('is_test',false).order('requested_at',{ascending:false}).limit(500),db.from('loyalty_audit_logs').select('id,entity_reference,created_at').eq('establishment_id',id).eq('event_type','duplicate_scan_blocked').order('created_at',{ascending:false}).limit(100),db.from('loyalty_automation_settings').select('*').eq('establishment_id',id).maybeSingle(),db.from('loyalty_audit_logs').select('id,event_type,entity_reference,metadata,created_at').eq('establishment_id',id).in('event_type',['duplicate_scan_blocked','rapid_scan_blocked','scan_limit_reached','scan_too_far','card_limit_reached']).order('created_at',{ascending:false}).limit(250),db.from('client_feature_access').select('*').eq('client_id',id).maybeSingle(),db.from('content_calendar_items').select('*,content_calendar_media(*),content_calendar_feedback(*)').eq('client_id',id).order('scheduled_at',{ascending:true}),db.from('client_notifications').select('*').eq('client_id',id).order('created_at',{ascending:false}).limit(50),db.from('seo_geo_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('social_media_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('loyalty_wallet_passes').select('id,membership_id,status,created_at').order('created_at',{ascending:false}),db.from('client_analytics_entries').select('*').eq('client_id',id).order('entry_date',{ascending:false}).limit(500),db.from('client_credit_balances').select('*').eq('client_id',id).maybeSingle(),db.from('client_credit_requests').select('*').eq('client_id',id).order('created_at',{ascending:false}).limit(200),db.from('client_google_reviews_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('client_ads_entries').select('*').eq('client_id',id).order('entry_date',{ascending:false}).limit(500),db.from('client_staff_members').select('*').eq('owner_client_id',id).order('created_at',{ascending:false}),db.from('client_support_messages').select('*').eq('client_id',id).order('created_at',{ascending:true}).limit(200)
+      db.from('butcher_profiles').select('*').eq('id',id).maybeSingle(),db.from('loyalty_programs').select('*').eq('establishment_id',id).maybeSingle(),db.from('loyalty_memberships').select('*').eq('establishment_id',id).eq('is_test',false).order('enrolled_at',{ascending:false}),db.from('loyalty_visits').select('*').eq('establishment_id',id).eq('is_test',false).order('requested_at',{ascending:false}).limit(500),db.from('loyalty_audit_logs').select('id,entity_reference,created_at').eq('establishment_id',id).eq('event_type','duplicate_scan_blocked').order('created_at',{ascending:false}).limit(100),db.from('loyalty_automation_settings').select('*').eq('establishment_id',id).maybeSingle(),db.from('loyalty_audit_logs').select('id,event_type,entity_reference,metadata,created_at').eq('establishment_id',id).in('event_type',['duplicate_scan_blocked','rapid_scan_blocked','scan_limit_reached','scan_too_far','card_limit_reached']).order('created_at',{ascending:false}).limit(250),db.from('client_feature_access').select('*').eq('client_id',id).maybeSingle(),db.from('content_calendar_items').select('*,content_calendar_media(*),content_calendar_feedback(*)').eq('client_id',id).order('scheduled_at',{ascending:true}),db.from('client_notifications').select('*').eq('client_id',id).order('created_at',{ascending:false}).limit(50),db.from('seo_geo_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('social_media_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('loyalty_wallet_passes').select('id,membership_id,status,created_at').order('created_at',{ascending:false}),db.from('client_analytics_entries').select('*').eq('client_id',id).order('entry_date',{ascending:false}).limit(500),db.from('client_credit_balances').select('*').eq('client_id',id).maybeSingle(),db.from('client_credit_requests').select('*').eq('client_id',id).order('created_at',{ascending:false}).limit(200),db.from('client_google_reviews_metrics').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('client_ads_entries').select('*').eq('client_id',id).order('entry_date',{ascending:false}).limit(500),db.from('client_staff_members').select('*').eq('owner_client_id',id).order('created_at',{ascending:false}),db.from('client_support_messages').select('*').eq('client_id',id).order('created_at',{ascending:true}).limit(200),db.from('seo_monthly_plans').select('*').eq('client_id',id).order('report_month',{ascending:false}),db.from('seo_client_published_tasks').select('id,client_id,report_month,pillar,title,description,priority,status,publication_status,start_date,due_date,assigned_to,expected_objective,target_url,client_notes,attachments,before_metrics,after_metrics,achieved_result,completed_at,published_at,created_at,updated_at').eq('client_id',id).eq('publication_status','published').order('report_month',{ascending:false}).order('created_at',{ascending:false})
     ]);
     for(var ai=0;ai<4;ai++)if(all[ai].error)throw all[ai].error;
     var clientFeatures=(all[7]&&!all[7].error&&all[7].data)||{loyalty:true};
-    state.profile=all[0].data||{business_name:session.user.user_metadata.business_name||'Votre commerce'};state.program=all[1].data||null;state.members=all[2].data||[];state.visits=all[3].data||[];state.repeats=(all[4]&&!all[4].error&&all[4].data)||[];state.automation=(all[5]&&!all[5].error&&all[5].data)||{};state.riskEvents=(all[6]&&!all[6].error&&all[6].data)||[];state.features=state.staffMembership?{loyalty:true,pack:clientFeatures.pack}:clientFeatures;state.calendar=(all[8]&&!all[8].error&&all[8].data)||[];state.notifications=(all[9]&&!all[9].error&&all[9].data)||[];state.seo=(all[10]&&!all[10].error&&all[10].data)||[];state.social=(all[11]&&!all[11].error&&all[11].data)||[];state.walletPasses=(all[12]&&!all[12].error&&all[12].data)||[];state.analytics=(all[13]&&!all[13].error&&all[13].data)||[];state.creditBalance=(all[14]&&!all[14].error&&all[14].data)||null;state.creditRequests=(all[15]&&!all[15].error&&all[15].data)||[];state.googleReviews=(all[16]&&!all[16].error&&all[16].data)||[];state.ads=(all[17]&&!all[17].error&&all[17].data)||[];state.staff=(all[18]&&!all[18].error&&all[18].data)||[];state.chatMessages=(all[19]&&!all[19].error&&all[19].data)||[];
+    state.profile=all[0].data||{business_name:session.user.user_metadata.business_name||'Votre commerce'};state.program=all[1].data||null;state.members=all[2].data||[];state.visits=all[3].data||[];state.repeats=(all[4]&&!all[4].error&&all[4].data)||[];state.automation=(all[5]&&!all[5].error&&all[5].data)||{};state.riskEvents=(all[6]&&!all[6].error&&all[6].data)||[];state.features=state.staffMembership?{loyalty:true,pack:clientFeatures.pack}:clientFeatures;state.calendar=(all[8]&&!all[8].error&&all[8].data)||[];state.notifications=(all[9]&&!all[9].error&&all[9].data)||[];state.seo=(all[10]&&!all[10].error&&all[10].data)||[];state.social=(all[11]&&!all[11].error&&all[11].data)||[];state.walletPasses=(all[12]&&!all[12].error&&all[12].data)||[];state.analytics=(all[13]&&!all[13].error&&all[13].data)||[];state.creditBalance=(all[14]&&!all[14].error&&all[14].data)||null;state.creditRequests=(all[15]&&!all[15].error&&all[15].data)||[];state.googleReviews=(all[16]&&!all[16].error&&all[16].data)||[];state.ads=(all[17]&&!all[17].error&&all[17].data)||[];state.staff=(all[18]&&!all[18].error&&all[18].data)||[];state.chatMessages=(all[19]&&!all[19].error&&all[19].data)||[];state.seoPlans=(all[20]&&!all[20].error&&all[20].data)||[];state.seoTasks=(all[21]&&!all[21].error&&all[21].data)||[];
     var anyFeature=false;
     syncNavVisibility();
     syncAlerts();syncCreditsBadge();var unreadChat=state.chatMessages.filter(function(x){return x.sender_role==='admin'&&!x.read_by_client}).length;document.querySelectorAll('[data-chat-count]').forEach(function(x){x.textContent=unreadChat;x.hidden=!unreadChat});checkFirstLoginPassword();
@@ -2167,20 +2167,18 @@
       return'<li><span>'+esc(x.keyword||x.name||'Mot-clé')+'</span><b>#'+esc(cur||'—')+(prev&&prev!=='—'?' <small class="ws-muted">(av. #'+esc(prev)+')</small>':'')+delta+'</b></li>';
     }).join('')+'</ul>';
   }
-  var seoActiveTab='advanced_seo';
+  var seoActiveTab='advanced_seo',seoSelectedMonth='',seoTaskPillarFilter='',seoTaskStatusFilter='';
   function extractSeoPillars(x){
-    var rawTasks=Array.isArray(x&&x.tasks)?x.tasks:[],regularTasks=[],meta=null;
+    var rawTasks=Array.isArray(x&&x.tasks)?x.tasks:[],meta=null;
     rawTasks.forEach(function(item){
       if(item&&item.type==='__pillars_v1'&&item.pillars)meta=item.pillars;
-      else regularTasks.push(item);
     });
     var src=(x&&x.pillars)||meta||{};
     return{
-      regularTasks:regularTasks,
-      advanced_seo:Object.assign({status:'',tech_score:'',top10:'',notes:'',keywords:[],actions:[]},src.advanced_seo||{}),
-      geo:Object.assign({status:'',citations:'',score:'',prompts_count:'',notes:'',queries:[],actions:[]},src.geo||{}),
-      aeo:Object.assign({status:'',snippets:'',questions_count:'',schema_status:'',notes:'',questions:[],actions:[]},src.aeo||{}),
-      local_seo:Object.assign({status:'',pack_rank:'',map_actions:'',notes:'',citations:[],actions:[]},src.local_seo||{})
+      advanced_seo:Object.assign({status:'',tech_score:'',top10:'',notes:'',keywords:[]},src.advanced_seo||{}),
+      geo:Object.assign({status:'',citations:'',score:'',prompts_count:'',notes:'',queries:[]},src.geo||{}),
+      aeo:Object.assign({status:'',snippets:'',questions_count:'',schema_status:'',notes:'',questions:[]},src.aeo||{}),
+      local_seo:Object.assign({status:'',pack_rank:'',map_actions:'',notes:'',citations:[]},src.local_seo||{})
     };
   }
   function seoPairList(list,emptyMsg,leftKey,rightKey){
@@ -2191,61 +2189,194 @@
       return'<li><span>'+esc(l)+mid+'</span><b>'+esc(r)+'</b></li>';
     }).join('')+'</ul>';
   }
+  function seoDelta(cur,prev,label){
+    var cn=parseFloat(String(cur==null?'':cur).replace(/[^\d.-]/g,'')),pn=parseFloat(String(prev==null?'':prev).replace(/[^\d.-]/g,''));
+    if(isNaN(cn)||isNaN(pn))return'';
+    var diff=Math.round((cn-pn)*10)/10;
+    if(!diff)return'<span class="seo-delta">Stable '+esc(label)+'</span>';
+    return'<span class="seo-delta '+(diff>0?'is-up':'is-down')+'">'+(diff>0?'↑ +':'↓ ')+diff+' '+esc(label)+'</span>';
+  }
+  function seoHistoryChart(reportsChrono,title,extractor){
+    if(!reportsChrono.length)return'';
+    var pts=reportsChrono.slice(-8).map(function(r){
+      var v=Number(extractor(r))||0;
+      return{m:String(r.report_month||'').slice(0,7),v:v};
+    });
+    var max=Math.max.apply(null,pts.map(function(p){return p.v}).concat([1]));
+    return'<article class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>'+esc(title)+'</h2><p>Comparaison historique mois par mois (incluant la baseline initiale)</p></div></div>'+
+      '<div class="seo-hist-bars">'+pts.map(function(pt){
+        var h=Math.max(8,Math.round((pt.v/max)*100));
+        return'<div class="seo-hist-col"><strong>'+fmt(pt.v)+'</strong><i style="height:'+h+'px"></i><span>'+esc(pt.m)+'</span></div>';
+      }).join('')+'</div></article>';
+  }
   function seoGeo(){
-    var x=state.seo[0],p=extractSeoPillars(x),adv=p.advanced_seo,geo=p.geo,aeo=p.aeo,loc=p.local_seo;
-    var kws=adv.keywords&&adv.keywords.length?adv.keywords:(x&&Array.isArray(x.keywords)?x.keywords:[]);
-    var advTop10=adv.top10!==''&&adv.top10!=null?adv.top10:kws.filter(function(k){var r=Number(k.current_rank!=null?k.current_rank:k.position);return!isNaN(r)&&r>0&&r<=10}).length;
-    var pillarsMeta=[
-      ['advanced_seo','Advanced SEO','Positions Google, technique & autorité',adv.status||(x&&x.impressions?fmt(x.impressions)+' imp.':'Prêt')],
-      ['geo','GEO (IA)','ChatGPT, Gemini, Perplexity & AI Overviews',geo.status||(geo.citations?geo.citations+' citations IA':'Prêt')],
-      ['aeo','AEO','Extraits optimisés, FAQ & réponses directes',aeo.status||(aeo.snippets?aeo.snippets+' extraits':'Prêt')],
-      ['local_seo','Local SEO','Google Maps, Pack Local & annuaires',loc.status||(x&&x.local_seo_status)||'Prêt']
-    ];
-    var overviewHtml='<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h2>Votre programme Visibilité &amp; SEO (4 piliers)</h2><p>Nous combinons <strong>Advanced SEO</strong>, <strong>GEO</strong>, <strong>AEO</strong> et <strong>Local SEO</strong> pour booster votre visibilité auprès des clients qui recherchent votre commerce.'+(x&&x.report_month?' · Rapport : <strong>'+esc(x.report_month)+'</strong>':'')+'</p></div></div>'+
-      '<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">'+pillarsMeta.map(function(pm){
-        var on=seoActiveTab===pm[0];
-        return'<button type="button" class="stat-card" data-seo-tab="'+pm[0]+'" style="text-align:left;cursor:pointer;'+(on?'border-color:#171717;background:#FFFDF6;box-shadow:0 0 0 1px #171717':'')+'"><small>'+pm[1]+'</small><strong style="font-size:18px">'+esc(pm[3])+'</strong><span>'+pm[2]+'</span></button>';
-      }).join('')+'</div></section>';
+    var nowMonth=new Date().toISOString().slice(0,7)+'-01';
+    var monthsMap={};
+    monthsMap[nowMonth]=true;
+    (state.seo||[]).forEach(function(r){if(r.report_month)monthsMap[r.report_month]=true});
+    (state.seoTasks||[]).forEach(function(t){if(t.report_month)monthsMap[t.report_month]=true});
+    (state.seoPlans||[]).forEach(function(p){if(p.report_month)monthsMap[p.report_month]=true});
+    var allMonths=Object.keys(monthsMap).sort().reverse();
+    if(!seoSelectedMonth||!monthsMap[seoSelectedMonth]){
+      seoSelectedMonth=(state.seoTasks[0]&&state.seoTasks[0].report_month)||(state.seo[0]&&state.seo[0].report_month)||nowMonth;
+    }
 
-    var tabsHtml='<div class="cr-main-tabs" role="tablist" aria-label="Piliers Visibilité & SEO" style="margin:0 0 14px">'+
-      pillarsMeta.map(function(pm){
+    var reportsChrono=(state.seo||[]).slice().sort(function(a,b){return String(a.report_month||'').localeCompare(String(b.report_month||''))});
+    var x=reportsChrono.find(function(r){return r.report_month===seoSelectedMonth})||null;
+    var xIdx=x?reportsChrono.indexOf(x):-1;
+    var prevX=xIdx>0?reportsChrono[xIdx-1]:null;
+    var baseX=reportsChrono.length?reportsChrono[0]:null;
+    var p=extractSeoPillars(x),pp=extractSeoPillars(prevX),bp=extractSeoPillars(baseX);
+    var adv=p.advanced_seo,geo=p.geo,aeo=p.aeo,loc=p.local_seo;
+
+    var curPlan=(state.seoPlans||[]).find(function(pl){return pl.report_month===seoSelectedMonth})||(state.seoPlans||[])[0]||null;
+    var durationLabel=(curPlan&&curPlan.program_duration_label)||'Abonnement continu (mois par mois)';
+
+    var publishedTasks=(state.seoTasks||[]).filter(function(t){
+      return t.report_month===seoSelectedMonth&&(!t.publication_status||t.publication_status==='published');
+    });
+    var totalTasks=publishedTasks.length;
+    var pendingCount=publishedTasks.filter(function(t){return t.status==='pending'}).length;
+    var inProgCount=publishedTasks.filter(function(t){return t.status==='in_progress'}).length;
+    var completedCount=publishedTasks.filter(function(t){return t.status==='completed'}).length;
+    var pctOverall=totalTasks?Math.round((completedCount/totalTasks)*100):0;
+
+    var pillarDefs=[
+      ['advanced_seo','Advanced SEO'],
+      ['geo','GEO (IA)'],
+      ['aeo','AEO'],
+      ['local_seo','Local SEO']
+    ];
+    var pillarName=function(k){var f=pillarDefs.find(function(d){return d[0]===k});return f?f[1]:k};
+
+    var monthBar='<div class="seo-plan-bar"><div class="seo-plan-meta">'+
+      '<span class="seo-pill">Durée : '+esc(durationLabel)+'</span>'+
+      (curPlan&&curPlan.baseline_month?'<span class="seo-pill">Baseline : '+esc(String(curPlan.baseline_month).slice(0,7))+'</span>':'')+
+      (curPlan&&curPlan.monthly_objective?'<span><strong>Objectif du mois :</strong> '+esc(curPlan.monthly_objective)+'</span>':'<span>Un accompagnement continu pour booster votre visibilité sur 4 piliers.</span>')+
+      '</div><label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700">Mois :<select data-seo-month aria-label="Choisir le mois" style="min-height:36px;padding:0 10px;border:1px solid #d5d7de;border-radius:9px;background:#fff">'+
+      allMonths.map(function(m){return'<option value="'+esc(m)+'"'+(m===seoSelectedMonth?' selected':'')+'>'+esc(m.slice(0,7))+'</option>'}).join('')+
+      '</select></label></div>';
+
+    var tabsHtml='<div class="cr-main-tabs" role="tablist" aria-label="Visibilité & SEO" style="margin:0 0 14px">'+
+      pillarDefs.map(function(pm){
         return'<button type="button" role="tab" data-seo-tab="'+pm[0]+'" aria-selected="'+(seoActiveTab===pm[0])+'">'+pm[1]+'</button>';
-      }).join('')+'</div>';
+      }).join('')+
+      '<button type="button" role="tab" data-seo-tab="tasks" aria-selected="'+(seoActiveTab==='tasks')+'">Suivi des tâches'+(totalTasks?' ('+completedCount+'/'+totalTasks+')':'')+'</button>'+
+    '</div>';
 
     var bodyHtml='';
-    if(!x){
+    if(seoActiveTab==='tasks'){
+      if(!totalTasks){
+        bodyHtml='<section class="panel"><div class="panel-head"><div><h2>Suivi des tâches · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>Actions mensuelles planifiées et publiées par votre équipe Stamup (lecture seule).</p></div></div>'+
+          '<div class="empty-state" style="padding:28px">'+"Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."+'</div></section>';
+      }else{
+        var shownTasks=publishedTasks.filter(function(t){
+          if(seoTaskPillarFilter&&t.pillar!==seoTaskPillarFilter)return false;
+          if(seoTaskStatusFilter&&t.status!==seoTaskStatusFilter)return false;
+          return true;
+        });
+        var prioLabel=function(v){return({low:'Basse',medium:'Normale',high:'Haute',urgent:'Urgente'}[v]||v||'Normale')};
+        var stLabel=function(v){return({pending:'En attente',in_progress:'En cours',completed:'Terminée'}[v]||v||'En attente')};
+        bodyHtml='<section class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
+          stat('Total du mois',totalTasks,'Tâches publiées')+
+          stat('En attente',pendingCount,'Planifiées')+
+          stat('En cours',inProgCount,'En production')+
+          stat('Terminées',completedCount,'Validées ce mois')+
+          stat('Avancement global',pctOverall+' %','Réalisation du mois')+
+        '</section>'+
+        '<div class="seo-progress-grid">'+pillarDefs.map(function(pm){
+          var list=publishedTasks.filter(function(t){return t.pillar===pm[0]});
+          var cDone=list.filter(function(t){return t.status==='completed'}).length;
+          var pct=list.length?Math.round((cDone/list.length)*100):0;
+          return'<div class="seo-progress-card"><div class="seo-progress-card-top"><span>'+pm[1]+'</span><b>'+cDone+' / '+list.length+'</b></div><div class="seo-progress-track"><i style="width:'+pct+'%"></i></div><small>'+pct+' % terminées</small></div>';
+        }).join('')+'</div>'+
+        '<section class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Détail des tâches publiées ('+shownTasks.length+')</h2><p>Plan d’action suivi en temps réel par votre équipe Stamup.</p></div></div>'+
+        '<div class="ws-cal-controls" style="margin-bottom:10px">'+
+          '<select data-client-task-pillar aria-label="Filtrer par pilier"><option value="">Tous les piliers</option>'+pillarDefs.map(function(d){return'<option value="'+d[0]+'"'+(seoTaskPillarFilter===d[0]?' selected':'')+'>'+d[1]+'</option>'}).join('')+'</select>'+
+          '<select data-client-task-status aria-label="Filtrer par statut"><option value="">Tous les statuts</option>'+[['pending','En attente'],['in_progress','En cours'],['completed','Terminée']].map(function(s){return'<option value="'+s[0]+'"'+(seoTaskStatusFilter===s[0]?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select>'+
+        '</div>'+
+        '<div class="seo-task-list">'+(shownTasks.length?shownTasks.map(function(t){
+          var atts=Array.isArray(t.attachments)&&t.attachments.length?'<div class="cr-task-files">'+t.attachments.map(function(a){return'<a class="cr-task-file" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+esc(a.name||a.url)+'</a>'}).join('')+'</div>':'';
+          return'<article class="seo-task-item'+(t.status==='completed'?' is-completed':'')+'">'+
+            '<div class="seo-task-head"><div class="seo-task-badges"><span class="seo-pill">'+esc(pillarName(t.pillar))+'</span><span class="badge '+esc(t.status||'pending')+'">'+esc(stLabel(t.status))+'</span>'+(t.priority==='urgent'||t.priority==='high'?'<span class="seo-pill is-prio-'+esc(t.priority)+'">'+esc(prioLabel(t.priority))+'</span>':'')+'</div>'+(t.due_date?'<small class="ws-muted">Échéance : '+esc(t.due_date)+'</small>':'')+'</div>'+
+            '<h4 class="seo-task-title">'+esc(t.title)+'</h4>'+
+            (t.description?'<p class="seo-task-desc">'+esc(t.description).replace(/\n/g,'<br>')+'</p>':'')+
+            '<div class="seo-task-facts">'+
+              (t.assigned_to?'<div><small>Responsable</small><strong>'+esc(t.assigned_to)+'</strong></div>':'')+
+              (t.start_date||t.due_date?'<div><small>Période</small><strong>'+esc((t.start_date||'—')+' → '+(t.due_date||'—'))+'</strong></div>':'')+
+              (t.expected_objective?'<div><small>Objectif attendu</small><strong>'+esc(t.expected_objective)+'</strong></div>':'')+
+              (t.before_metrics||t.after_metrics?'<div><small>Avant / Après</small><strong>'+esc((t.before_metrics||'—')+' → '+(t.after_metrics||'—'))+'</strong></div>':'')+
+              (t.target_url?'<div><small>URL cible</small><strong><a href="'+esc(t.target_url)+'" target="_blank" rel="noopener">'+esc(t.target_url)+'</a></strong></div>':'')+
+            '</div>'+
+            (t.client_notes?'<p class="ws-muted" style="margin:0;font-size:12.5px"><strong>Note Stamup :</strong> '+esc(t.client_notes)+'</p>':'')+
+            atts+
+            (t.achieved_result?'<div class="seo-task-result"><strong>Résultat obtenu'+(t.completed_at?' ('+esc(String(t.completed_at).slice(0,10))+')':'')+' :</strong> '+esc(t.achieved_result)+'</div>':'')+
+          '</article>';
+        }).join(''):'<div class="empty-state" style="padding:20px">Aucune tâche publiée pour ces filtres.</div>')+'</div></section>';
+      }
+    }else if(!x){
       var tplInfo={
-        advanced_seo:['Advanced SEO','Suivi des mots-clés Google (Top 3 / Top 10), impressions, clics organiques et optimisations techniques de votre site.'],
+        advanced_seo:['Advanced SEO','Suivi des mots-clés Google (Top 3 / Top 10), impressions, clics organiques et score technique de votre site.'],
         geo:['GEO · Generative Engine Optimization','Suivi des citations et recommandations de votre commerce dans ChatGPT, Gemini, Perplexity et Google AI Overviews.'],
         aeo:['AEO · Answer Engine Optimization','Extraits optimisés (Featured Snippets), questions Google (PAA), recherche vocale et données structurées Schema / JSON-LD.'],
         local_seo:['Local SEO · Google Maps & Pack Local','Position sur Google Maps, fiche Google Business Profile, appels, itinéraires et cohérence des annuaires locaux.']
       }[seoActiveTab];
-      bodyHtml='<section class="panel"><div class="panel-head"><div><h2>'+tplInfo[0]+'</h2><p>'+tplInfo[1]+'</p></div></div><div class="empty-state" style="padding:24px">Votre premier rapport mensuel <strong>'+esc(tplInfo[0])+'</strong> est en cours de préparation par votre équipe Stamup.</div></section>';
+      bodyHtml='<section class="panel"><div class="panel-head"><div><h2>'+tplInfo[0]+' · '+esc(seoSelectedMonth.slice(0,7))+'</h2><p>'+tplInfo[1]+'</p></div></div><div class="empty-state" style="padding:24px">Aucune donnée de performance enregistrée pour <strong>'+esc(tplInfo[0])+'</strong> sur ce mois. Consultez l’onglet <strong>Suivi des tâches</strong> ou sélectionnez un autre mois.</div></section>';
     }else if(seoActiveTab==='advanced_seo'){
-      var advActions=adv.actions&&adv.actions.length?adv.actions:p.regularTasks;
-      bodyHtml='<section class="stats-grid">'+stat('Impressions recherche',x.impressions,'Dernier rapport')+stat('Clics recherche',x.clicks,'Depuis Google')+stat('Score technique',adv.tech_score||'—','Santé & performance')+stat('Mots-clés Top 10',advTop10,'Positionnés en 1ʳᵉ page')+'</section>'+
-        '<section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Mots-clés suivis (Advanced SEO)</h2><p>Rang actuel vs mois précédent</p></div></div>'+kwList(kws)+(adv.notes?'<h3>Analyse Advanced SEO</h3><p>'+esc(adv.notes)+'</p>':'')+'</article>'+
-        '<article class="panel"><div class="panel-head"><div><h2>Actions Advanced SEO &amp; synthèse</h2></div></div>'+taskList(advActions)+(x.visibility_summary?'<h3>Vue d’ensemble</h3><p>'+esc(x.visibility_summary)+'</p>':'')+'</article></section>';
+      var kws=adv.keywords&&adv.keywords.length?adv.keywords:(Array.isArray(x.keywords)?x.keywords:[]);
+      var advTop10=adv.top10!==''&&adv.top10!=null?adv.top10:kws.filter(function(k){var r=Number(k.current_rank!=null?k.current_rank:k.position);return!isNaN(r)&&r>0&&r<=10}).length;
+      bodyHtml='<section class="stats-grid">'+
+        stat('Impressions recherche',x.impressions,(prevX?'Préc. : '+fmt(prevX.impressions)+' · ':'')+(baseX?'Base : '+fmt(baseX.impressions):'Dernier rapport'))+
+        stat('Clics recherche',x.clicks,(prevX?'Préc. : '+fmt(prevX.clicks)+' · ':'')+(baseX?'Base : '+fmt(baseX.clicks):'Depuis Google'))+
+        stat('Score technique',adv.tech_score||'—',(pp.advanced_seo.tech_score?'Préc. : '+pp.advanced_seo.tech_score:'Santé & performance'))+
+        stat('Mots-clés Top 10',advTop10,'Positionnés en 1ʳᵉ page')+
+      '</section>'+
+      seoHistoryChart(reportsChrono,'Historique mensuel · Clics recherche (Advanced SEO)',function(r){return r.clicks})+
+      '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Mots-clés suivis (Advanced SEO)</h2><p>Rang actuel vs précédent</p></div></div>'+kwList(kws)+'</article>'+
+      '<article class="panel"><div class="panel-head"><div><h2>Analyse Advanced SEO &amp; objectifs</h2></div></div>'+(adv.notes?'<p>'+esc(adv.notes)+'</p>':'')+(x.visibility_summary?'<h3>Vue d’ensemble</h3><p>'+esc(x.visibility_summary)+'</p>':'<p class="ws-muted">Suivi continu des positions et de la performance organique.</p>')+'</article></section>';
     }else if(seoActiveTab==='geo'){
-      bodyHtml='<section class="stats-grid">'+stat('Citations IA',geo.citations||'0','ChatGPT, Gemini, Perplexity')+stat('Score visibilité IA',geo.score||'—','Part de recommandation')+stat('Prompts suivis',geo.prompts_count||(geo.queries?geo.queries.length:0),'Requêtes locales testées')+stat('Statut GEO',geo.status||'—','Tendance mensuelle')+'</section>'+
-        '<section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Visibilité dans les moteurs IA (GEO)</h2><p>Requêtes où votre commerce est cité</p></div></div>'+seoPairList(geo.queries,'Aucune requête IA enregistrée ce mois-ci.','prompt','result')+(geo.notes?'<h3>Analyse GEO</h3><p>'+esc(geo.notes)+'</p>':'')+'</article>'+
-        '<article class="panel"><div class="panel-head"><div><h2>Actions GEO pour booster les citations IA</h2></div></div>'+taskList(geo.actions)+'</article></section>';
+      bodyHtml='<section class="stats-grid">'+
+        stat('Citations IA',geo.citations||'0',(pp.geo.citations?'Préc. : '+pp.geo.citations+' · ':'')+(bp.geo.citations?'Base : '+bp.geo.citations:'ChatGPT, Gemini, Perplexity'))+
+        stat('Score visibilité IA',geo.score||'—',(pp.geo.score?'Préc. : '+pp.geo.score:'Part de recommandation'))+
+        stat('Prompts suivis',geo.prompts_count||(geo.queries?geo.queries.length:0),'Requêtes locales testées')+
+        stat('Statut GEO',geo.status||'—','Tendance mensuelle')+
+      '</section>'+
+      seoHistoryChart(reportsChrono,'Historique mensuel · Citations IA (GEO)',function(r){return extractSeoPillars(r).geo.citations})+
+      '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Visibilité dans les moteurs IA (GEO)</h2><p>Requêtes où votre commerce est cité</p></div></div>'+seoPairList(geo.queries,'Aucune requête IA enregistrée ce mois-ci.','prompt','result')+'</article>'+
+      '<article class="panel"><div class="panel-head"><div><h2>Analyse GEO &amp; recommandations</h2></div></div>'+(geo.notes?'<p>'+esc(geo.notes)+'</p>':'<p class="ws-muted">Suivi de votre présence dans les réponses génératives.</p>')+seoDelta(geo.citations,pp.geo.citations,'citations vs mois préc.')+'</article></section>';
     }else if(seoActiveTab==='aeo'){
-      bodyHtml='<section class="stats-grid">'+stat('Extraits gagnés',aeo.snippets||'0','Featured Snippets')+stat('Questions (PAA)',aeo.questions_count||(aeo.questions?aeo.questions.length:0),'Réponses ciblées')+stat('Schema / JSON-LD',aeo.schema_status||'—','Données structurées')+stat('Statut AEO',aeo.status||'—','État actuel')+'</section>'+
-        '<section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Questions &amp; réponses directes (AEO)</h2><p>Optimisation pour Google PAA &amp; recherche vocale</p></div></div>'+seoPairList(aeo.questions,'Aucune question AEO suivie pour le moment.','question','answer_status')+(aeo.notes?'<h3>Analyse AEO</h3><p>'+esc(aeo.notes)+'</p>':'')+'</article>'+
-        '<article class="panel"><div class="panel-head"><div><h2>Actions AEO &amp; données structurées</h2></div></div>'+taskList(aeo.actions)+'</article></section>';
+      bodyHtml='<section class="stats-grid">'+
+        stat('Extraits gagnés',aeo.snippets||'0',(pp.aeo.snippets?'Préc. : '+pp.aeo.snippets+' · ':'')+(bp.aeo.snippets?'Base : '+bp.aeo.snippets:'Featured Snippets'))+
+        stat('Questions (PAA)',aeo.questions_count||(aeo.questions?aeo.questions.length:0),'Réponses ciblées')+
+        stat('Schema / JSON-LD',aeo.schema_status||'—','Données structurées')+
+        stat('Statut AEO',aeo.status||'—','État actuel')+
+      '</section>'+
+      seoHistoryChart(reportsChrono,'Historique mensuel · Extraits gagnés (AEO)',function(r){return extractSeoPillars(r).aeo.snippets})+
+      '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Questions &amp; réponses directes (AEO)</h2><p>Google PAA &amp; recherche vocale</p></div></div>'+seoPairList(aeo.questions,'Aucune question AEO suivie pour le moment.','question','answer_status')+'</article>'+
+      '<article class="panel"><div class="panel-head"><div><h2>Analyse AEO</h2></div></div>'+(aeo.notes?'<p>'+esc(aeo.notes)+'</p>':'<p class="ws-muted">Suivi des réponses directes et données structurées.</p>')+seoDelta(aeo.snippets,pp.aeo.snippets,'extraits vs mois préc.')+'</article></section>';
     }else{
-      var locActions=loc.actions&&loc.actions.length?loc.actions:p.regularTasks;
-      bodyHtml='<section class="stats-grid">'+stat('SEO local',loc.status||x.local_seo_status||'—','Visibilité zone')+stat('Google Business Profile',x.google_business_status||'—','Fiche établissement')+stat('Position Pack Local',loc.pack_rank||'—','Top 3 Google Maps')+stat('Appels &amp; itinéraires Maps',loc.map_actions||'0','Actions locales ce mois')+'</section>'+
-        '<section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Local SEO &amp; annuaires (NAP)</h2><p>Google Maps, Apple Plans &amp; annuaires locaux</p></div></div>'+seoPairList(loc.citations,'Aucun annuaire local listé ce mois-ci.','directory','status')+(loc.notes?'<h3>Analyse Local SEO</h3><p>'+esc(loc.notes)+'</p>':'')+'</article>'+
-        '<article class="panel"><div class="panel-head"><div><h2>Actions Local SEO</h2></div></div>'+taskList(locActions)+'</article></section>';
+      bodyHtml='<section class="stats-grid">'+
+        stat('SEO local',loc.status||x.local_seo_status||'—','Visibilité zone')+
+        stat('Google Business Profile',x.google_business_status||'—','Fiche établissement')+
+        stat('Position Pack Local',loc.pack_rank||'—',(pp.local_seo.pack_rank?'Préc. : '+pp.local_seo.pack_rank:'Top 3 Google Maps'))+
+        stat('Appels &amp; itinéraires Maps',loc.map_actions||'0',(pp.local_seo.map_actions?'Préc. : '+pp.local_seo.map_actions:'Actions locales ce mois'))+
+      '</section>'+
+      seoHistoryChart(reportsChrono,'Historique mensuel · Actions Google Maps (Local SEO)',function(r){return extractSeoPillars(r).local_seo.map_actions})+
+      '<section class="ws-two" style="margin-top:14px"><article class="panel"><div class="panel-head"><div><h2>Local SEO &amp; annuaires (NAP)</h2><p>Google Maps, Apple Plans &amp; annuaires</p></div></div>'+seoPairList(loc.citations,'Aucun annuaire local listé ce mois-ci.','directory','status')+'</article>'+
+      '<article class="panel"><div class="panel-head"><div><h2>Analyse Local SEO</h2></div></div>'+(loc.notes?'<p>'+esc(loc.notes)+'</p>':'<p class="ws-muted">Suivi de votre présence locale Google Maps.</p>')+seoDelta(loc.map_actions,pp.local_seo.map_actions,'actions Maps vs mois préc.')+'</article></section>';
     }
-    var summaryHtml=x&&(x.recommendations||x.monthly_report)?'<section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Rapport mensuel &amp; prochaines priorités</h2><p>'+esc(x.report_month||'')+'</p></div></div>'+(x.recommendations?'<h3>Actions recommandées</h3><p>'+esc(x.recommendations)+'</p>':'')+(x.monthly_report?'<h3>Synthèse du mois</h3><p>'+esc(x.monthly_report)+'</p>':'')+'</section>':'';
+    var summaryHtml=seoActiveTab!=='tasks'&&x&&(x.recommendations||x.monthly_report)?'<section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Rapport mensuel &amp; prochaines priorités</h2><p>'+esc(x.report_month||'')+'</p></div></div>'+(x.recommendations?'<h3>Actions recommandées</h3><p>'+esc(x.recommendations)+'</p>':'')+(x.monthly_report?'<h3>Synthèse du mois</h3><p>'+esc(x.monthly_report)+'</p>':'')+'</section>':'';
 
-    content.innerHTML=head('','Visibilité & SEO','Un seul service pour booster votre visibilité : Advanced SEO, GEO (IA), AEO (réponses directes) et Local SEO.')+overviewHtml+tabsHtml+bodyHtml+summaryHtml;
+    content.innerHTML=head('','Visibilité & SEO','Un seul service pour booster votre visibilité : Advanced SEO, GEO (IA), AEO, Local SEO et suivi mensuel des tâches.')+monthBar+tabsHtml+bodyHtml+summaryHtml;
     content.querySelectorAll('[data-seo-tab]').forEach(function(btn){
       btn.onclick=function(){seoActiveTab=btn.dataset.seoTab;seoGeo()};
     });
+    var moSel=content.querySelector('[data-seo-month]');
+    if(moSel)moSel.onchange=function(){seoSelectedMonth=this.value;seoGeo()};
+    var tpSel=content.querySelector('[data-client-task-pillar]');
+    if(tpSel)tpSel.onchange=function(){seoTaskPillarFilter=this.value;seoGeo()};
+    var tsSel=content.querySelector('[data-client-task-status]');
+    if(tsSel)tsSel.onchange=function(){seoTaskStatusFilter=this.value;seoGeo()};
   }
   function taskList(value){var list=Array.isArray(value)?value:[];return list.length?'<ul class="ws-tasks">'+list.map(function(x){return'<li><span class="badge '+esc(x.status||'todo')+'">'+esc(({todo:'À faire',in_progress:'En cours',completed:'Terminée'}[x.status]||x.status||'À faire'))+'</span><p>'+esc(x.title||x.name||'Action')+'</p></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucune action en attente.</p>'}
   function socialMedia(){
