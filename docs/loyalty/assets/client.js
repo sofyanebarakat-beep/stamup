@@ -2119,6 +2119,13 @@
       };
     });
   }
+  function formatSupportBody(body){
+    var s=String(body||'');
+    if(s.indexOf('[CAL_MEDIA]')===0)return'📅 Médias partagés (Content Calendar)\n'+s.slice(11).trim();
+    if(s.indexOf('[CAL_ASK]')===0)return'📅 Question Content Calendar : '+s.slice(9).trim();
+    if(s.indexOf('[CAL_REPLY]')===0)return'📅 Réponse Content Calendar : '+s.slice(11).trim();
+    return s;
+  }
   function chatView(){
     var msgs=state.chatMessages||[];
     var unread=msgs.filter(function(x){return x.sender_role==='admin'&&!x.read_by_client});
@@ -2131,7 +2138,7 @@
     var quick=['Bonjour, j’ai une question sur mon site web.','Pouvons-nous faire un point sur nos résultats ce mois-ci ?','J’ai besoin d’aide technique sur mon espace Stamup.'];
     var listHtml=msgs.length?msgs.map(function(m){
       var me=m.sender_role==='client';
-      return'<div class="ws-msg '+(me?'is-me':'is-them')+'"><div class="ws-msg-meta"><strong>'+esc(me?'Vous':(m.sender_name||'Équipe Stamup'))+'</strong><span>'+date(m.created_at)+'</span></div><div>'+esc(m.body).replace(/\n/g,'<br>')+'</div></div>';
+      return'<div class="ws-msg '+(me?'is-me':'is-them')+'"><div class="ws-msg-meta"><strong>'+esc(me?'Vous':(m.sender_name||'Équipe Stamup'))+'</strong><span>'+date(m.created_at)+'</span></div><div>'+esc(formatSupportBody(m.body)).replace(/\n/g,'<br>')+'</div></div>';
     }).join(''):'<div class="empty-state">Démarrez votre conversation directe avec l’équipe Stamup. Tous vos échanges restent centralisés ici.</div>';
 
     content.innerHTML=head('','Messagerie Directe','Échangez directement avec votre équipe Stamup au même endroit, sans disperser vos messages sur WhatsApp ou par e-mail.')+
@@ -2444,36 +2451,234 @@
     var recentHtml=x&&Array.isArray(x.recent_content)&&x.recent_content.length?'<ul class="ws-list">'+x.recent_content.map(function(c){return'<li><span><strong>'+esc(c.title||c.name||'Publication')+'</strong><br><small class="ws-muted">'+esc(c.platform||'')+'</small></span><b>'+esc(c.metric||c.engagement||'—')+'</b></li>'}).join('')+'</ul>':'<p class="ws-muted">Aucun contenu récent enregistré.</p>';
     content.innerHTML=head('','Social Media','Suivez la performance de vos réseaux sociaux et vos prochaines publications.')+(x?'<section class="stats-grid">'+stat('Abonnés',x.followers,'Tous réseaux')+stat('Portée',x.reach,'Comptes touchés')+stat('Impressions',x.impressions,'Affichages')+stat('Engagement',x.engagement+' %','Interactions')+stat('Posts publiés',x.posts_published,'Ce mois')+stat('À venir',upcoming.length,'Contenus programmés')+'</section><section class="ws-two"><article class="panel"><div class="panel-head"><div><h2>Canaux connectés</h2></div></div><div class="ws-chips">'+(x.connected_channels||[]).map(function(c){return'<span>'+esc(c)+'</span>'}).join('')+'</div><h3>Contenus récents</h3>'+recentHtml+'</article><article class="panel"><div class="panel-head"><div><h2>Résumé mensuel</h2><p>'+esc(x.report_month)+'</p></div></div><p>'+esc(x.summary||'Rapport en préparation.')+'</p>'+(upcoming.length?'<h3>Prochaines publications</h3><ul class="ws-list">'+upcoming.slice(0,5).map(function(u){return'<li><span>'+esc(u.title)+'</span><small class="ws-muted">'+date(u.scheduled_at)+'</small></li>'}).join('')+'</ul>':'')+'</article></section>':'<div class="panel empty-state">Votre premier rapport Social Media est en préparation.</div>');
   }
-  var calendarMode='month',calendarDate=new Date();
-  function contentCalendar(){var platform=sessionStorage.getItem('sb-cal-platform')||'',status=sessionStorage.getItem('sb-cal-status')||'',items=state.calendar.filter(function(x){return(!platform||x.platform===platform)&&(!status||x.status===status)}),month=calendarDate.getMonth(),year=calendarDate.getFullYear(),monthItems=items.filter(function(x){var d=new Date(x.scheduled_at||x.approval_deadline||x.created_at);return d.getMonth()===month&&d.getFullYear()===year});
-    var controls='<div class="ws-cal-controls"><button class="small-btn" data-prev aria-label="Mois précédent">‹</button><button class="small-btn" data-today>Aujourd’hui</button><button class="small-btn" data-next aria-label="Mois suivant">›</button><strong>'+new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(calendarDate)+'</strong><select data-platform><option value="">Toutes les plateformes</option>'+['instagram','facebook','linkedin','tiktok','google_business','other'].map(function(x){return'<option value="'+x+'"'+(platform===x?' selected':'')+'>'+platformName(x)+'</option>'}).join('')+'</select><select data-status><option value="">Tous les statuts</option>'+['ready_for_review','changes_requested','approved','rejected','scheduled','published'].map(function(x){return'<option value="'+x+'"'+(status===x?' selected':'')+'>'+statusName(x)+'</option>'}).join('')+'</select><button class="small-btn" data-mode="month" aria-pressed="'+(calendarMode==='month')+'">Calendrier</button><button class="small-btn" data-mode="list" aria-pressed="'+(calendarMode==='list')+'">Liste</button></div>';
-    content.innerHTML=head('','Content Calendar','Consultez, validez ou commentez vos prochains contenus.')+controls+(calendarMode==='month'?calendarGrid(monthItems,year,month):calendarList(items))+'<div data-calendar-detail></div>';bindCalendarControls();content.querySelectorAll('[data-content-id]').forEach(function(b){b.onclick=function(){showContent(this.dataset.contentId)}});
+  var calendarMode='ig',calendarDate=new Date();
+  function extractCalMeta(x){
+    var raw=String((x&&x.client_notes)||''),m=/\[\[ig:([^\]]+)\]\]\s*$/.exec(raw),kind='',ratio='auto',clean=raw;
+    if(m){
+      clean=raw.slice(0,m.index).trim();
+      m[1].split('|').forEach(function(part){var kv=part.split('=');if(kv[0]==='kind'&&kv[1])kind=kv[1];if(kv[0]==='ratio'&&kv[1])ratio=kv[1]});
+    }
+    var files=Array.isArray(x&&x.content_calendar_media)?x.content_calendar_media:[];
+    if(!kind)kind=files.length>1?'carousel':((x&&x.content_type)||'post');
+    return{kind:kind,ratio:ratio,cleanNotes:clean};
+  }
+  function calRatioClass(ratio){return({'1:1':'is-ratio-1x1','4:5':'is-ratio-4x5','9:16':'is-ratio-9x16','16:9':'is-ratio-16x9'}[ratio]||'is-ratio-auto')}
+  function calKindLabel(kind){return({post:'Post',carousel:'Carrousel',reel:'Reel',story:'Story',video:'Vidéo',article:'Article',other:'Autre'}[kind]||kind||'Post')}
+  function resolveCalMediaUrl(m){
+    if(!m||!m.storage_path)return Promise.resolve('');
+    if(/^https?:\/\//i.test(m.storage_path))return Promise.resolve(m.storage_path);
+    return db.storage.from('loyalty-content-media').createSignedUrl(m.storage_path,3600).then(function(r){return(r.data&&r.data.signedUrl)||''});
+  }
+  function parseCalSupport(){
+    var uploads=[],qa=[];
+    (state.chatMessages||[]).forEach(function(m){
+      var b=String(m.body||'');
+      if(b.indexOf('[CAL_MEDIA]')===0){
+        var lines=b.slice(11).split('\n'),note=[],files=[];
+        lines.forEach(function(ln){
+          var mm=/^Media:\s*(.+?)\s*\|\s*(image|video|other)\s*\|\s*(https?:\/\/\S+)\s*$/i.exec(ln.trim());
+          if(mm)files.push({name:mm[1],kind:mm[2].toLowerCase(),url:mm[3]});
+          else if(ln.trim())note.push(ln);
+        });
+        uploads.push({id:m.id,created_at:m.created_at,note:note.join('\n').trim(),files:files});
+      }else if(b.indexOf('[CAL_ASK]')===0||b.indexOf('[CAL_REPLY]')===0){
+        qa.push({id:m.id,sender_role:m.sender_role,created_at:m.created_at,text:b.replace(/^\[CAL_(?:ASK|REPLY)\]\s*/,'')});
+      }
+    });
+    return{uploads:uploads,qa:qa};
+  }
+  function igAvatarHtml(shopName,logoUrl){
+    var init=String(shopName||'S').trim().charAt(0).toUpperCase()||'S';
+    return'<div class="ig-avatar"><div class="ig-avatar-inner">'+(logoUrl?'<img src="'+esc(logoUrl)+'" alt="">':esc(init))+'</div></div>';
+  }
+  function igGridHtml(list,allItems){
+    var shopName=(state.profile&&state.profile.business_name)||'Votre commerce',logoUrl=(state.profile&&state.profile.logo_url)||'';
+    var handle='@'+shopName.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,22);
+    var shown=list.length?list:allItems;
+    var carouselSvg='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 3H8a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3Zm-14 5H2v10a4 4 0 0 0 4 4h10v-2H6a2 2 0 0 1-2-2V8Z"/></svg>';
+    var videoSvg='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    var tiles=shown.map(function(x){
+      var meta=extractCalMeta(x),files=Array.isArray(x.content_calendar_media)?x.content_calendar_media:[];
+      var isVid=files.length?(files[0].mime_type||'').indexOf('video/')===0:(meta.kind==='reel'||meta.kind==='video');
+      var badgeIcon=meta.kind==='carousel'?carouselSvg:(isVid?videoSvg:'');
+      var kindTag=meta.kind==='carousel'?(badgeIcon+'<span>Carrousel · '+files.length+'</span>'):(badgeIcon+'<span>'+esc(calKindLabel(meta.kind))+'</span>');
+      return'<button type="button" class="ig-tile" data-content-id="'+esc(x.id)+'" data-cal-tile="'+esc(x.id)+'">'+
+        '<div class="ig-tile-media" data-cal-thumb><div class="ig-tile-empty">'+esc(x.title)+'</div></div>'+
+        '<div class="ig-tile-top"><span class="ig-kind-pill">'+kindTag+'</span>'+(meta.ratio&&meta.ratio!=='auto'?'<span class="ig-ratio-pill">'+esc(meta.ratio)+'</span>':'')+'</div>'+
+        '<div class="ig-tile-foot"><strong>'+esc(x.title)+'</strong><div><small>'+date(x.scheduled_at||x.approval_deadline)+'</small><span class="badge '+esc(x.status)+'">'+statusName(x.status)+'</span></div></div>'+
+      '</button>';
+    }).join('');
+    return'<section class="panel ig-feed-panel"><div class="ig-profile-bar"><div class="ig-profile-id">'+igAvatarHtml(shopName,logoUrl)+'<div><strong>'+esc(shopName)+'</strong><small>'+esc(handle)+' · Aperçu Instagram du planning</small></div></div>'+
+      '<div class="ig-profile-stats"><span><b>'+shown.length+'</b>publications</span><span><b>'+allItems.filter(function(i){return i.status==='ready_for_review'}).length+'</b>à valider</span><span><b>'+allItems.filter(function(i){return i.status==='approved'}).length+'</b>approuvées</span></div></div>'+
+      (tiles?'<div class="ig-feed-grid">'+tiles+'</div>':'<div class="empty-state">Aucune publication planifiée pour le moment. Vous pouvez partager vos photos/vidéos ci-dessous !</div>')+'</section>';
+  }
+  function contentCalendar(){
+    var platform=sessionStorage.getItem('sb-cal-platform')||'',status=sessionStorage.getItem('sb-cal-status')||'',items=state.calendar.filter(function(x){return(!platform||x.platform===platform)&&(!status||x.status===status)}),month=calendarDate.getMonth(),year=calendarDate.getFullYear(),monthItems=items.filter(function(x){var d=new Date(x.scheduled_at||x.approval_deadline||x.created_at);return d.getMonth()===month&&d.getFullYear()===year});
+    var controls='<div class="ws-cal-controls"><button class="small-btn" data-prev aria-label="Mois précédent">‹</button><button class="small-btn" data-today>Aujourd’hui</button><button class="small-btn" data-next aria-label="Mois suivant">›</button><strong>'+new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(calendarDate)+'</strong><select data-platform><option value="">Toutes les plateformes</option>'+['instagram','facebook','linkedin','tiktok','google_business','other'].map(function(x){return'<option value="'+x+'"'+(platform===x?' selected':'')+'>'+platformName(x)+'</option>'}).join('')+'</select><select data-status><option value="">Tous les statuts</option>'+['ready_for_review','changes_requested','approved','rejected','scheduled','published'].map(function(x){return'<option value="'+x+'"'+(status===x?' selected':'')+'>'+statusName(x)+'</option>'}).join('')+'</select><button class="small-btn" data-mode="ig" aria-pressed="'+(calendarMode==='ig')+'">Feed Instagram</button><button class="small-btn" data-mode="month" aria-pressed="'+(calendarMode==='month')+'">Calendrier</button><button class="small-btn" data-mode="list" aria-pressed="'+(calendarMode==='list')+'">Liste</button></div>';
+    var mainView=calendarMode==='ig'?igGridHtml(monthItems,items):(calendarMode==='month'?calendarGrid(monthItems,year,month):calendarList(items));
+
+    var calSup=parseCalSupport();
+    var galleryCards=calSup.uploads.map(function(u){
+      return(u.files||[]).map(function(f){
+        var isV=f.kind==='video'||/\.(mp4|webm|mov)(\?|$)/i.test(f.url);
+        return'<article class="cal-media-card"><a class="cal-media-thumb" href="'+esc(f.url)+'" target="_blank" rel="noopener">'+(isV?'<video src="'+esc(f.url)+'" muted playsinline preload="metadata" controls></video>':'<img src="'+esc(f.url)+'" alt="'+esc(f.name)+'" loading="lazy">')+'</a>'+
+          '<div class="cal-media-meta"><strong>'+esc(f.name)+'</strong><small>'+date(u.created_at)+'</small>'+(u.note?'<small style="color:#171717">'+esc(u.note)+'</small>':'')+'</div></article>';
+      }).join('');
+    }).join('');
+
+    var qaQuick=['Pouvons-nous ajouter une offre cette semaine ?','Je souhaite changer le thème du mois prochain.','Quand prévoir le prochain tournage / shooting ?'];
+    var qaHtml=calSup.qa.length?calSup.qa.map(function(q){
+      var isAdm=q.sender_role==='admin';
+      return'<div class="cal-qa-msg'+(isAdm?' is-admin':'')+'"><div class="cal-qa-msg-head"><strong>'+(isAdm?'Équipe Stamup':'Vous')+'</strong><span>'+date(q.created_at)+'</span></div><div>'+esc(q.text).replace(/\n/g,'<br>')+'</div></div>';
+    }).join(''):'<div class="empty-state" style="padding:18px">Aucune question générale envoyée. Écrivez ici pour toute demande qui ne concerne pas la validation d’un post précis.</div>';
+
+    var extraSections='<div class="cal-extra-grid">'+
+      '<section class="panel" data-cal-media-section><div class="panel-head"><div><h2>Partager vos photos &amp; vidéos</h2><p>Vous avez des photos de produits, vitrines ou vidéos ? Envoyez-les ici pour les intégrer à vos prochains posts.</p></div></div>'+
+        '<form class="cal-dropzone" data-cal-upload-form>'+
+          '<label class="lp-field"><span>Images ou vidéos (JPG, PNG, WebP, GIF, MP4, WebM, MOV · max 50 Mo)</span><input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label>'+
+          '<label class="lp-field"><span>Note pour l’équipe (optionnel)</span><input name="note" maxlength="300" placeholder="Ex. Nouvelle vitrine du week-end, idée Reel…"></label>'+
+          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="lp-primary" type="submit">Envoyer mes médias</button><small class="ws-muted" data-cal-upload-msg role="status"></small></div>'+
+        '</form>'+
+        (galleryCards?'<h3 style="margin:14px 0 6px;font-size:13.5px">Médias déjà partagés</h3><div class="cal-gallery">'+galleryCards+'</div>':'')+
+      '</section>'+
+      '<section class="panel" data-cal-ask-section><div class="panel-head"><div><h2>Poser une question générale</h2><p>Une idée, un changement de planning ou une question qui n’est pas liée à l’approbation d’un post.</p></div></div>'+
+        '<div class="cal-qa-list" data-cal-qa-list>'+qaHtml+'</div>'+
+        '<div class="ws-chips" style="margin-bottom:10px">'+qaQuick.map(function(q,i){return'<button type="button" class="small-btn" data-cal-ask-quick="'+i+'">'+esc(q)+'</button>'}).join('')+'</div>'+
+        '<form class="ws-chat-form" data-cal-ask-form><textarea name="body" rows="2" required maxlength="2000" placeholder="Posez votre question générale à l’équipe Stamup…"></textarea><button class="lp-primary" type="submit">Envoyer</button></form>'+
+        '<p class="lp-message" data-cal-ask-msg role="status"></p>'+
+      '</section>'+
+    '</div>';
+
+    content.innerHTML=head('','Content Calendar','Visualisez votre planning Instagram, validez vos publications (carrousels, vidéos, images) et partagez vos propres médias.')+controls+mainView+extraSections+'<div data-calendar-detail></div>';
+    bindCalendarControls();
+    content.querySelectorAll('[data-content-id]').forEach(function(b){b.onclick=function(){showContent(this.dataset.contentId)}});
+
+    if(calendarMode==='ig'){
+      content.querySelectorAll('[data-cal-tile]').forEach(function(tile){
+        var it=items.find(function(x){return x.id===tile.dataset.calTile}),firstM=it&&Array.isArray(it.content_calendar_media)&&it.content_calendar_media[0],holder=tile.querySelector('[data-cal-thumb]');
+        if(!firstM||!holder)return;
+        resolveCalMediaUrl(firstM).then(function(url){
+          if(!url||!holder.isConnected)return;
+          holder.innerHTML=(firstM.mime_type||'').indexOf('video/')===0?'<video muted playsinline preload="metadata" src="'+esc(url)+'"></video>':'<img src="'+esc(url)+'" alt="'+esc(it.title)+'" loading="lazy">';
+        });
+      });
+    }
+
+    var upForm=content.querySelector('[data-cal-upload-form]'),upMsg=content.querySelector('[data-cal-upload-msg]');
+    if(upForm){
+      upForm.onsubmit=async function(ev){
+        ev.preventDefault();
+        var files=Array.from(upForm.elements.media.files||[]),note=upForm.elements.note.value.trim();
+        if(!files.length){upMsg.style.color='#c53939';upMsg.textContent='Sélectionnez au moins une image ou vidéo.';return}
+        for(var i=0;i<files.length;i++){
+          if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/.test(files[i].type)){upMsg.style.color='#c53939';upMsg.textContent='Format non accepté : '+files[i].name;return}
+          if(files[i].size>50*1024*1024){upMsg.style.color='#c53939';upMsg.textContent='Fichier > 50 Mo : '+files[i].name;return}
+        }
+        var btn=upForm.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Envoi…';upMsg.style.color='';upMsg.textContent='Téléversement en cours…';
+        try{
+          var cid=(state.staffMembership?state.staffMembership.owner_client_id:state.session.user.id),lines=[];
+          for(var j=0;j<files.length;j++){
+            var f=files[j],safe=String(f.name||'media').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-60);
+            var path=cid+'/calendar/'+Date.now()+'-'+j+'-'+safe;
+            var up=await db.storage.from('butcher-media').upload(path,f,{contentType:f.type||'application/octet-stream',cacheControl:'31536000',upsert:false});
+            if(up.error)throw up.error;
+            var pubUrl=db.storage.from('butcher-media').getPublicUrl(path).data.publicUrl;
+            lines.push('Media: '+f.name+' | '+(f.type.indexOf('video/')===0?'video':'image')+' | '+pubUrl);
+          }
+          var payload='[CAL_MEDIA] '+(note||'Médias envoyés pour le calendrier')+'\n'+lines.join('\n');
+          var r=await db.rpc('send_support_message',{p_body:payload});
+          if(r.error)throw r.error;
+          toast('Médias partagés avec votre équipe ✓');
+          await load();
+        }catch(err){
+          btn.disabled=false;btn.textContent='Envoyer mes médias';upMsg.style.color='#c53939';upMsg.textContent='Erreur : '+(err.message||'Envoi impossible');
+        }
+      };
+    }
+
+    var qaForm=content.querySelector('[data-cal-ask-form]'),qaMsg=content.querySelector('[data-cal-ask-msg]');
+    if(qaForm){
+      var qaTa=qaForm.elements.body;
+      content.querySelectorAll('[data-cal-ask-quick]').forEach(function(b){b.onclick=function(){qaTa.value=qaQuick[Number(b.dataset.calAskQuick)];qaTa.focus()}});
+      qaForm.onsubmit=async function(ev){
+        ev.preventDefault();
+        var text=qaTa.value.trim();if(!text)return;
+        var btn=qaForm.querySelector('[type=submit]');btn.disabled=true;btn.textContent='…';qaMsg.textContent='';
+        var r=await db.rpc('send_support_message',{p_body:'[CAL_ASK] '+text});
+        btn.disabled=false;btn.textContent='Envoyer';
+        if(r.error){qaMsg.style.color='#c53939';qaMsg.textContent='Erreur : '+r.error.message;return}
+        qaTa.value='';toast('Question envoyée à votre équipe ✓');await load();
+      };
+    }
+
     var deep=new URLSearchParams((location.hash.split('?')[1]||'')).get('item');if(deep)showContent(deep);
   }
   function platformName(x){return({instagram:'Instagram',facebook:'Facebook',linkedin:'LinkedIn',tiktok:'TikTok',google_business:'Google Business Profile',other:'Autre'}[x]||x)}function statusName(x){return({draft:'Brouillon',ready_for_review:'Prêt pour validation',changes_requested:'Modifications demandées',approved:'Approuvé',rejected:'Refusé',scheduled:'Programmé',published:'Publié'}[x]||x)}
-  function calendarList(items){return'<section class="panel ws-calendar-list">'+(items.length?items.map(function(x){return'<button type="button" data-content-id="'+esc(x.id)+'"><time>'+date(x.scheduled_at||x.approval_deadline)+'</time><span><b>'+esc(x.title)+'</b><small>'+platformName(x.platform)+' · '+esc(x.content_type)+' · v'+(x.version_number||1)+'</small></span><em class="badge '+esc(x.status)+'">'+statusName(x.status)+'</em></button>'}).join(''):'<div class="empty-state">Aucun contenu pour ces filtres.</div>')+'</section>'}
+  function calendarList(items){return'<section class="panel ws-calendar-list">'+(items.length?items.map(function(x){var meta=extractCalMeta(x);return'<button type="button" data-content-id="'+esc(x.id)+'"><time>'+date(x.scheduled_at||x.approval_deadline)+'</time><span><b>'+esc(x.title)+'</b><small>'+platformName(x.platform)+' · '+calKindLabel(meta.kind)+(meta.ratio&&meta.ratio!=='auto'?' ('+esc(meta.ratio)+')':'')+' · v'+(x.version_number||1)+'</small></span><em class="badge '+esc(x.status)+'">'+statusName(x.status)+'</em></button>'}).join(''):'<div class="empty-state">Aucun contenu pour ces filtres.</div>')+'</section>'}
   function calendarGrid(items,year,month){var first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate(),cells='';for(var i=0;i<offset;i++)cells+='<div class="is-empty"></div>';for(var day=1;day<=days;day++){var list=items.filter(function(x){return new Date(x.scheduled_at||x.approval_deadline||x.created_at).getDate()===day});cells+='<div><b>'+day+'</b>'+list.map(function(x){return'<button type="button" data-content-id="'+esc(x.id)+'" class="is-'+esc(x.status)+'">'+esc(x.title)+'</button>'}).join('')+'</div>'}return'<section class="panel ws-calendar"><header>'+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(function(x){return'<span>'+x+'</span>'}).join('')+'</header><div>'+cells+'</div></section>'}
   function bindCalendarControls(){content.querySelector('[data-prev]').onclick=function(){calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()-1,1);contentCalendar()};content.querySelector('[data-next]').onclick=function(){calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);contentCalendar()};content.querySelector('[data-today]').onclick=function(){calendarDate=new Date();contentCalendar()};content.querySelector('[data-platform]').onchange=function(){sessionStorage.setItem('sb-cal-platform',this.value);contentCalendar()};content.querySelector('[data-status]').onchange=function(){sessionStorage.setItem('sb-cal-status',this.value);contentCalendar()};content.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){calendarMode=this.dataset.mode;contentCalendar()}})}
   async function showContent(id){
     var x=state.calendar.find(function(i){return i.id===id}),slot=content.querySelector('[data-calendar-detail]');if(!x||!slot)return;
-    // Mark unread notifications for this content item as read.
     var unread=(state.notifications||[]).filter(function(n){return n.content_id===id&&!n.read_at});
     if(unread.length){db.from('client_notifications').update({read_at:new Date().toISOString()}).in('id',unread.map(function(n){return n.id})).then(function(){unread.forEach(function(n){n.read_at=new Date().toISOString()})})}
-    var meta='<div class="ws-meta-row"><span>v'+(x.version_number||1)+'</span><span>'+statusName(x.status)+'</span>'+(x.scheduled_at?'<span>Prévu : '+date(x.scheduled_at)+'</span>':'')+(x.approval_deadline?'<span>Échéance : '+date(x.approval_deadline)+'</span>':'')+'</div>';
-    var notesHtml=x.client_notes?'<p class="ws-muted" style="margin:10px 0"><strong>Note :</strong> '+esc(x.client_notes)+'</p>':'';
+    var calMeta=extractCalMeta(x),files=Array.isArray(x.content_calendar_media)?x.content_calendar_media:[];
+    var shopName=(state.profile&&state.profile.business_name)||'Votre commerce',logoUrl=(state.profile&&state.profile.logo_url)||'';
+    var handle=shopName.toLowerCase().replace(/[^a-z0-9]+/g,'')||'stamup';
+    var meta='<div class="ws-meta-row"><span>v'+(x.version_number||1)+'</span><span class="badge '+esc(x.status)+'">'+statusName(x.status)+'</span>'+(x.scheduled_at?'<span>Prévu : '+date(x.scheduled_at)+'</span>':'')+(x.approval_deadline?'<span>Échéance : '+date(x.approval_deadline)+'</span>':'')+'</div>';
+    var notesHtml=calMeta.cleanNotes?'<div class="ws-modal-notes"><strong>Note de votre équipe Stamup :</strong><br>'+esc(calMeta.cleanNotes).replace(/\n/g,'<br>')+'</div>':'';
     var feedback=Array.isArray(x.content_calendar_feedback)?x.content_calendar_feedback:[];
-    var histHtml=feedback.length?'<h3 style="margin-top:18px;font-size:14px">Historique des validations</h3><ul class="ws-list">'+feedback.map(function(f){return'<li><span><strong class="badge '+esc(f.decision)+'">'+statusName(f.decision)+'</strong> (v'+f.version_number+') '+esc(f.comment||'')+'</span><small>'+date(f.created_at)+'</small></li>'}).join('')+'</ul>':'';
-    var actions=x.status==='ready_for_review'?'<form data-decision><textarea name="comment" rows="3" placeholder="Commentaire (obligatoire pour demander une modification ou refuser)"></textarea><div><button class="lp-primary" name="decision" value="approved">Approuver</button><button class="lp-secondary" name="decision" value="changes_requested">Demander des modifications</button><button class="small-btn danger" name="decision" value="rejected">Refuser</button></div><p class="lp-message" role="alert"></p></form>':'';
-    slot.innerHTML='<div class="ws-modal-backdrop" data-close></div><article class="ws-modal" role="dialog" aria-modal="true"><button class="ws-close" data-close aria-label="Fermer">×</button><small>'+platformName(x.platform)+' · '+esc(x.content_type)+'</small><h2>'+esc(x.title)+'</h2>'+meta+'<p class="ws-caption">'+esc(x.caption).replace(/\n/g,'<br>')+'</p>'+notesHtml+'<div class="ws-media-grid" data-media-preview></div>'+actions+histHtml+'</article>';
+    var histHtml=feedback.length?'<div><h3 style="margin:6px 0 8px;font-size:13.5px">Historique des validations</h3><ul class="ws-list">'+feedback.map(function(f){return'<li><span><strong class="badge '+esc(f.decision)+'">'+statusName(f.decision)+'</strong> (v'+f.version_number+') '+esc(f.comment||'')+'</span><small>'+date(f.created_at)+'</small></li>'}).join('')+'</ul></div>':'';
+    var actions=x.status==='ready_for_review'?'<form data-decision><textarea name="comment" rows="3" placeholder="Commentaire (optionnel pour approuver, obligatoire pour demander une modification ou refuser)"></textarea><div><button class="lp-primary green" name="decision" value="approved">✓ Approuver</button><button class="lp-secondary" name="decision" value="changes_requested">✎ Demander des modifications</button><button class="small-btn danger" name="decision" value="rejected">Refuser</button></div><p class="lp-message" role="alert"></p></form>':'';
+
+    var heartSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+    var commentSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    var shareSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
+    var saveSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+
+    var igCardHtml='<div class="ig-post-card">'+
+      '<div class="ig-post-head">'+igAvatarHtml(shopName,logoUrl)+'<div class="ig-post-author"><strong>'+esc(shopName)+'</strong><small>'+platformName(x.platform)+' · '+calKindLabel(calMeta.kind)+(calMeta.ratio&&calMeta.ratio!=='auto'?' · '+esc(calMeta.ratio):'')+'</small></div></div>'+
+      '<div class="ig-stage '+calRatioClass(calMeta.ratio)+'" data-ig-stage><div class="ig-stage-empty">'+(files.length?'Chargement des médias…':'Aucun visuel attaché pour cette publication.')+'</div></div>'+
+      '<div class="ig-actions-bar"><div class="ig-actions-left"><button type="button" class="ig-icon-btn" data-ig-like aria-label="J’aime aperçu">'+heartSvg+'</button><span class="ig-icon-btn" aria-hidden="true">'+commentSvg+'</span><span class="ig-icon-btn" aria-hidden="true">'+shareSvg+'</span></div><div class="ig-carousel-dots" data-ig-dots></div><span class="ig-icon-btn" aria-hidden="true">'+saveSvg+'</span></div>'+
+      '<div class="ig-caption-box"><strong>'+esc(handle)+'</strong>'+esc(x.caption||'').replace(/\n/g,'<br>')+'</div>'+
+    '</div>';
+
+    slot.innerHTML='<div class="ws-modal-backdrop" data-close></div><article class="ws-modal ig-modal" role="dialog" aria-modal="true"><button class="ws-close" data-close aria-label="Fermer">×</button>'+
+      '<div class="ig-review-wrap">'+igCardHtml+'<div class="ig-review-side"><small class="simple-access-tag">'+platformName(x.platform).toUpperCase()+' · VALIDATION</small><h2 style="margin:0">'+esc(x.title)+'</h2>'+meta+notesHtml+actions+histHtml+'</div></div></article>';
     slot.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){slot.innerHTML='';if(location.hash.indexOf('?item=')>0)history.replaceState(null,'','#content-calendar')}});
-    var mediaBox=slot.querySelector('[data-media-preview]'),files=Array.isArray(x.content_calendar_media)?x.content_calendar_media:[];
+    var likeBtn=slot.querySelector('[data-ig-like]');
+    if(likeBtn)likeBtn.onclick=function(){likeBtn.classList.toggle('is-liked')};
+
+    var stageBox=slot.querySelector('[data-ig-stage]'),dotsBox=slot.querySelector('[data-ig-dots]');
     if(files.length){
-      Promise.all(files.map(function(m){return db.storage.from('loyalty-content-media').createSignedUrl(m.storage_path,3600).then(function(r){return{m:m,url:r.data&&r.data.signedUrl}})})).then(function(list){
-        if(!mediaBox.isConnected)return;
-        mediaBox.innerHTML=list.map(function(item){
-          if(!item.url)return'<div class="ws-media-chip"><span>'+esc(item.m.file_name)+'</span></div>';
-          return item.m.mime_type.indexOf('video/')===0?'<video controls preload="metadata" src="'+esc(item.url)+'"></video>':'<a href="'+esc(item.url)+'" target="_blank" rel="noopener"><img src="'+esc(item.url)+'" alt="'+esc(item.m.file_name)+'" loading="lazy"></a>';
+      Promise.all(files.map(function(m){return resolveCalMediaUrl(m).then(function(url){return{m:m,url:url}})})).then(function(list){
+        if(!stageBox.isConnected)return;
+        var valid=list.filter(function(it){return!!it.url});
+        if(!valid.length){stageBox.innerHTML='<div class="ig-stage-empty">Médias indisponibles.</div>';return}
+        var slidesHtml=valid.map(function(item){
+          var isVid=(item.m.mime_type||'').indexOf('video/')===0;
+          return'<div class="ig-carousel-slide">'+(isVid?'<video controls playsinline preload="metadata" src="'+esc(item.url)+'"></video>':'<a href="'+esc(item.url)+'" target="_blank" rel="noopener" style="display:block;width:100%;height:100%"><img src="'+esc(item.url)+'" alt="'+esc(item.m.file_name)+'" loading="lazy"></a>')+'</div>';
         }).join('');
+        var isMulti=valid.length>1;
+        stageBox.innerHTML='<div class="ig-carousel-track" data-ig-track>'+slidesHtml+'</div>'+
+          (isMulti?'<span class="ig-carousel-count" data-ig-counter>1 / '+valid.length+'</span><button type="button" class="ig-carousel-arrow is-prev" data-ig-prev aria-label="Précédent">‹</button><button type="button" class="ig-carousel-arrow is-next" data-ig-next aria-label="Suivant">›</button>':'');
+        if(isMulti&&dotsBox){
+          dotsBox.innerHTML=valid.map(function(_,idx){return'<button type="button"'+(idx===0?' class="is-active"':'')+' data-ig-dot="'+idx+'" aria-label="Slide '+(idx+1)+'"></button>'}).join('');
+          var track=stageBox.querySelector('[data-ig-track]'),counter=stageBox.querySelector('[data-ig-counter]'),curIdx=0;
+          function goSlide(idx){
+            curIdx=Math.max(0,Math.min(valid.length-1,idx));
+            track.scrollTo({left:curIdx*track.clientWidth,behavior:'smooth'});
+            if(counter)counter.textContent=(curIdx+1)+' / '+valid.length;
+            dotsBox.querySelectorAll('button').forEach(function(d,di){d.classList.toggle('is-active',di===curIdx)});
+          }
+          stageBox.querySelector('[data-ig-prev]').onclick=function(){goSlide(curIdx-1)};
+          stageBox.querySelector('[data-ig-next]').onclick=function(){goSlide(curIdx+1)};
+          dotsBox.querySelectorAll('button').forEach(function(d){d.onclick=function(){goSlide(Number(d.dataset.igDot))}});
+          track.addEventListener('scroll',function(){
+            if(!track.clientWidth)return;
+            var nIdx=Math.round(track.scrollLeft/track.clientWidth);
+            if(nIdx!==curIdx){curIdx=nIdx;if(counter)counter.textContent=(curIdx+1)+' / '+valid.length;dotsBox.querySelectorAll('button').forEach(function(d,di){d.classList.toggle('is-active',di===curIdx)})}
+          },{passive:true});
+        }
       });
     }
     var f=slot.querySelector('[data-decision]');

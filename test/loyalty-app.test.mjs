@@ -719,8 +719,8 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=26/);
-  assert.match(adminHtml, /workspace\.css\?v=36/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=27/);
+  assert.match(adminHtml, /workspace\.css\?v=37/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
@@ -746,9 +746,9 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=10/);
-  assert.match(dashHtml, /client\.js\?v=97/);
+  assert.match(dashHtml, /client\.js\?v=98/);
   assert.match(dashHtml, /google\.js\?v=15/);
-  assert.match(dashHtml, /workspace\.css\?v=36/);
+  assert.match(dashHtml, /workspace\.css\?v=37/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -786,4 +786,21 @@ test('Super Admin businesses renders a filterable table and opens a complete sta
   }
   assert.match(admin, /function businesses\(\)[\s\S]*data-table mobile-cards[\s\S]*businessDetailModal/);
   assert.match(dashCss, /\.biz-detail-modal[\s\S]*\.biz-status-grid[\s\S]*\.biz-modules-grid/);
+});
+
+test('Content Calendar provides Instagram feed/review UI (carousel, video, image, aspect ratios), client media uploads, and general Q&A', async () => {
+  const [client, workspace, wsCss] = await Promise.all([
+    file('loyalty/assets/client.js'),
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/assets/workspace.css'),
+  ]);
+  for (const token of ['igGridHtml', 'ig-feed-grid', 'ig-post-card', 'ig-carousel-track', 'is-ratio-1x1', 'is-ratio-4x5', 'is-ratio-9x16', 'is-ratio-16x9', 'extractCalMeta', 'data-cal-media-section', 'data-cal-upload-form', '[CAL_MEDIA]', 'data-cal-ask-section', 'data-cal-ask-form', '[CAL_ASK]', 'Feed Instagram']) {
+    assert.ok(client.includes(token), `client.js missing ${token}`);
+  }
+  for (const token of ['ADMIN_CAL_TYPES', 'IG_RATIOS', 'data-admin-cal-tab="client_hub"', 'Grille Instagram', 'data-ig-thumb-id', 'data-use-client-media', 'data-cal-qa-reply', 'data-admin-ig-preview', '[CAL_REPLY]', 'butcher-media']) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
+  }
+  for (const token of ['.ig-feed-grid', '.ig-carousel-track', '.ig-stage.is-ratio-4x5', '.ig-stage.is-ratio-9x16', '.cal-extra-grid']) {
+    assert.ok(wsCss.includes(token), `workspace.css missing ${token}`);
+  }
 });
