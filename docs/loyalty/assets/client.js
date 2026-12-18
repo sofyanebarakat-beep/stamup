@@ -1265,6 +1265,7 @@
       var staffAllowed=state.staffMembership.role==='manager'?['overview','customers','visits','rewards','qr','email','geopush'].concat(isFreePlan()?[]:['push']):['visits','rewards'];
       return staffAllowed.indexOf(routeName)>=0;
     }
+    if(customApprovalClient()&&featureKey(routeName))return true;
     if(routeName==='push')return state.features.loyalty!==false&&!isFreePlan();
     if(routeName==='magic')return state.features.loyalty!==false&&state.features.google_reviews===true&&(!manualClient()||featureActive('reviews'));
     if(routeName==='reviews')return state.features.google_reviews===true;
@@ -1277,6 +1278,7 @@
   }
   function featureKey(routeName){return{analytics:'analytics','seo-geo':'seo_geo','social-media':'social_media','content-calendar':'content_calendar',credits:'credits',reviews:'google_reviews',ads:'ads',team:'team',chat:'support_chat'}[routeName]||''}
   function featureIncluded(routeName){var key=featureKey(routeName);return!key||state.features[key]===true}
+  function customApprovalClient(){return!!(window.StamupPacks&&window.StamupPacks.isCustomShop&&window.StamupPacks.isCustomShop(state.profile&&state.profile.business_name))}
   function packOf(routeName){var p=window.StamupPacks.native?null:window.StamupPacks.withModule(featureKey(routeName));return p?'Pack '+p.name:''}
   var previewActivated={};
   function adminActivatedKey(){return'sb_loyalty_admin_activated_'+(state.session&&state.session.user?state.session.user.id:'')}
@@ -1345,6 +1347,22 @@
       var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:key}});
       if(r.error||!r.data||!r.data.ok){buttonBusy(button,false,"Demander l’activation");message.style.color='#c53939';message.textContent='Demande impossible. Réessayez ou écrivez à contact@sbmarketing.fr.';return}
       message.style.color='#15803D';message.textContent=r.data.active?'Le module est déjà actif. Actualisez la page.':'Demande envoyée ✓ Le Super Admin Stamup a été prévenu.';button.textContent=r.data.active?'Actualiser':'Demande envoyée';button.disabled=true;
+    };
+  }
+  function customActivationPreview(routeName){
+    var key=featureKey(routeName),copy=featureCopy[routeName]||[labels[routeName],'Découvrez ce module Stamup.'],preview=document.createElement('div');
+    preview.className='custom-feature-preview';preview.setAttribute('aria-hidden','true');
+    while(content.firstChild)preview.appendChild(content.firstChild);
+    content.appendChild(preview);
+    var gate=document.createElement('section');gate.className='panel custom-feature-gate';gate.setAttribute('role','region');gate.setAttribute('aria-label','Activation de '+copy[0]);
+    gate.innerHTML='<span class="feature-activation-icon">'+icon('star')+'</span><div><small>MODULE DISPONIBLE SUR APPROBATION</small><h2>Activer '+esc(copy[0])+'</h2><p>Découvrez le module en aperçu. Envoyez votre demande : il restera verrouillé jusqu’à sa validation par le Super Admin Stamup.</p><button class="lp-primary custom-activate-button" type="button" data-request-feature>Activer</button><p class="lp-message" data-feature-message role="status"></p></div>';
+    content.appendChild(gate);
+    var button=gate.querySelector('[data-request-feature]'),message=gate.querySelector('[data-feature-message]');
+    button.onclick=async function(){
+      buttonBusy(button,true,'Envoi…');message.textContent='';
+      var r=await db.functions.invoke('workspace-notifications',{body:{action:'feature_activation_requested',feature:key}});
+      if(r.error||!r.data||!r.data.ok){buttonBusy(button,false,'Activer');message.style.color='#c53939';message.textContent='Demande impossible. Réessayez ou écrivez à contact@sbmarketing.fr.';return}
+      message.style.color='#15803D';message.textContent=r.data.active?'Ce module vient d’être validé. Actualisez la page.':'Demande envoyée ✓ Le module sera accessible après validation du Super Admin.';button.textContent=r.data.active?'Actualiser':'Demande en attente';button.disabled=true;
     };
   }
   function defaultRoute(){
@@ -3219,7 +3237,7 @@
     }
     var grid=content.querySelector('.admin-kpi-grid');if(!grid)return;var cards=[].slice.call(grid.children),key='sb-loyalty-card-order',saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(x){}if(saved.length)cards.sort(function(a,b){return saved.indexOf(a.querySelector('small').textContent)-saved.indexOf(b.querySelector('small').textContent)}).forEach(function(card){grid.appendChild(card)});var moving=null;grid.querySelectorAll('.stat-card').forEach(function(card){card.draggable=true;card.title='Glissez pour réorganiser';card.addEventListener('dragstart',function(){moving=card;card.classList.add('is-dragging')});card.addEventListener('dragover',function(ev){ev.preventDefault();if(!moving||moving===card)return;var box=card.getBoundingClientRect(),after=ev.clientX>box.left+box.width/2;grid.insertBefore(moving,after?card.nextSibling:card)});card.addEventListener('dragend',function(){card.classList.remove('is-dragging');moving=null;try{localStorage.setItem(key,JSON.stringify([].slice.call(grid.children).map(function(x){return x.querySelector('small').textContent})))}catch(x){}toast('Ordre du dashboard enregistré')})})
   }
-  function render(quiet){var r=route();dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else({overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,email:emailMarketingView,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView,pack:packView}[r])();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
+  function render(quiet){var r=route(),view={overview:adminOverview,card:card,customers:customers,visits:visits,rewards:rewards,qr:qr,email:emailMarketingView,geopush:geopushView,reviews:reviews,protection:protection,settings:settings,push:pushView,magic:magicView,analytics:analytics,'seo-geo':seoGeo,'social-media':socialMedia,'content-calendar':contentCalendar,credits:creditsView,ads:adsView,team:teamView,chat:chatView,pack:packView}[r];dirty=false;content.classList.remove('is-ready');if(!quiet)content.classList.add('is-switching');document.querySelector('[data-page-title]').textContent=labels[r];document.title=labels[r]+' · Stamup';document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(customApprovalClient()&&featureKey(r)&&!featureIncluded(r)){view();customActivationPreview(r)}else if(manualClient()&&featureKey(r)&&!featureActive(r))activationView(r);else view();dashboardExtras(r);var search=document.querySelector('[data-dashboard-search]');if(search){if(quiet)search.dispatchEvent(new Event('input'));else search.value=''}if(!quiet){document.body.classList.remove('menu-open');document.querySelectorAll('.sbx-menu[open]').forEach(function(d){d.open=false})}enhanceMotion(quiet)}
   // A tab left open keeps the code it was opened with: reload it when a newer dashboard is published,
   // but never while the shop is typing, recording, reading a window or has just used the page.
   function watchVersion(){

@@ -290,6 +290,8 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   assert.equal(packs.customerLimit({ pack: 'stamp' }), 100);
   assert.equal(packs.customerLimit({ pack: 'bloom' }), null);
   assert.equal(packs.customerLimit({ pack: 'grow' }), null);
+  assert.equal(packs.isCustomShop('Boucherie de la Gare'), true);
+  assert.equal(packs.isCustomShop('Une autre boucherie'), false);
   const stampItems = packs.get('stamp').items.join('\n');
   for (const part of ['100 clients inscrits', 'portefeuilles mobiles', '2 campagnes Wallet', '100 e-mails gratuits', 'bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', '10 crédits', 'iOS & Android', 'téléphone']) {
     assert.ok(stampItems.includes(part), `Stamp item missing: ${part}`);
@@ -333,6 +335,9 @@ test('packs: same three packs and prices in the dashboard and on every public pa
   assert.match(packs.summary({ pack: 'bloom' }, 142), /illimit/i);
   const [client, card, dashboard] = await Promise.all(['loyalty/assets/client.js', 'loyalty/assets/card.js', 'loyalty/dashboard/index.html'].map(file));
   assert.match(client, /customerLimit\(state\.features\)/);
+  assert.match(client, /customActivationPreview/);
+  assert.match(client, /MODULE DISPONIBLE SUR APPROBATION/);
+  assert.match(client, /feature_activation_requested/);
   assert.match(client, /Quota du pack Stamp/);
   assert.match(card, /customer_limit_reached/);
   assert.match(card, /customer_limit/);
@@ -745,8 +750,8 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
     readFile(new URL('../architecture/visibility-tasks-management.md', import.meta.url), 'utf8'),
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
-  assert.match(dashHtml, /packs\.js\?v=10/);
-  assert.match(dashHtml, /client\.js\?v=100/);
+  assert.match(dashHtml, /packs\.js\?v=11/);
+  assert.match(dashHtml, /client\.js\?v=101/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=37/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
@@ -854,7 +859,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/dashboard/index.html'),
     file('loyalty/admin/index.html'),
   ]);
-  assert.match(dashHtml, /client\.js\?v=100/);
+  assert.match(dashHtml, /client\.js\?v=101/);
   assert.match(adminHtml, /admin-workspace\.js\?v=29/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);

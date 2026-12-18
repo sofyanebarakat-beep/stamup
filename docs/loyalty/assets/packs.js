@@ -152,5 +152,5 @@ window.StamupPacks=(function(){
     var r=await db.rpc('admin_set_client_pack',{p_client_id:client,p_pack:id});if(r.error)throw r.error;
     return Array.isArray(r.data)?r.data[0]:r.data;
   }
-  return{LIST:LIST,native:native,get:get,customerLimit:customerLimit,price:price,effectivePrice:effectivePrice,withModule:withModule,render:render,summary:summary,offer:offer,select:select,assign:assign};
+  return{LIST:LIST,native:native,get:get,customerLimit:customerLimit,price:price,effectivePrice:effectivePrice,isCustomShop:isCustomShop,withModule:withModule,render:render,summary:summary,offer:offer,select:select,assign:assign};
 })();
