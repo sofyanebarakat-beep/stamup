@@ -23,6 +23,7 @@ test('super admin is role protected and manages client access', async () => {
   const [js, adminHtml] = await Promise.all([file('loyalty/assets/admin.js'), file('loyalty/admin/index.html')]);
   assert.match(adminHtml, /data-route="email"/);
   for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard', 'emailBroadcasts', 'send_custom_email', 'hi@stamup.app', 'contact@sbmarketing.fr', 'sofyanebarakat@gmail.com', 'stamup-logo-animated-dark.gif', 'stamup-butterfly-yellow.png']) assert.ok(js.includes(feature), feature);
+  for (const feature of ['data-lead-search', 'data-lead-filter', 'data-lead-remove', ".from('loyalty_access_leads').delete()", 'Toutes les demandes']) assert.ok(js.includes(feature), `lead organization missing: ${feature}`);
 });
 
 test('card design requests reach the super admin (shops now edit their card themselves)', async () => {
@@ -723,7 +724,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=38/);
+  assert.match(adminHtml, /admin\.js\?v=39/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
