@@ -16,6 +16,7 @@ test('loyalty application exposes login, client, admin and public card routes', 
 test('client dashboard covers the complete loyalty workflow', async () => {
   const js = await file('loyalty/assets/client.js');
   for (const feature of ['overview', 'card', 'customers', 'visits', 'rewards', 'qr', 'settings', 'merchant_save_loyalty_card', 'data-offer']) assert.ok(js.includes(feature), feature);
+  assert.match(js, /if\(!live\)programUpdate\.status='active'/, 'the activation click must put a new card online immediately');
 });
 
 test('super admin is role protected and manages client access', async () => {

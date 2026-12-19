@@ -416,7 +416,7 @@
   function card(){
     var p=state.program||{},v=state.version||{},r=state.designRequest,live=p.status==='active',waiting=!!r&&r.status!=='ready',status=cardStatus(live,waiting);
     var points=v.points_required||10,type=v.reward_type||'fixed_discount',value=v.id?v.reward_value:5,logo=state.profile.logo_url||'';
-    var action=live?'Enregistrer les modifications':waiting?'Enregistrer':p.status==='suspended'?'Enregistrer et demander la remise en ligne':'Enregistrer et activer la carte';
+    var action=live?'Enregistrer les modifications':waiting?'Enregistrer':p.status==='suspended'?'Enregistrer et réactiver la carte':'Enregistrer et activer la carte';
     var STEPS=['Tampons','Récompense','Logo','Nom & règles','Parrainage'];
     if(cardStep<0||cardStep>=STEPS.length)cardStep=0;
     function step(n,title,sub){return'<div class="cx-step"><span>'+n+'</span><div><h3>'+title+'</h3><p>'+sub+'</p></div></div>'}
@@ -539,18 +539,14 @@
     try{
       var r=await db.rpc('merchant_save_loyalty_card',{p_name:o.program_name,p_points_required:Number(o.points_required),p_reward_type:o.reward_type,p_reward_value:valued?Number(o.reward_value||0):0,p_reward_description:o.reward_description,p_terms:o.terms,p_primary_color:'#F1CA4B',p_logo_url:f.dataset.logo||null,p_design:{template:'stamup'},p_extra_rewards:tiersOf(f),p_referral_enabled:!!f.elements.referral_enabled.checked});if(r.error)throw r.error;
       var walletOn=!f.elements.wallet_enabled||f.elements.wallet_enabled.checked;
-      if(state.program&&state.program.id){
-        await Promise.all([
-          db.from('loyalty_programs').update({wallet_enabled:walletOn}).eq('id',state.program.id).then(null,function(){}),
-          db.from('loyalty_wallet_settings').upsert({establishment_id:state.session.user.id,enabled:walletOn},{onConflict:'establishment_id'}).then(null,function(){})
-        ]);
-      }
-      // A card not yet online still needs Stamup to put it live.
-      if(!live&&!(state.designRequest&&state.designRequest.status!=='ready'&&(state.program||{}).status!=='suspended')){
-        var saved=await db.from('loyalty_card_design_requests').upsert({establishment_id:state.session.user.id},{onConflict:'establishment_id'}).select().single();if(saved.error)throw saved.error;
-        db.functions.invoke('loyalty-card-request',{body:{}}).catch(function(){}); // the request is already saved
-      }
-      dirty=false;await load();toast(live?'Carte mise à jour : vos clients voient déjà les changements':'Carte enregistrée');window.scrollTo({top:0,behavior:'smooth'});
+      var programUpdate={wallet_enabled:walletOn};
+      // The merchant's explicit activation click puts a new or suspended card online immediately.
+      if(!live)programUpdate.status='active';
+      var updated=await db.from('loyalty_programs').update(programUpdate).eq('establishment_id',state.session.user.id).select('id,status').maybeSingle();
+      if(updated.error)throw updated.error;
+      if(!updated.data)throw new Error('Programme de fidélité introuvable après l’enregistrement.');
+      await db.from('loyalty_wallet_settings').upsert({establishment_id:state.session.user.id,enabled:walletOn},{onConflict:'establishment_id'}).then(null,function(){});
+      dirty=false;await load();toast(live?'Carte mise à jour : vos clients voient déjà les changements':'Carte activée : elle est maintenant accessible à vos clients');window.scrollTo({top:0,behavior:'smooth'});
     }catch(x){msg.textContent='Votre carte n’a pas pu être enregistrée. Réessayez. ('+x.message+')';buttonBusy(b,false,action)}
   }
   function customers(){
