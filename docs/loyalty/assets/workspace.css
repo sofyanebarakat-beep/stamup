@@ -455,6 +455,30 @@ a.cr-task-file:hover{background:#F2EFE6}
 .mkt-track-pill.is-pending{background:#F3F0E6;color:#6E6A5E}
 .mkt-setup-card{border:1px solid #F1CA4B;background:#FFFDF6}
 .mkt-code{margin:10px 0 0;padding:12px;border-radius:10px;background:#171717;color:#F8F7F2;font:500 11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;max-height:220px}
+.mkt-seq-progress{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #EAE6DC}
+.mkt-seq-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #DFDAD0;background:#FAF9F5;color:#171717;font:600 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.mkt-seq-pill:hover{border-color:#171717;background:#F3F0E6}
+.mkt-seq-pill.is-sent{background:#DCFCE7;border-color:#86EFAC;color:#15803D}
+.mkt-seq-pill.is-opened{background:#171717;border-color:#171717;color:#F1CA4B}
+.mkt-seq-arrow{color:#9B9688;font-weight:700;font-size:13px;user-select:none}
+.mkt-seq-stack{display:grid;gap:0;margin-top:16px}
+.mkt-seq-step{background:#fff;border:1px solid #EAE6DC;border-radius:16px;padding:18px;display:grid;gap:14px;box-shadow:0 2px 8px rgba(17,24,39,.03)}
+.mkt-seq-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mkt-seq-title{display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1}
+.mkt-seq-num{width:34px;height:34px;border-radius:10px;background:#171717;color:#F1CA4B;font:800 14px/34px 'Plus Jakarta Sans',Inter,sans-serif;text-align:center;flex:none}
+.mkt-seq-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
+.mkt-seq-day{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#F1CA4B;color:#171717;font:700 11.5px/1.2 Inter,system-ui,sans-serif}
+.mkt-seq-head h3{margin:2px 0 3px;font-size:16px;color:#171717}
+.mkt-seq-head p{margin:0;font-size:12.5px;color:#6E6A5E}
+.mkt-seq-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mkt-seq-stage{display:flex;justify-content:center;padding:12px;border:1px solid #EAE6DC;border-radius:14px;background:#F8F7F2}
+.mkt-seq-iframe{width:100%;max-width:660px;height:520px;border:0;border-radius:10px;background:#F8F7F2;transition:width .2s ease}
+.mkt-seq-iframe.is-mobile{width:360px;max-width:100%;border:1px solid #DFDAD0;box-shadow:0 10px 26px rgba(17,24,39,.08)}
+.mkt-seq-edit{border:1px solid #EAE6DC;border-radius:12px;background:#FAF9F5;padding:10px 14px}
+.mkt-seq-edit summary{cursor:pointer;font:700 13px/1.3 Inter,system-ui,sans-serif;color:#171717}
+.mkt-seq-edit[open] summary{margin-bottom:12px}
+.mkt-seq-connector{display:flex;justify-content:center;padding:8px 0}
+.mkt-seq-connector span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#EFECE3;color:#5C5B55;font:700 11.5px/1.3 Inter,system-ui,sans-serif}
 @media(max-width:1080px){.mkt-split{grid-template-columns:1fr}.mkt-preview-panel{position:static}}
 
 /* Visibilité & SEO: Manual Monthly Task Management & Performance Comparison */

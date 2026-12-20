@@ -736,8 +736,8 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=29/);
-  assert.match(adminHtml, /workspace\.css\?v=37/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=30/);
+  assert.match(adminHtml, /workspace\.css\?v=38/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
@@ -765,7 +765,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   assert.match(dashHtml, /packs\.js\?v=12/);
   assert.match(dashHtml, /client\.js\?v=104/);
   assert.match(dashHtml, /google\.js\?v=15/);
-  assert.match(dashHtml, /workspace\.css\?v=37/);
+  assert.match(dashHtml, /workspace\.css\?v=38/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -872,11 +872,39 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/admin/index.html'),
   ]);
   assert.match(dashHtml, /client\.js\?v=104/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=29/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=30/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
   for (const token of ['data-admin-sm-plat', 'adminSocialPlatforms', '__platforms_v1', 'data-open-cal-notify', 'openContentNotifyModal', 'data-send-batch-notif', '[CAL_NOTIFY]']) {
     assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
   }
+});
+
+test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start template and stacked email templates one behind one', async () => {
+  const [adminHtml, workspace, css] = await Promise.all([
+    file('loyalty/admin/index.html'),
+    file('loyalty/assets/admin-workspace.js'),
+    file('loyalty/assets/workspace.css'),
+  ]);
+  assert.match(adminHtml, /admin-workspace\.js\?v=30/);
+  assert.match(adminHtml, /workspace\.css\?v=38/);
+  for (const token of [
+    'data-mkt-tab="sequence"',
+    'Follow e-mail Marketing',
+    'mktDefaultSequence',
+    'seq_welcome',
+    'E-mail de bienvenue commerce',
+    'mkt-seq-stack',
+    'mkt-seq-step',
+    'mkt-seq-connector',
+    'data-seq-frame=',
+    'data-seq-send=',
+    'data-seq-load=',
+    'data-seq-add',
+    'data-mkt-tpl="welcome"',
+  ]) {
+    assert.ok(workspace.includes(token), `admin-workspace.js missing ${token}`);
+  }
+  assert.match(css, /\.mkt-seq-stack[\s\S]*\.mkt-seq-step[\s\S]*\.mkt-seq-iframe[\s\S]*\.mkt-seq-connector/);
 });
