@@ -22,9 +22,11 @@ test('separate Commerce dashboard exposes the demo login and email marketing wor
   ]);
   assert.match(page, /Stamup Commerce · Email Marketing/);
   assert.match(page, /name="robots" content="noindex,nofollow"/);
-  assert.match(page, /commerce\.js\?v=2/);
+  assert.match(page, /commerce\.js\?v=3/);
+  assert.match(page, /value="demo\.emailmarketing@stamup\.app"/);
+  assert.match(page, /value="StamupDemo!2026#Mail"/);
   assert.match(page, /demo\.emailmarketing@stamup\.app/);
-  for (const token of ['StamupDemo!2026#Mail', 'Créer un e-mail', 'Campagnes', 'Contacts', 'Envoi simulé', 'localStorage']) assert.ok(js.includes(token), token);
+  for (const token of ['StamupDemo!2026#Mail', 'Créer un e-mail', 'Campagnes', 'Contacts', 'Envoi simulé', 'localStorage', "history.replaceState(null,'','#overview');render()", 'remembered()']) assert.ok(js.includes(token), token);
   assert.match(css, /\.composer/);
   assert.match(admin, /href="\/commerce\/"[\s\S]*Dashboard commerce test/);
   assert.doesNotMatch(admin, /href="\/commerce\/" target="_blank"/);
