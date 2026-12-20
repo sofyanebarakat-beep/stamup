@@ -164,3 +164,35 @@ if (body.action === "send_marketing_email") {
   return json({ ok: true, sent: 1, to_email: toEmail, tracking_token: trackingToken });
 }
 ```
+
+## 4. Onglet Réponses (`marketing_email_replies` + `loyalty-email-inbound`)
+
+Pour recevoir automatiquement les réponses des commerces directement dans l’onglet **📥 Réponses** du Super Admin (`#marketing`), exécutez ce SQL et déployez la fonction `loyalty-email-inbound` (**Verify JWT = OFF**) puis branchez le webhook Resend `email.received` :
+
+```sql
+create table if not exists public.marketing_email_replies (
+  id uuid primary key default gen_random_uuid(),
+  resend_email_id text unique,
+  from_email text not null,
+  from_name text,
+  to_email text,
+  subject text not null,
+  body_text text,
+  body_html text,
+  establishment_id uuid references public.butcher_profiles(id) on delete set null,
+  tracking_id uuid references public.marketing_email_tracking(id) on delete set null,
+  is_read boolean not null default false,
+  replied_at timestamptz,
+  received_at timestamptz not null default now()
+);
+
+alter table public.marketing_email_replies enable row level security;
+
+drop policy if exists "Admin manage marketing email replies" on public.marketing_email_replies;
+create policy "Admin manage marketing email replies"
+  on public.marketing_email_replies
+  for all
+  to authenticated
+  using (public.is_platform_admin())
+  with check (public.is_platform_admin());
+```

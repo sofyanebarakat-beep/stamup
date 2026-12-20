@@ -2244,6 +2244,14 @@ window.StamupAdminWorkspace = (function () {
     lastNotice: null,
     seqSteps: null,
     seqNotice: null,
+    forceActive: false,
+    repQ: '',
+    repFilter: 'all',
+    repAddOpen: false,
+    repOpenReplyId: '',
+    repNotice: null,
+    useInboundReplyTo: false,
+    inboundAddress: 'reponses@partners.sbmarketing.fr',
     initialized: false
   };
   var MKT_SEQ_STORAGE = 'stamup_mkt_seq_v1';
@@ -2255,6 +2263,7 @@ window.StamupAdminWorkspace = (function () {
         dayLabel: 'Jour 0 · Bienvenue',
         title: 'E-mail de bienvenue commerce',
         badge: 'Démarrage',
+        skipWhenActive: false,
         subject: 'Bienvenue chez Stamup · {{commerce}} — votre carte de fidélité est prête',
         heading: 'Bienvenue dans la famille Stamup',
         body: 'Bonjour {{commerce}},\n\nToute l’équipe Stamup vous souhaite la bienvenue !\n\nVotre espace fidélité est désormais prêt. Voici tout ce qui vous attend dès aujourd’hui :\n\n• Votre carte de fidélité digitale compatible Apple Wallet & Google Wallet\n• Votre Kit Marketing à imprimer (affiche A6 et stickers QR code)\n• Votre accès rapide sur téléphone ou tablette sans mot de passe\n\nOuvrez votre tableau de bord ci-dessous pour découvrir votre carte.',
@@ -2266,7 +2275,8 @@ window.StamupAdminWorkspace = (function () {
         id: 'seq_setup',
         dayLabel: 'Jour +2 · Mise en route',
         title: 'Kit QR & vérification de la fiche',
-        badge: 'Suivi #2',
+        badge: 'Si non actif',
+        skipWhenActive: true,
         subject: 'Posez votre QR code en caisse en 2 minutes · {{commerce}}',
         heading: 'Votre Kit Marketing prêt à imprimer',
         body: 'Bonjour {{commerce}},\n\nAvez-vous déjà téléchargé votre affiche de caisse et vos stickers QR code ?\n\n1. Imprimez votre affiche A6 depuis l’onglet « Kit Marketing »\n2. Vérifiez l’adresse et la position GPS de votre boutique dans « Paramètres » (indispensable pour les notifications à 100 m)\n\nBesoin d’un coup de main pour l’installation ? Répondez directement à cet e-mail.',
@@ -2279,6 +2289,7 @@ window.StamupAdminWorkspace = (function () {
         dayLabel: 'Jour +5 · Premiers clients',
         title: 'Premiers scans & Avis Google',
         badge: 'Suivi #3',
+        skipWhenActive: false,
         subject: 'La phrase simple pour récolter vos 20 premiers clients fidèles · {{commerce}}',
         heading: 'Transformez chaque passage en habitué',
         body: 'Bonjour {{commerce}},\n\nLes commerces qui performent le plus utilisent simplement cette phrase au moment du paiement :\n\n« Scannez ici pour votre carte fidélité sur téléphone, votre 1er tampon est offert ! »\n\nEn plus, chaque client satisfait peut être invité automatiquement à laisser un avis 5★ sur votre fiche Google.',
@@ -2291,6 +2302,7 @@ window.StamupAdminWorkspace = (function () {
         dayLabel: 'Jour +10 · Campagnes',
         title: 'Première campagne E-mail & Wallet',
         badge: 'Suivi #4',
+        skipWhenActive: false,
         subject: 'Faites revenir vos clients cette semaine · {{commerce}}',
         heading: 'Lancez votre 1re offre client en 30 secondes',
         body: 'Bonjour {{commerce}},\n\nVos premiers clients ont ajouté leur carte ? Profitez-en pour leur envoyer une offre ciblée (nouveau produit, week-end spécial ou avantage VIP) directement par e-mail et notification Apple / Google Wallet.\n\nUn message court envoyé le jeudi ou le vendredi booste immédiatement les visites du week-end.',
@@ -2303,6 +2315,7 @@ window.StamupAdminWorkspace = (function () {
         dayLabel: 'Jour +18 · Bilan',
         title: 'Bilan personnalisé & croissance',
         badge: 'Suivi #5',
+        skipWhenActive: false,
         subject: 'Votre bilan Stamup — besoin d’un coup de main · {{commerce}} ?',
         heading: 'Faisons le point sur vos résultats',
         body: 'Bonjour {{commerce}},\n\nCela fait déjà quelques semaines que votre programme fidélité est lancé.\n\nSouhaitez-vous que l’on ajuste le design de votre carte, que l’on active Geo Push ou que l’on regarde vos statistiques ensemble (Bloom / Grow : SEO local, réseaux sociaux, calendrier éditorial) ?\n\nRépondez simplement à ce message, je m’en occupe avec vous.',
@@ -2320,13 +2333,30 @@ window.StamupAdminWorkspace = (function () {
       if (raw) {
         var parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length) {
-          mktState.seqSteps = parsed;
+          mktState.seqSteps = parsed.map(function (st) {
+            if (st && st.id === 'seq_setup' && st.skipWhenActive == null) st.skipWhenActive = true;
+            return st;
+          });
           return mktState.seqSteps;
         }
       }
     } catch (_) {}
     mktState.seqSteps = mktDefaultSequence();
     return mktState.seqSteps;
+  }
+
+  function mktShopActivation(state, clientId) {
+    if (!clientId) {
+      return { hasShop: false, isProgramActive: mktState.forceActive, hasGps: mktState.forceActive, visitsCount: 0, membersCount: 0, isReady: !!mktState.forceActive };
+    }
+    var p = (state.profiles || []).find(function (x) { return x.id === clientId; }) || null;
+    var pr = (state.programs || []).find(function (x) { return x.establishment_id === clientId; }) || null;
+    var visitsCount = (state.visits || []).filter(function (v) { return v.establishment_id === clientId; }).length;
+    var membersCount = (state.members || []).filter(function (m) { return m.establishment_id === clientId; }).length;
+    var isProgramActive = !!(pr && pr.status === 'active');
+    var hasGps = !!(p && p.latitude != null && p.longitude != null);
+    var isReady = !!(isProgramActive && (hasGps || visitsCount > 0));
+    return { hasShop: true, isProgramActive: isProgramActive, hasGps: hasGps, visitsCount: visitsCount, membersCount: membersCount, isReady: isReady };
   }
 
   function mktSaveSequence() {
@@ -2415,6 +2445,65 @@ window.StamupAdminWorkspace = (function () {
     '});'
   ].join('\n');
 
+  var MKT_REPLIES_SQL = [
+    'create table if not exists public.marketing_email_replies (',
+    '  id uuid primary key default gen_random_uuid(),',
+    '  resend_email_id text unique,',
+    '  from_email text not null,',
+    '  from_name text,',
+    '  to_email text,',
+    '  subject text not null,',
+    '  body_text text,',
+    '  body_html text,',
+    '  establishment_id uuid references public.butcher_profiles(id) on delete set null,',
+    '  tracking_id uuid references public.marketing_email_tracking(id) on delete set null,',
+    '  is_read boolean not null default false,',
+    '  replied_at timestamptz,',
+    '  received_at timestamptz not null default now()',
+    ');',
+    'alter table public.marketing_email_replies enable row level security;',
+    'drop policy if exists "Admin manage marketing email replies" on public.marketing_email_replies;',
+    'create policy "Admin manage marketing email replies" on public.marketing_email_replies for all to authenticated using (public.is_platform_admin()) with check (public.is_platform_admin());'
+  ].join('\n');
+
+  var MKT_INBOUND_FN = [
+    '// Edge Function: loyalty-email-inbound (Verify JWT = OFF)',
+    '// Dans Resend -> Webhooks -> Add Endpoint -> event "email.received" -> URL de cette fonction.',
+    'import { createClient } from "npm:@supabase/supabase-js@2";',
+    'const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });',
+    'const cleanEmail = (v: string) => { const m = /<([^>]+)>/.exec(v || ""); return (m ? m[1] : v || "").trim().toLowerCase(); };',
+    'const cleanName = (v: string) => { const m = /^([^<]+)</.exec(v || ""); return m ? m[1].replace(/["\']/g, "").trim() : ""; };',
+    'Deno.serve(async (req) => {',
+    '  if (req.method !== "POST") return new Response("ok");',
+    '  const payload = await req.json().catch(() => ({}));',
+    '  const ev = payload.data && typeof payload.data === "object" ? payload.data : payload;',
+    '  const emailId = String(ev.email_id || ev.id || "").trim();',
+    '  let text = String(ev.text || ev.body_text || ""), html = String(ev.html || ev.body_html || "");',
+    '  const resendKey = Deno.env.get("RESEND_API_KEY") || "";',
+    '  if (emailId && !text && !html && resendKey) {',
+    '    const r = await fetch("https://api.resend.com/emails/receiving/" + encodeURIComponent(emailId), { headers: { Authorization: "Bearer " + resendKey } });',
+    '    if (r.ok) { const full = await r.json(); text = String(full.text || ""); html = String(full.html || ""); }',
+    '  }',
+    '  const fromRaw = String(ev.from || ev.from_email || ""), fromEmail = cleanEmail(fromRaw);',
+    '  if (!fromEmail) return new Response(JSON.stringify({ ok: false, error: "missing_from" }), { status: 400 });',
+    '  const toRaw = Array.isArray(ev.to) ? ev.to[0] : (ev.to || ev.to_email || "");',
+    '  const { data: tracked } = await db.from("marketing_email_tracking").select("id,establishment_id").ilike("to_email", fromEmail).order("sent_at", { ascending: false }).limit(1).maybeSingle();',
+    '  const { error } = await db.from("marketing_email_replies").upsert({',
+    '    resend_email_id: emailId || ("in_" + Date.now()),',
+    '    from_email: fromEmail,',
+    '    from_name: cleanName(fromRaw) || String(ev.from_name || "") || null,',
+    '    to_email: cleanEmail(String(toRaw)) || null,',
+    '    subject: String(ev.subject || "(Sans objet)").slice(0, 240),',
+    '    body_text: text.slice(0, 20000) || null,',
+    '    body_html: html.slice(0, 40000) || null,',
+    '    establishment_id: tracked?.establishment_id || null,',
+    '    tracking_id: tracked?.id || null,',
+    '    received_at: String(ev.created_at || payload.created_at || new Date().toISOString())',
+    '  }, { onConflict: "resend_email_id" });',
+    '  return new Response(JSON.stringify({ ok: !error, error: error?.message }), { headers: { "Content-Type": "application/json" } });',
+    '});'
+  ].join('\n');
+
   function mktTemplateCopy(ctx, key, shopName, accessUrl) {
     var sName = String(shopName || '').trim();
     if (key === 'welcome') {
@@ -2487,6 +2576,7 @@ window.StamupAdminWorkspace = (function () {
 
   async function mktSendMailItem(ctx, opts) {
     var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+    var replyTarget = opts.replyTo || (mktState.useInboundReplyTo && mktState.inboundAddress) || replyCc;
     var cleanHtml = ctx.buildEmailHtml(opts.copy);
     var hasCustomEmail = !!opts.toEmail;
     var token = opts.trackEnabled ? mktNewToken() : '';
@@ -2495,7 +2585,7 @@ window.StamupAdminWorkspace = (function () {
       return await ctx.invoke({
         action: 'send_custom_email',
         from: opts.from,
-        reply_to: replyCc,
+        reply_to: replyTarget,
         cc: [replyCc],
         target: hasCustomEmail ? 'custom' : 'single_shop',
         establishment_id: hasCustomEmail ? null : opts.clientId,
@@ -2516,7 +2606,7 @@ window.StamupAdminWorkspace = (function () {
           client_name: opts.clientName,
           template_key: opts.templateKey || 'custom',
           from: opts.from,
-          reply_to: replyCc,
+          reply_to: replyTarget,
           cc: [replyCc],
           target: hasCustomEmail ? 'custom' : 'single_shop',
           establishment_id: opts.clientId || null,
@@ -2623,10 +2713,13 @@ window.StamupAdminWorkspace = (function () {
     ) : '';
 
     var seqSteps = mktLoadSequence();
+    var replies = state.marketingReplies || [];
+    var unreadReplies = replies.filter(function (x) { return !x.is_read; }).length;
     var tabsHtml = '<div class="cr-main-tabs" role="tablist" aria-label="Marketing Commerce">' +
       '<button type="button" role="tab" data-mkt-tab="send" aria-selected="' + (mktState.tab === 'send') + '">✉️ Envoyer un e-mail</button>' +
       '<button type="button" role="tab" data-mkt-tab="sequence" aria-selected="' + (mktState.tab === 'sequence') + '">🔁 Follow e-mail Marketing (' + seqSteps.length + ')</button>' +
       '<button type="button" role="tab" data-mkt-tab="tracking" aria-selected="' + (mktState.tab === 'tracking') + '">📊 Tracking' + (totalSent ? ' (' + totalSent + ')' : '') + '</button>' +
+      '<button type="button" role="tab" data-mkt-tab="replies" aria-selected="' + (mktState.tab === 'replies') + '">📥 Réponses' + (unreadReplies ? ' (' + unreadReplies + ' non lue' + (unreadReplies > 1 ? 's' : '') + ')' : (replies.length ? ' (' + replies.length + ')' : '')) + '</button>' +
     '</div>';
 
     var sendPaneHtml = '<div class="mkt-split" data-mkt-pane="send"' + (mktState.tab === 'send' ? '' : ' hidden') + '>' +
@@ -2668,32 +2761,70 @@ window.StamupAdminWorkspace = (function () {
       '</section>' +
     '</div>';
 
-    var sequenceProgressHtml = '<div class="mkt-seq-progress">' + seqSteps.map(function (st, idx) {
+    var shopAct = mktShopActivation(state, mktState.clientId);
+    var firstUnsentIdx = -1;
+    var stepMetaList = seqSteps.map(function (st, idx) {
       var sentRow = mktFindSeqLog(logs, st.id, mktState.clientId, mktState.toEmail);
+      var isSkipped = !!(st.skipWhenActive && shopAct.isReady && !sentRow);
+      if (firstUnsentIdx === -1 && !sentRow && !isSkipped) firstUnsentIdx = idx;
+      return { st: st, idx: idx, sentRow: sentRow, isSkipped: isSkipped };
+    });
+    var nextRecMeta = firstUnsentIdx >= 0 ? stepMetaList[firstUnsentIdx] : null;
+    var skippedToFive = stepMetaList.some(function (m) { return m.st.id === 'seq_setup' && m.isSkipped; });
+
+    var activationBarHtml = '<div class="mkt-act-bar">' +
+      '<div class="mkt-act-pills">' +
+        '<strong>Statut commerce :</strong>' +
+        (shopAct.hasShop
+          ? ('<span class="seo-pill' + (shopAct.isProgramActive ? '" style="background:#DCFCE7;color:#15803D">✓ Carte active' : ' is-draft">Carte non activée') + '</span>' +
+             '<span class="seo-pill' + (shopAct.hasGps ? '" style="background:#DCFCE7;color:#15803D">✓ GPS vérifié' : ' is-draft">GPS manquant') + '</span>' +
+             '<span class="seo-pill">' + shopAct.visitsCount + ' scan' + (shopAct.visitsCount > 1 ? 's' : '') + ' · ' + shopAct.membersCount + ' client' + (shopAct.membersCount > 1 ? 's' : '') + '</span>' +
+             (skippedToFive ? '<span class="mkt-track-pill is-clicked">⚡ Jour +2 ignoré → Jour +5 recommandé</span>' : ''))
+          : ('<label class="check-line"><input type="checkbox" data-seq-force-active' + (mktState.forceActive ? ' checked' : '') + '><span>Commerce déjà actif (carte &amp; GPS OK) → ignorer Jour +2 et envoyer Jour +5</span></label>')) +
+      '</div>' +
+      (nextRecMeta
+        ? '<button type="button" class="lp-primary green" data-seq-send-next="' + e(nextRecMeta.st.id) + '">✉️ Envoyer l’étape recommandée (Étape ' + (nextRecMeta.idx + 1) + ' · ' + e(nextRecMeta.st.dayLabel) + ')</button>'
+        : '<span class="mkt-track-pill is-opened">✓ Toute la série a été envoyée</span>') +
+    '</div>';
+
+    var sequenceProgressHtml = '<div class="mkt-seq-progress">' + stepMetaList.map(function (meta) {
+      var st = meta.st, idx = meta.idx, sentRow = meta.sentRow;
       var opens = sentRow ? (Number(sentRow.open_count) || 0) : 0;
-      var cls = opens > 0 ? ' is-opened' : (sentRow ? ' is-sent' : '');
-      var stateIcon = opens > 0 ? '✓ Ouvert · ' : (sentRow ? '✓ Envoyé · ' : '');
+      var isNext = nextRecMeta && nextRecMeta.st.id === st.id;
+      var cls = meta.isSkipped ? ' is-skipped' : (opens > 0 ? ' is-opened' : (sentRow ? ' is-sent' : (isNext ? ' is-next' : '')));
+      var stateIcon = meta.isSkipped ? '↷ Ignoré · ' : (opens > 0 ? '✓ Ouvert · ' : (sentRow ? '✓ Envoyé · ' : (isNext ? '⭐ ' : '')));
       return (idx > 0 ? '<span class="mkt-seq-arrow" aria-hidden="true">→</span>' : '') +
         '<button type="button" class="mkt-seq-pill' + cls + '" data-seq-jump="' + e(st.id) + '">' +
           '<span>' + stateIcon + 'Étape ' + (idx + 1) + ' : ' + e(st.dayLabel) + '</span>' +
         '</button>';
     }).join('') + '</div>';
 
-    var sequenceStackHtml = '<div class="mkt-seq-stack">' + seqSteps.map(function (st, idx) {
-      var sentRow = mktFindSeqLog(logs, st.id, mktState.clientId, mktState.toEmail);
+    var sequenceStackHtml = '<div class="mkt-seq-stack">' + stepMetaList.map(function (meta) {
+      var st = meta.st, idx = meta.idx, sentRow = meta.sentRow, isSkipped = meta.isSkipped;
+      var isRecommended = !!(nextRecMeta && nextRecMeta.st.id === st.id);
       var opens = sentRow ? (Number(sentRow.open_count) || 0) : 0;
       var clicks = sentRow ? (Number(sentRow.click_count) || 0) : 0;
-      var statusPill = sentRow
-        ? (opens > 0
-          ? '<span class="mkt-track-pill is-opened">✓ Envoyé le ' + fmtDate(sentRow.sent_at) + ' · Ouvert ' + opens + '×' + (clicks ? ' · Cliqué ' + clicks + '×' : '') + '</span>'
-          : '<span class="mkt-track-pill is-pending">✓ Envoyé le ' + fmtDate(sentRow.sent_at) + ' · Non ouvert</span>')
-        : '<span class="mkt-track-pill is-pending">Pas encore envoyé à ce commerce</span>';
+      var statusPill = isSkipped
+        ? '<span class="mkt-track-pill is-pending">↷ Ignoré automatiquement (commerce déjà actif)</span>'
+        : (sentRow
+          ? (opens > 0
+            ? '<span class="mkt-track-pill is-opened">✓ Envoyé le ' + fmtDate(sentRow.sent_at) + ' · Ouvert ' + opens + '×' + (clicks ? ' · Cliqué ' + clicks + '×' : '') + '</span>'
+            : '<span class="mkt-track-pill is-pending">✓ Envoyé le ' + fmtDate(sentRow.sent_at) + ' · Non ouvert</span>')
+          : (isRecommended ? '<span class="mkt-track-pill is-clicked">⭐ Prochaine étape recommandée</span>' : '<span class="mkt-track-pill is-pending">Pas encore envoyé à ce commerce</span>'));
       var personalized = mktPersonalizeStep(st, mktState.clientName);
       var connector = idx > 0
-        ? '<div class="mkt-seq-connector" aria-hidden="true"><span>↓ Ensuite · ' + e(st.dayLabel) + '</span></div>'
+        ? '<div class="mkt-seq-connector" aria-hidden="true"><span>↓ ' + (isSkipped ? 'Sautée si actif · ' : 'Ensuite · ') + e(st.dayLabel) + '</span></div>'
         : '';
+      var stageHtml = '<div class="mkt-seq-stage"><iframe class="mkt-seq-iframe' + (mktState.previewMode === 'mobile' ? ' is-mobile' : '') + '" data-seq-frame="' + e(st.id) + '" title="Template e-mail : ' + e(st.title) + '" sandbox></iframe></div>';
+      var cardBody = isSkipped
+        ? '<div class="ws-muted" style="padding:10px 12px;border-radius:10px;background:#F3F0E6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+            '<span>Ce commerce a déjà sa carte active et sa fiche prête : n’envoyez pas l’étape « Mise en route ». Passez directement à <strong>Étape 3 (Jour +5 · Premiers scans &amp; Avis Google)</strong>.</span>' +
+            '<button type="button" class="small-btn dark" data-seq-jump="seq_first_clients">Aller à Jour +5 ↓</button>' +
+          '</div>' +
+          '<details class="mkt-seq-edit"><summary>Voir l’aperçu ignoré / envoyer quand même</summary>' + stageHtml + '</details>'
+        : stageHtml;
       return connector +
-        '<article class="mkt-seq-step" data-seq-step-card="' + e(st.id) + '">' +
+        '<article class="mkt-seq-step' + (isSkipped ? ' is-skipped' : (isRecommended ? ' is-recommended' : '')) + '" data-seq-step-card="' + e(st.id) + '">' +
           '<div class="mkt-seq-head">' +
             '<div class="mkt-seq-title">' +
               '<div class="mkt-seq-num">' + (idx + 1) + '</div>' +
@@ -2705,10 +2836,10 @@ window.StamupAdminWorkspace = (function () {
             '</div>' +
             '<div class="mkt-seq-actions">' +
               '<button type="button" class="small-btn" data-seq-load="' + e(st.id) + '">✏️ Ouvrir dans Envoyer</button>' +
-              '<button type="button" class="lp-primary green" data-seq-send="' + e(st.id) + '">✉️ Envoyer l’étape ' + (idx + 1) + '</button>' +
+              '<button type="button" class="' + (isSkipped ? 'small-btn' : 'lp-primary green') + '" data-seq-send="' + e(st.id) + '">' + (isSkipped ? 'Envoyer quand même' : '✉️ Envoyer l’étape ' + (idx + 1)) + '</button>' +
             '</div>' +
           '</div>' +
-          '<div class="mkt-seq-stage"><iframe class="mkt-seq-iframe' + (mktState.previewMode === 'mobile' ? ' is-mobile' : '') + '" data-seq-frame="' + e(st.id) + '" title="Template e-mail : ' + e(st.title) + '" sandbox></iframe></div>' +
+          cardBody +
           '<details class="mkt-seq-edit">' +
             '<summary>Modifier ce modèle (Étape ' + (idx + 1) + ' · ' + e(st.title) + ')</summary>' +
             '<div class="form-grid" data-seq-edit-grid="' + e(st.id) + '">' +
@@ -2720,6 +2851,7 @@ window.StamupAdminWorkspace = (function () {
               '<label class="lp-field"><span>Texte bouton CTA</span><input data-seq-field="ctaLabel" value="' + e(st.ctaLabel) + '"></label>' +
               '<label class="lp-field"><span>Lien bouton CTA</span><input data-seq-field="ctaUrl" type="url" value="' + e(st.ctaUrl) + '"></label>' +
               '<label class="check-line wide"><input type="checkbox" data-seq-field="stores"' + (st.stores ? ' checked' : '') + '><span>Afficher les badges Google Play &amp; App Store</span></label>' +
+              '<label class="check-line wide"><input type="checkbox" data-seq-field="skipWhenActive"' + (st.skipWhenActive ? ' checked' : '') + '><span>Ignorer automatiquement si le commerce est déjà actif (passer directement à l’étape suivante)</span></label>' +
             '</div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
               '<button type="button" class="small-btn" data-seq-copy="' + e(st.id) + '">Copier le HTML</button>' +
@@ -2732,7 +2864,7 @@ window.StamupAdminWorkspace = (function () {
 
     var sequencePaneHtml = '<div data-mkt-pane="sequence"' + (mktState.tab === 'sequence' ? '' : ' hidden') + '>' +
       '<section class="panel" style="margin-top:16px">' +
-        '<div class="panel-head"><div><h2>Série d’e-mails Follow Commerce</h2><p>Visualisez tous vos modèles d’e-mails les uns à la suite des autres — en commençant par l’e-mail de bienvenue — personnalisez-les et envoyez chaque étape au commerce sélectionné.</p></div>' +
+        '<div class="panel-head"><div><h2>Série d’e-mails Follow Commerce</h2><p>Visualisez tous vos modèles les uns à la suite des autres — si un commerce est déjà actif, <strong>Jour +2</strong> est automatiquement sauté au profit de <strong>Jour +5</strong> puis <strong>Jour +10</strong>.</p></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
             '<div class="mkt-mode-btns"><button type="button" data-seq-vp="desktop" aria-pressed="' + (mktState.previewMode === 'desktop') + '">Bureau</button><button type="button" data-seq-vp="mobile" aria-pressed="' + (mktState.previewMode === 'mobile') + '">Mobile 360px</button></div>' +
             '<button type="button" class="small-btn dark" data-seq-add>+ Ajouter une étape</button>' +
@@ -2746,6 +2878,7 @@ window.StamupAdminWorkspace = (function () {
           '<label class="lp-field"><span>Expéditeur</span><select data-seq-from>' + senders.map(function (s) { return '<option value="' + e(s) + '"' + (mktState.from === s ? ' selected' : '') + '>' + e(s) + '</option>'; }).join('') + '</select></label>' +
           '<label class="lp-field" style="justify-content:end"><span class="check-line" style="margin-top:22px"><input type="checkbox" data-seq-track' + (mktState.trackEnabled ? ' checked' : '') + '><span>Activer le tracking (ouvertures &amp; clics)</span></span></label>' +
         '</div>' +
+        activationBarHtml +
         (mktState.seqNotice ? '<p class="lp-message" role="status" style="color:' + e(mktState.seqNotice.color) + '">' + e(mktState.seqNotice.text) + '</p>' : '') +
         sequenceProgressHtml +
       '</section>' +
@@ -2774,8 +2907,100 @@ window.StamupAdminWorkspace = (function () {
       '</section>' +
     '</div>';
 
-    box.innerHTML = ctx.head('MARKETING COMMERCE', 'Marketing Commerce', 'Personnalisez le nom du client, son e-mail et le message avec aperçu en direct, gérez votre série Follow e-mail Marketing et suivez les ouvertures & clics.') +
-      tabsHtml + sendPaneHtml + sequencePaneHtml + trackingPaneHtml;
+    var repliesQ = (mktState.repQ || '').trim().toLowerCase();
+    var repliedCount = replies.filter(function (x) { return !!x.replied_at; }).length;
+    var identifiedCount = replies.filter(function (x) { return !!x.establishment_id; }).length;
+    var filteredReplies = replies.filter(function (x) {
+      if (mktState.repFilter === 'unread' && x.is_read) return false;
+      if (mktState.repFilter === 'replied' && !x.replied_at) return false;
+      if (repliesQ) {
+        var hay = [x.from_name, x.from_email, x.subject, x.body_text].join(' ').toLowerCase();
+        if (!hay.includes(repliesQ)) return false;
+      }
+      return true;
+    });
+
+    var repliesSetupHtml = '<section class="panel mkt-setup-card" style="margin-top:14px">' +
+      '<div class="panel-head"><div><h2>Recevoir automatiquement les réponses e-mail ici (Resend Receiving)</h2>' +
+        '<p>' + (state.marketingRepliesError
+          ? 'La table <code>marketing_email_replies</code> n’est pas encore détectée (' + e(state.marketingRepliesError) + '). Créez-la et branchez Resend Inbound pour recevoir chaque réponse directement dans cet onglet.'
+          : 'Table <code>marketing_email_replies</code> connectée ✓ · Activez Resend Receiving / Webhook <code>email.received</code> sur <code>loyalty-email-inbound</code> pour recevoir les réponses clients automatiquement.') + '</p></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="small-btn" data-copy-replies-sql>Copier SQL Réponses</button><button type="button" class="small-btn dark" data-copy-inbound-fn>Copier Edge Function loyalty-email-inbound</button></div>' +
+      '</div>' +
+      '<details' + (state.marketingRepliesError ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;font-weight:700">Configuration réception directe (SQL + Edge Function + Resend Inbound)</summary>' +
+        '<pre class="mkt-code">' + e(MKT_REPLIES_SQL) + '</pre>' +
+        '<pre class="mkt-code">' + e(MKT_INBOUND_FN) + '</pre>' +
+        '<p class="field-help" style="margin-top:8px">1. Exécutez le SQL ci-dessus. 2. Déployez <code>loyalty-email-inbound</code> avec <strong>Verify JWT = OFF</strong>. 3. Dans Resend → Webhooks, ajoutez l’URL de <code>loyalty-email-inbound</code> sur l’événement <code>email.received</code> (et activez Receiving sur <code>partners.sbmarketing.fr</code>).</p>' +
+      '</details>' +
+    '</section>';
+
+    var replyCardsHtml = filteredReplies.length ? '<div class="mkt-replies-list">' + filteredReplies.map(function (rp) {
+      var shop = rp.establishment_id ? ((state.profiles || []).find(function (p) { return p.id === rp.establishment_id; }) || null) : null;
+      var senderLabel = (rp.from_name ? rp.from_name + ' · ' : '') + (rp.from_email || '');
+      var bodyPreview = rp.body_text ? e(rp.body_text) : '(Voir le contenu HTML ou aperçu vide)';
+      var isReplyOpen = mktState.repOpenReplyId === String(rp.id);
+      return '<article class="mkt-reply-card' + (!rp.is_read ? ' is-unread' : '') + '" data-mkt-reply-card="' + e(rp.id) + '">' +
+        '<div class="mkt-reply-head">' +
+          '<div style="min-width:0">' +
+            '<div class="mkt-reply-meta">' +
+              (!rp.is_read ? '<span class="mkt-track-pill is-clicked">Nouveau</span>' : '<span class="seo-pill">Lu</span>') +
+              (rp.replied_at ? '<span class="mkt-track-pill is-opened">✓ Répondu le ' + fmtDate(rp.replied_at) + '</span>' : '') +
+              (shop ? '<span class="seo-pill">' + e(shop.business_name) + '</span>' : '') +
+              '<span>Reçu le ' + fmtDate(rp.received_at) + '</span>' +
+            '</div>' +
+            '<h3 style="margin:6px 0 2px">' + e(rp.subject || '(Sans objet)') + '</h3>' +
+            '<div class="mkt-reply-meta"><strong>De : ' + e(senderLabel) + '</strong>' + (rp.to_email ? '<span>→ ' + e(rp.to_email) + '</span>' : '') + '</div>' +
+          '</div>' +
+          '<div class="mkt-seq-actions">' +
+            '<button type="button" class="small-btn" data-rep-mkt-read="' + e(rp.id) + '">' + (rp.is_read ? 'Marquer non lu' : '✓ Marquer lu') + '</button>' +
+            '<button type="button" class="lp-primary green" data-rep-mkt-toggle-reply="' + e(rp.id) + '">↩️ Répondre</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mkt-reply-body">' + bodyPreview + '</div>' +
+        (isReplyOpen
+          ? '<form class="mkt-reply-compose" data-rep-mkt-reply-form="' + e(rp.id) + '">' +
+              '<label class="lp-field"><span>Objet *</span><input name="subject" required maxlength="180" value="' + e(/^re:/i.test(rp.subject || '') ? rp.subject : ('Re: ' + (rp.subject || 'Votre message Stamup'))) + '"></label>' +
+              '<label class="lp-field"><span>Votre réponse à ' + e(rp.from_email) + ' *</span><textarea name="body" rows="4" required maxlength="5000" placeholder="Bonjour' + (shop ? ' ' + e(shop.business_name) : '') + ',\n\nMerci pour votre retour..."></textarea></label>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="small-btn" data-rep-mkt-cancel-reply>Annuler</button><button type="submit" class="lp-primary green">Envoyer la réponse</button></div>' +
+              '<p class="lp-message" data-rep-mkt-reply-msg="' + e(rp.id) + '" role="status"></p>' +
+            '</form>'
+          : '') +
+      '</article>';
+    }).join('') + '</div>' : '<div class="empty-state">Aucune réponse e-mail reçue pour ce filtre pour le moment.</div>';
+
+    var repliesPaneHtml = '<div data-mkt-pane="replies"' + (mktState.tab === 'replies' ? '' : ' hidden') + '>' +
+      '<section class="stats-grid" style="margin-top:16px">' +
+        '<article class="stat-card"><small>Réponses reçues</small><strong>' + replies.length + '</strong><span>Boîte Marketing Commerce</span></article>' +
+        '<article class="stat-card"><small>Non lues</small><strong>' + unreadReplies + '</strong><span>À traiter</span></article>' +
+        '<article class="stat-card"><small>Répondues</small><strong>' + repliedCount + '</strong><span>Échanges suivis</span></article>' +
+        '<article class="stat-card"><small>Commerces identifiés</small><strong>' + identifiedCount + '</strong><span>Rapprochés automatiquement</span></article>' +
+      '</section>' +
+      repliesSetupHtml +
+      '<section class="panel"><div class="panel-head"><div><h2>Boîte de réception · Réponses e-mail</h2><p>Toutes les réponses des commerces à vos campagnes et séquences Follow e-mail Marketing.</p></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="small-btn" data-rep-mkt-add>+ Enregistrer une réponse</button><button type="button" class="small-btn dark" data-rep-mkt-refresh>↻ Actualiser</button></div></div>' +
+        (mktState.repAddOpen
+          ? '<form class="mkt-reply-compose" style="margin-bottom:14px" data-rep-mkt-add-form><div class="form-grid">' +
+              '<label class="lp-field"><span>E-mail de l’expéditeur *</span><input name="from_email" type="email" required placeholder="client@commerce.fr"></label>' +
+              '<label class="lp-field"><span>Nom / Commerce</span><input name="from_name" placeholder="Ex. Boucherie de la Gare"></label>' +
+              '<label class="lp-field wide"><span>Objet *</span><input name="subject" required placeholder="Re: Bienvenue chez Stamup"></label>' +
+              '<label class="lp-field wide"><span>Message reçu *</span><textarea name="body_text" rows="3" required placeholder="Collez ici la réponse reçue par e-mail…"></textarea></label>' +
+            '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="small-btn" data-rep-mkt-add-cancel>Annuler</button><button type="submit" class="lp-primary green">Enregistrer dans Réponses</button></div><p class="lp-message" data-rep-mkt-add-msg role="status"></p></form>'
+          : '') +
+        (mktState.repNotice ? '<p class="lp-message" role="status" style="color:' + e(mktState.repNotice.color) + '">' + e(mktState.repNotice.text) + '</p>' : '') +
+        '<div class="ws-cal-controls" style="margin-bottom:12px">' +
+          '<input type="search" data-rep-mkt-search value="' + e(mktState.repQ) + '" placeholder="Rechercher par commerce, e-mail, objet ou message…" style="flex:1;min-width:220px">' +
+        '</div>' +
+        '<div class="cr-filters" role="tablist" aria-label="Filtrer les réponses">' +
+          [['all', 'Toutes', replies.length], ['unread', 'Non lues', unreadReplies], ['replied', 'Répondues', repliedCount]].map(function (f) {
+            return '<button type="button" role="tab" class="cr-filter" data-rep-mkt-filter="' + f[0] + '" aria-selected="' + (mktState.repFilter === f[0]) + '">' + f[1] + ' <b>' + f[2] + '</b></button>';
+          }).join('') +
+        '</div>' +
+        replyCardsHtml +
+      '</section>' +
+    '</div>';
+
+    box.innerHTML = ctx.head('MARKETING COMMERCE', 'Marketing Commerce', 'Personnalisez le nom du client, son e-mail et le message, pilotez votre série Follow e-mail Marketing, suivez les clics et gérez vos réponses.') +
+      tabsHtml + sendPaneHtml + sequencePaneHtml + trackingPaneHtml + repliesPaneHtml;
 
     // Bind Tabs
     box.querySelectorAll('[data-mkt-tab]').forEach(function (btn) {
@@ -2792,6 +3017,16 @@ window.StamupAdminWorkspace = (function () {
     if (copyFnBtn) copyFnBtn.onclick = async function () {
       await navigator.clipboard.writeText(MKT_TRACK_FN);
       this.textContent = 'Code loyalty-track copié ✓';
+    };
+    var copyRepliesSqlBtn = box.querySelector('[data-copy-replies-sql]');
+    if (copyRepliesSqlBtn) copyRepliesSqlBtn.onclick = async function () {
+      await navigator.clipboard.writeText(MKT_REPLIES_SQL);
+      this.textContent = 'SQL Réponses copié ✓';
+    };
+    var copyInboundFnBtn = box.querySelector('[data-copy-inbound-fn]');
+    if (copyInboundFnBtn) copyInboundFnBtn.onclick = async function () {
+      await navigator.clipboard.writeText(MKT_INBOUND_FN);
+      this.textContent = 'Code loyalty-email-inbound copié ✓';
     };
 
     // Bind Composer
@@ -3034,6 +3269,16 @@ window.StamupAdminWorkspace = (function () {
     if (seqFrom) seqFrom.onchange = function () { mktState.from = this.value; };
     if (seqTrack) seqTrack.onchange = function () { mktState.trackEnabled = !!this.checked; };
 
+    var seqForceActive = box.querySelector('[data-seq-force-active]');
+    if (seqForceActive) seqForceActive.onchange = function () {
+      mktState.forceActive = !!this.checked;
+      renderMarketing(ctx);
+    };
+    var seqSendNextBtn = box.querySelector('[data-seq-send-next]');
+    if (seqSendNextBtn) seqSendNextBtn.onclick = function () {
+      var targetBtn = box.querySelector('[data-seq-send="' + seqSendNextBtn.dataset.seqSendNext + '"]');
+      if (targetBtn) targetBtn.click();
+    };
     box.querySelectorAll('[data-seq-vp]').forEach(function (btn) {
       btn.onclick = function () {
         mktState.previewMode = btn.dataset.seqVp;
@@ -3219,6 +3464,107 @@ window.StamupAdminWorkspace = (function () {
         mktState.ctaUrl = row.cta_url || mktState.ctaUrl;
         mktState.body = mktSyncGreetingName(mktState.body, mktState.clientName);
         renderMarketing(ctx);
+      };
+    });
+
+    // Bind Réponses (Inbox) Tab Controls
+    mktState.repNotice = null;
+    var repRefreshBtn = box.querySelector('[data-rep-mkt-refresh]');
+    if (repRefreshBtn) repRefreshBtn.onclick = async function () {
+      repRefreshBtn.disabled = true; repRefreshBtn.textContent = 'Actualisation…';
+      await ctx.reload();
+      mktState.tab = 'replies';
+      renderMarketing(ctx);
+    };
+    var repSearchInp = box.querySelector('[data-rep-mkt-search]');
+    if (repSearchInp) repSearchInp.oninput = function () {
+      mktState.repQ = this.value;
+      renderMarketing(ctx);
+      var el = box.querySelector('[data-rep-mkt-search]');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    box.querySelectorAll('[data-rep-mkt-filter]').forEach(function (b) {
+      b.onclick = function () { mktState.repFilter = b.dataset.repMktFilter; renderMarketing(ctx); };
+    });
+    var repAddBtn = box.querySelector('[data-rep-mkt-add]');
+    if (repAddBtn) repAddBtn.onclick = function () { mktState.repAddOpen = !mktState.repAddOpen; renderMarketing(ctx); };
+    var repAddCancel = box.querySelector('[data-rep-mkt-add-cancel]');
+    if (repAddCancel) repAddCancel.onclick = function () { mktState.repAddOpen = false; renderMarketing(ctx); };
+    var repAddForm = box.querySelector('[data-rep-mkt-add-form]');
+    if (repAddForm) repAddForm.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(repAddForm), msg = repAddForm.querySelector('[data-rep-mkt-add-msg]'), btn = repAddForm.querySelector('[type=submit]');
+      var fromEmail = String(fd.get('from_email') || '').trim().toLowerCase();
+      var matchedTrack = (state.marketingEmails || []).find(function (m) { return String(m.to_email || '').toLowerCase() === fromEmail; });
+      btn.disabled = true; msg.textContent = '';
+      var ins = await ctx.db.from('marketing_email_replies').insert({
+        resend_email_id: 'manual_' + Date.now(),
+        from_email: fromEmail,
+        from_name: String(fd.get('from_name') || '').trim() || null,
+        subject: String(fd.get('subject') || '').trim(),
+        body_text: String(fd.get('body_text') || '').trim(),
+        establishment_id: (matchedTrack && matchedTrack.establishment_id) || null,
+        tracking_id: (matchedTrack && matchedTrack.id) || null,
+        is_read: false,
+        received_at: new Date().toISOString()
+      });
+      btn.disabled = false;
+      if (ins.error) { msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + ins.error.message; return; }
+      mktState.repAddOpen = false;
+      mktState.repNotice = { color: '#15803D', text: 'Réponse enregistrée dans la boîte de réception ✓' };
+      await ctx.reload();
+    };
+    box.querySelectorAll('[data-rep-mkt-read]').forEach(function (b) {
+      b.onclick = async function () {
+        var row = replies.find(function (x) { return String(x.id) === String(b.dataset.repMktRead); });
+        if (!row) return;
+        await ctx.db.from('marketing_email_replies').update({ is_read: !row.is_read }).eq('id', row.id);
+        await ctx.reload();
+      };
+    });
+    box.querySelectorAll('[data-rep-mkt-toggle-reply]').forEach(function (b) {
+      b.onclick = function () {
+        var id = String(b.dataset.repMktToggleReply);
+        mktState.repOpenReplyId = mktState.repOpenReplyId === id ? '' : id;
+        renderMarketing(ctx);
+      };
+    });
+    var repCancelReply = box.querySelector('[data-rep-mkt-cancel-reply]');
+    if (repCancelReply) repCancelReply.onclick = function () { mktState.repOpenReplyId = ''; renderMarketing(ctx); };
+    box.querySelectorAll('[data-rep-mkt-reply-form]').forEach(function (f) {
+      f.onsubmit = async function (ev) {
+        ev.preventDefault();
+        var id = String(f.dataset.repMktReplyForm), row = replies.find(function (x) { return String(x.id) === id; });
+        if (!row) return;
+        var msg = f.querySelector('[data-rep-mkt-reply-msg]'), btn = f.querySelector('[type=submit]');
+        var fd = new FormData(f);
+        var shop = row.establishment_id ? ((state.profiles || []).find(function (p) { return p.id === row.establishment_id; }) || null) : null;
+        btn.disabled = true; btn.textContent = 'Envoi…'; msg.textContent = '';
+        try {
+          await mktSendMailItem(ctx, {
+            clientId: row.establishment_id || '',
+            clientName: (shop && shop.business_name) || row.from_name || row.from_email,
+            toEmail: row.from_email,
+            from: mktState.from,
+            templateKey: 'reply',
+            trackEnabled: mktState.trackEnabled,
+            copy: {
+              subject: String(fd.get('subject') || '').trim(),
+              heading: 'Réponse de l’équipe Stamup',
+              body: String(fd.get('body') || '').trim(),
+              ctaLabel: 'Ouvrir mon espace Stamup →',
+              ctaUrl: 'https://stamup.app/loyalty/',
+              stores: false
+            }
+          });
+          await ctx.db.from('marketing_email_replies').update({ is_read: true, replied_at: new Date().toISOString() }).eq('id', row.id);
+          mktState.repOpenReplyId = '';
+          mktState.repNotice = { color: '#15803D', text: 'Réponse envoyée à ' + row.from_email + ' ✓' };
+          await ctx.reload();
+        } catch (err) {
+          btn.disabled = false; btn.textContent = 'Envoyer la réponse';
+          msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + (err && err.message ? err.message : 'envoi impossible');
+        }
       };
     });
   }
