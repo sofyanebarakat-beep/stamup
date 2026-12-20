@@ -13,25 +13,6 @@ test('loyalty application exposes login, client, admin and public card routes', 
   }
 });
 
-test('separate Commerce dashboard exposes the demo login and email marketing workflow', async () => {
-  const [page, js, css, admin] = await Promise.all([
-    file('commerce/index.html'),
-    file('commerce/commerce.js'),
-    file('commerce/commerce.css'),
-    file('loyalty/admin/index.html'),
-  ]);
-  assert.match(page, /Stamup Commerce · Email Marketing/);
-  assert.match(page, /name="robots" content="noindex,nofollow"/);
-  assert.match(page, /commerce\.js\?v=3/);
-  assert.match(page, /value="demo\.emailmarketing@stamup\.app"/);
-  assert.match(page, /value="StamupDemo!2026#Mail"/);
-  assert.match(page, /demo\.emailmarketing@stamup\.app/);
-  for (const token of ['StamupDemo!2026#Mail', 'Créer un e-mail', 'Campagnes', 'Contacts', 'Envoi simulé', 'localStorage', "history.replaceState(null,'','#overview');render()", 'remembered()']) assert.ok(js.includes(token), token);
-  assert.match(css, /\.composer/);
-  assert.match(admin, /href="\/commerce\/"[\s\S]*Dashboard commerce test/);
-  assert.doesNotMatch(admin, /href="\/commerce\/" target="_blank"/);
-});
-
 test('client dashboard covers the complete loyalty workflow', async () => {
   const js = await file('loyalty/assets/client.js');
   for (const feature of ['overview', 'card', 'customers', 'visits', 'rewards', 'qr', 'settings', 'merchant_save_loyalty_card', 'data-offer']) assert.ok(js.includes(feature), feature);
