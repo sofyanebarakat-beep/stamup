@@ -422,7 +422,7 @@ function appAccessEmailCopy(shopName,accessUrl){
   };
 }
 async function sendAppAccessEmailToShop(cid,shopName,accessUrl){
-  var replyCc=(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com';
+  var replyCc=(cfg&&cfg.adminEmail)||'hi@stamup.app';
   var copy=appAccessEmailCopy(shopName,accessUrl);
   return await invoke({
     action:'send_custom_email',
@@ -514,7 +514,7 @@ function pushBroadcasts(){
 }
 // Super Admin branded Stamup email composer (#email).
 function emailBroadcasts(){
-  var replyCc=(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com';
+  var replyCc=(cfg&&cfg.adminEmail)||'hi@stamup.app';
   var senders=[
     ['Stamup <admin@partners.sbmarketing.fr>','Stamup <admin@partners.sbmarketing.fr>'],
     ['Stamup <hi@stamup.app>','Stamup <hi@stamup.app>'],
@@ -613,5 +613,5 @@ function emailBroadcasts(){
     b.disabled=false;b.textContent='Envoyer l’e-mail';
   };
 }
-function wsCtx(){return{box:box,db:db,state:state,head:head,reload:load,invoke:invoke,buildEmailHtml:buildEmailHtml,appAccessEmailCopy:appAccessEmailCopy,APP_STORES:APP_STORES,cfg:cfg,replyCc:(cfg&&cfg.adminEmail)||'sofyanebarakat@gmail.com'}}
+function wsCtx(){return{box:box,db:db,state:state,head:head,reload:load,invoke:invoke,buildEmailHtml:buildEmailHtml,appAccessEmailCopy:appAccessEmailCopy,APP_STORES:APP_STORES,cfg:cfg,replyCc:(cfg&&cfg.adminEmail)||'hi@stamup.app'}}
 function route(){var r=(location.hash||'#overview').slice(1);return names[r]?r:'overview'}function render(quiet){quiet=quiet===true;var focus=quiet&&document.activeElement&&document.activeElement.matches('[data-scan-search]')?document.activeElement.selectionStart:null,edit=/^#edit\/([0-9a-f-]+)$/i.exec(location.hash),print=/^#print\/([0-9a-f-]+)$/i.exec(location.hash),r=edit||print?'designs':route();cardCount();document.querySelector('[data-page-title]').textContent=names[r];document.querySelectorAll('[data-route]').forEach(function(a){a.classList.toggle('active',a.dataset.route===r)});if(edit)editor(edit[1]);else if(print)printStudio(print[1]);else ({overview:overview,leads:leads,designs:designs,businesses:businesses,create:create,activity:activity,push:pushBroadcasts,email:emailBroadcasts,marketing:function(){window.StamupAdminWorkspace.marketing(wsCtx())},features:function(){window.StamupAdminWorkspace.features(wsCtx())},content:function(){window.StamupAdminWorkspace.content(wsCtx())},reports:function(){window.StamupAdminWorkspace.reports(wsCtx())},seo:function(){window.StamupAdminWorkspace.seo(wsCtx())},credits:function(){window.StamupAdminWorkspace.credits(wsCtx())},chat:function(){window.StamupAdminWorkspace.chat(wsCtx())}}[r])();if(r==='overview'||r==='businesses')bindActions();if(focus!==null){var search=box.querySelector('[data-scan-search]');if(search){search.focus();search.setSelectionRange(focus,focus)}}if(!quiet)document.body.classList.remove('menu-open')}window.LoyaltyLive.soundButton(document.querySelector('[data-sound]'));window.addEventListener('hashchange',render);document.querySelector('[data-menu]').onclick=function(){document.body.classList.toggle('menu-open')};var closer=document.querySelector('[data-menu-close]');if(closer)closer.onclick=function(){document.body.classList.remove('menu-open')};document.querySelectorAll('[data-logout],[data-logout-menu]').forEach(function(b){b.onclick=async function(){await db.auth.signOut();location.replace('/loyalty/')}});load().catch(function(x){box.innerHTML='<div class="notice error">Impossible de charger la plateforme : '+e(x.message)+'</div>'})})();

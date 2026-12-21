@@ -48,7 +48,6 @@ const rows = [
 
   // Logos
   ["Made for businesses that value customer loyalty", "Pensada para negocios que valoran la fidelidad de sus clientes", "Pensata per le attività che puntano sulla fedeltà dei clienti", "Für Geschäfte, denen Kundenbindung wichtig ist"],
-  ["Examples of brands and sectors; these logos do not imply a customer relationship.", "Ejemplos de marcas y sectores; estos logotipos no implican una relación comercial.", "Esempi di marchi e settori; questi loghi non indicano un rapporto commerciale.", "Beispiele für Marken und Branchen; diese Logos bedeuten keine Kundenbeziehung."],
 
   // Pillars
   ["Build customer loyalty, one visit at a time", "Fideliza a tus clientes, visita a visita", "Fidelizza i tuoi clienti, una visita alla volta", "Kundenbindung aufbauen – Besuch für Besuch"],
