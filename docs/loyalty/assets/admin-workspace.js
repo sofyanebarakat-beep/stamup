@@ -2141,7 +2141,7 @@ window.StamupAdminWorkspace = (function () {
   }
 
   // ---------- 5. Super Admin Direct Messaging (Support / Chat) ----------
-  var chatState = { client: '' };
+  var chatState = { client: '', drafts: {} };
 
   function renderChat(ctx) {
     var box = ctx.box, db = ctx.db, state = ctx.state;
@@ -2206,8 +2206,10 @@ window.StamupAdminWorkspace = (function () {
     var form = box.querySelector('[data-admin-chat-form]');
     if (form && activeShop) {
       var ta = form.elements.body, msgEl = box.querySelector('[data-admin-chat-msg]');
+      ta.value = chatState.drafts[activeShop.id] || '';
+      ta.addEventListener('input', function () { chatState.drafts[activeShop.id] = ta.value; });
       box.querySelectorAll('[data-admin-quick]').forEach(function (b) {
-        b.onclick = function () { ta.value = quickReplies[Number(b.dataset.adminQuick)]; ta.focus(); };
+        b.onclick = function () { ta.value = chatState.drafts[activeShop.id] = quickReplies[Number(b.dataset.adminQuick)]; ta.focus(); };
       });
       ta.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } });
       form.onsubmit = async function (ev) {
@@ -2217,10 +2219,109 @@ window.StamupAdminWorkspace = (function () {
         var r = await db.rpc('send_support_message', { p_body: text, p_client_id: activeShop.id });
         btn.disabled = false; btn.textContent = 'Envoyer';
         if (r.error) { msgEl.style.color = '#c53939'; msgEl.textContent = 'Erreur : ' + r.error.message; return; }
-        ta.value = '';
+        ta.value = ''; delete chatState.drafts[activeShop.id];
         await ctx.reload();
       };
     }
+  }
+
+  // ---------- 5 bis. Online support: messages, credit requests and resources on one page ----------
+  var supState = { tab: 'messages', body: null, sig: '', edit: null, resources: null, note: '' };
+  function supportSig(state) { return (state.chatMessages || []).map(function (m) { return m.id; }).join(); }
+  function renderSupport(ctx) {
+    var box = ctx.box, state = ctx.state;
+    // The same element is kept, so the credit tab can still show its message after a reload.
+    var body = supState.body || (supState.body = document.createElement('div'));
+    var unread = (state.chatMessages || []).filter(function (m) { return m.sender_role === 'client' && !m.read_by_admin; }).length;
+    var waiting = (state.creditRequests || []).filter(function (r) { return r.status === 'pending'; }).length;
+    var tabs = [['messages', 'Messages', unread], ['requests', 'Demandes de crédits', waiting], ['resources', 'Ressources', 0]];
+    box.innerHTML = ctx.head('SUPPORT', 'Support en ligne', 'Répondez aux messages, suivez les demandes de crédits et gérez les ressources de la fenêtre d’aide des commerces.') +
+      '<div class="cr-filters" role="tablist" aria-label="Support en ligne">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" class="cr-filter" data-support-tab="' + t[0] + '" aria-selected="' + (supState.tab === t[0]) + '">' + t[1] + (t[2] ? ' <b>' + t[2] + '</b>' : '') + '</button>';
+      }).join('') + '</div>';
+    box.appendChild(body);
+    box.querySelectorAll('[data-support-tab]').forEach(function (b) { b.onclick = function () { supState.tab = b.dataset.supportTab; supState.edit = null; supState.note = ''; renderSupport(ctx); }; });
+    var inner = Object.assign({}, ctx, { box: body, head: function () { return ''; } });
+    supState.sig = supportSig(state);
+    if (supState.tab === 'requests') renderCredits(inner);
+    else if (supState.tab === 'resources') renderResources(inner);
+    else renderChat(inner);
+  }
+
+  function renderResources(ctx) {
+    var box = ctx.box, db = ctx.db, list = supState.resources;
+    if (!list) {
+      box.innerHTML = '<div class="empty-state">Chargement des ressources…</div>';
+      db.from('support_resources').select('*').order('position').order('created_at').then(function (r) {
+        if (r.error) { box.innerHTML = '<div class="notice error">Ressources indisponibles : ' + e(r.error.message) + '</div>'; return; }
+        supState.resources = r.data || [];
+        if (supState.tab === 'resources') renderResources(ctx);
+      });
+      return;
+    }
+    var x = supState.edit || {};
+    box.innerHTML = '<section class="panel"><div class="panel-head"><div><h2>' + (x.id ? 'Modifier la ressource' : 'Ajouter une ressource') + '</h2><p>Elle apparaît dans la fenêtre d’aide de tous les commerces. Mettez un texte, un lien, ou les deux.</p></div></div>' +
+      '<form data-resource-form><div class="form-grid">' +
+        '<label class="lp-field"><span>Titre</span><input name="title" required minlength="2" maxlength="120" value="' + e(x.title || '') + '" placeholder="Comment changer votre récompense"></label>' +
+        '<label class="lp-field"><span>Lien (page, PDF, vidéo)</span><input type="url" name="url" maxlength="500" pattern="https?://.+" value="' + e(x.url || '') + '" placeholder="https://…"></label>' +
+        '<label class="lp-field wide"><span>Petite description (facultatif)</span><input name="summary" maxlength="200" value="' + e(x.summary || '') + '"></label>' +
+        '<label class="lp-field wide"><span>Texte de l’article (facultatif si vous mettez un lien)</span><textarea name="body" rows="6" maxlength="8000">' + e(x.body || '') + '</textarea></label>' +
+        '<label class="lp-field"><span>Ordre d’affichage</span><input type="number" name="position" min="0" max="999" value="' + e(x.id ? x.position : list.length + 1) + '"></label>' +
+        '<label class="check-line"><input type="checkbox" name="published"' + (x.id && !x.published ? '' : ' checked') + '><span>Visible par les commerces</span></label>' +
+      '</div><div class="form-actions"><button class="lp-primary" type="submit">' + (x.id ? 'Enregistrer' : 'Ajouter la ressource') + '</button>' + (x.id ? '<button class="lp-secondary" type="button" data-resource-cancel>Annuler</button>' : '') + '</div><p class="lp-message" data-resource-msg role="status" style="color:#15803D">' + e(supState.note) + '</p></form></section>' +
+      '<section class="panel"><div class="panel-head"><div><h2>Vos ressources (' + list.length + ')</h2><p>Les guides du centre d’aide Stamup s’affichent déjà à la suite.</p></div></div>' +
+      (list.length ? '<div class="sp-admin-list">' + list.map(function (r) {
+        return '<div class="sp-admin-row"><div><strong>' + e(r.title) + '</strong><small>' + e(r.summary || r.url || String(r.body || '').slice(0, 90)) + '</small></div>' +
+          '<span class="badge ' + (r.published ? 'completed' : 'pending') + '">' + (r.published ? 'Visible' : 'Masquée') + '</span>' +
+          '<button type="button" class="small-btn" data-resource-edit="' + e(r.id) + '">Modifier</button><button type="button" class="small-btn" data-resource-delete="' + e(r.id) + '">Supprimer</button></div>';
+      }).join('') + '</div>' : '<div class="empty-state">Aucune ressource ajoutée pour le moment.</div>') + '</section>';
+    var form = box.querySelector('[data-resource-form]'), msg = box.querySelector('[data-resource-msg]');
+    var again = function (note) { supState.resources = null; supState.edit = null; supState.note = note; renderResources(ctx); };
+    var fail = function (err) { msg.style.color = '#c53939'; msg.textContent = 'Erreur : ' + err.message; };
+    form.onsubmit = async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim() || null; }, btn = form.querySelector('[type=submit]');
+      var row = { title: val('title'), url: val('url'), summary: val('summary'), body: val('body'), position: Number(fd.get('position')) || 0, published: fd.has('published'), updated_at: new Date().toISOString() };
+      if (!row.url && !row.body) return fail({ message: 'mettez un lien ou un texte.' });
+      btn.disabled = true;
+      var r = x.id ? await db.from('support_resources').update(row).eq('id', x.id) : await db.from('support_resources').insert(row);
+      btn.disabled = false;
+      if (r.error) return fail(r.error);
+      again(x.id ? 'Ressource enregistrée ✓' : 'Ressource ajoutée ✓');
+    };
+    var cancel = box.querySelector('[data-resource-cancel]');
+    if (cancel) cancel.onclick = function () { supState.edit = null; supState.note = ''; renderResources(ctx); };
+    var find = function (id) { return list.find(function (r) { return r.id === id; }); };
+    box.querySelectorAll('[data-resource-edit]').forEach(function (b) { b.onclick = function () { supState.edit = find(b.dataset.resourceEdit); supState.note = ''; renderResources(ctx); box.scrollIntoView({ block: 'start' }); }; });
+    box.querySelectorAll('[data-resource-delete]').forEach(function (b) {
+      b.onclick = async function () {
+        var row = find(b.dataset.resourceDelete);
+        if (!row || !window.confirm('Supprimer « ' + row.title + ' » ?')) return;
+        var r = await db.from('support_resources').delete().eq('id', row.id);
+        if (r.error) return fail(r.error);
+        again('Ressource supprimée ✓');
+      };
+    });
+  }
+
+  // New messages arrive without reloading the page; a reply being typed is kept.
+  function watchSupport(getCtx, updateCounts) {
+    var last = 0;
+    setInterval(async function () {
+      var here = location.hash === '#chat';
+      if (document.hidden || Date.now() - last < (here ? 9000 : 55000)) return;
+      last = Date.now();
+      var ctx = getCtx(), r;
+      try { r = await ctx.db.from('client_support_messages').select('*').order('created_at', { ascending: false }).limit(1000); } catch (x) { return; }
+      if (r.error || !r.data) return;
+      ctx.state.chatMessages = r.data.reverse();
+      updateCounts();
+      if (location.hash !== '#chat' || supState.tab !== 'messages' || supportSig(ctx.state) === supState.sig) return;
+      var active = document.activeElement, typing = active && active.closest && active.closest('[data-admin-chat-form]') ? active.selectionStart : null;
+      renderSupport(ctx);
+      var ta = typing === null ? null : ctx.box.querySelector('[data-admin-chat-form] textarea');
+      if (ta) { ta.focus(); ta.setSelectionRange(typing, typing); }
+    }, 10000);
   }
 
   // ---------- 6. Marketing Commerce & Email Tracking ----------
@@ -3569,5 +3670,5 @@ window.StamupAdminWorkspace = (function () {
     });
   }
 
-  return { features: renderFeatures, content: renderContent, reports: renderReports, seo: renderSeoWorkspace, credits: renderCredits, chat: renderChat, marketing: renderMarketing };
+  return { features: renderFeatures, content: renderContent, reports: renderReports, seo: renderSeoWorkspace, credits: renderCredits, chat: renderSupport, watchSupport: watchSupport, marketing: renderMarketing };
 })();

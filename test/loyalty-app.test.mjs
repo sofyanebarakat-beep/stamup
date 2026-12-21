@@ -744,7 +744,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=42/);
+  assert.match(adminHtml, /admin\.js\?v=43/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
@@ -756,8 +756,8 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
-  assert.match(adminHtml, /workspace\.css\?v=39/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
+  assert.match(adminHtml, /workspace\.css\?v=40/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
@@ -783,9 +783,9 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=12/);
-  assert.match(dashHtml, /client\.js\?v=106/);
+  assert.match(dashHtml, /client\.js\?v=107/);
   assert.match(dashHtml, /google\.js\?v=15/);
-  assert.match(dashHtml, /workspace\.css\?v=39/);
+  assert.match(dashHtml, /workspace\.css\?v=40/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -891,8 +891,8 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/dashboard/index.html'),
     file('loyalty/admin/index.html'),
   ]);
-  assert.match(dashHtml, /client\.js\?v=106/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
+  assert.match(dashHtml, /client\.js\?v=107/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -909,9 +909,9 @@ test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start 
     file('loyalty/assets/workspace.css'),
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
-  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
-  assert.match(adminHtml, /admin\.js\?v=42/);
-  assert.match(adminHtml, /workspace\.css\?v=39/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
+  assert.match(adminHtml, /admin\.js\?v=43/);
+  assert.match(adminHtml, /workspace\.css\?v=40/);
   for (const token of ['marketingReplies', 'marketing_email_replies']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
   }
@@ -977,4 +977,14 @@ test('landing pages: sectors instead of brand logos, in the five languages', asy
     assert.match(html, /lc-footer__lead"><strong lang="en"[^>]*>Stamp\. Bloom\. Grow\.<\/strong>/, page);
     assert.doesNotMatch(html, /business-logos|Intermarch|Monoprix|O'Tacos|Pitaya|Columbus|Walima/i, page);
   }
+});
+
+test('Online support: window on the dashboard, one inbox in the super admin, credits followed and resources managed', async () => {
+  const [support, client, ws, admin, dash, adminHtml, css, build] = await Promise.all(['loyalty/assets/support.js', 'loyalty/assets/client.js', 'loyalty/assets/admin-workspace.js', 'loyalty/assets/admin.js', 'loyalty/dashboard/index.html', 'loyalty/admin/index.html', 'loyalty/assets/workspace.css', '../mobile/stamup-merchant/scripts/build-web.mjs'].map(file));
+  assert.ok(dash.indexOf('support.js?v=') > 0 && dash.indexOf('support.js?v=') < dash.indexOf('client.js?v='), 'loaded before client.js'); assert.match(build, /'support\.js'/);
+  for (const token of ['send_support_message', 'mark_support_messages_read', 'support_resources', 'creditRequests', 'staffMembership', 'aria-expanded', 'Escape']) assert.ok(support.includes(token), token);
+  assert.match(client, /syncSupport\(\)/); assert.match(adminHtml, /#chat[\s\S]*Support en ligne/); assert.equal(adminHtml.split('data-route="chat"').length, 2);
+  for (const token of ['Demandes de crédits', 'data-resource-form', 'watchSupport']) assert.ok(ws.includes(token), token); assert.match(admin, /watchSupport\(wsCtx,cardCount\)/); assert.match(css, /\.sp-panel/);
+  // Every guide of the search opens an existing section of the help centre.
+  for (const [, page, id] of support.matchAll(/'([a-z-]+)\/#([a-z-]+)'/g)) assert.ok((await file(`aide/${page}/index.html`)).includes(`id="${id}"`), `${page}#${id}`);
 });
