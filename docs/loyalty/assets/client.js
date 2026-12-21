@@ -1167,6 +1167,7 @@
     }
     function runDetect(){
       if(!navigator.geolocation){msg.style.color='#c53939';msg.textContent='Cet appareil ne donne pas sa position. Utilisez la recherche d’adresse ci-dessous.';return}
+      if(!window.confirm('Stamup va utiliser votre position précise une seule fois pour proposer l’adresse de votre commerce. Si vous confirmez l’adresse, ses coordonnées seront enregistrées avec votre compte pour la protection anti-fraude. Aucun suivi en arrière-plan n’est effectué. Continuer ?'))return;
       setBusy(true);msg.style.color='';msg.textContent='Détection de votre position en cours…';if(confirmBox)confirmBox.hidden=true;if(resultsBox)resultsBox.hidden=true;
       navigator.geolocation.getCurrentPosition(async function(x){
         var c=x.coords,lat=Number(c.latitude.toFixed(6)),lng=Number(c.longitude.toFixed(6)),acc=Math.round(c.accuracy||0);
@@ -1224,6 +1225,7 @@
     var b=content.querySelector('[data-native-push-test]'),msg=content.querySelector('[data-native-push-msg]');
     if(!b||!window.StamupMobile)return;
     b.onclick=async function(){
+      if(!window.confirm('Stamup souhaite vous envoyer des alertes liées à votre compte (visites à valider et récompenses). Si vous acceptez, un identifiant technique de notification sera enregistré avec votre compte et transmis au service de notification de votre téléphone. Vous pouvez retirer cette autorisation dans les réglages Android. Continuer ?'))return;
       buttonBusy(b,true,'Envoi…');msg.textContent='';
       await window.StamupMobile.registerPush();
       var res=await window.StamupMobile.sendTestAlert();
@@ -1232,18 +1234,41 @@
       msg.textContent=res&&res.ok?'Alerte envoyée sur votre téléphone ✓':'Activez les notifications dans les réglages du téléphone (et configurez Firebase FCM).';
     };
   }
+  function privacyLegalPanel(){
+    var native=!!window.StamupMobile;
+    return'<section class="panel"><div class="panel-head"><div><h2>Confidentialité &amp; juridique</h2><p>Vos documents, autorisations et demandes relatives aux données.</p></div></div><div class="form-actions" style="align-items:stretch;flex-direction:column">'+
+      '<a class="lp-secondary" href="https://stamup.app/confidentialite/" target="_blank" rel="noopener">Politique de confidentialité</a>'+
+      '<a class="lp-secondary" href="https://stamup.app/conditions/" target="_blank" rel="noopener">Conditions générales</a>'+
+      (native?'<button class="lp-secondary" type="button" data-manage-permissions>Gérer les autorisations</button>':'<p>Les autorisations se gèrent dans les réglages de votre navigateur.</p>')+
+      (native?'<button class="lp-secondary" type="button" data-enable-notifications>Préférences de notifications</button>':'')+
+      '<a class="lp-secondary" href="mailto:contact@sbmarketing.fr?subject=Demande%20d%27acc%C3%A8s%20%C3%A0%20mes%20donn%C3%A9es">Demander mes données personnelles</a>'+
+      '<a class="lp-secondary" href="https://stamup.app/delete-account/" target="_blank" rel="noopener">Supprimer mon compte</a>'+
+      '<a class="lp-secondary" href="mailto:contact@sbmarketing.fr?subject=Confidentialit%C3%A9%20Stamup">Contacter le support confidentialité</a>'+
+      '</div><p class="lp-message" data-privacy-message role="status"></p></section>';
+  }
+  function bindPrivacyLegal(){
+    var manage=content.querySelector('[data-manage-permissions]'),enable=content.querySelector('[data-enable-notifications]'),msg=content.querySelector('[data-privacy-message]');
+    if(manage)manage.onclick=function(){msg.textContent='Ouvrez Réglages Android → Applications → Stamup → Autorisations pour modifier la position et les notifications.'};
+    if(enable)enable.onclick=async function(){
+      if(!window.confirm('Stamup souhaite vous envoyer des alertes liées à votre compte (visites à valider et récompenses). Si vous acceptez, un identifiant technique de notification sera enregistré avec votre compte et transmis au service de notification de votre téléphone. Vous pouvez retirer cette autorisation dans les réglages Android. Continuer ?'))return;
+      var res=await window.StamupMobile.registerPush();
+      msg.textContent=res&&res.ok?'Notifications activées ✓':'Notifications non autorisées. Vous pouvez les activer dans les réglages Android.';
+    };
+  }
   function settings(){
     var posOk=hasPosition();
-    if(settingsTab!=='position'&&settingsTab!=='info')settingsTab='position';
+    if(settingsTab!=='position'&&settingsTab!=='info'&&settingsTab!=='privacy')settingsTab='position';
     content.innerHTML=head('','Paramètres','Vérifiez la position de votre commerce et gérez vos informations.')+
       '<div class="cx-board-nav set-tabs" role="tablist" aria-label="Sections des paramètres">'+
         '<button type="button" role="tab" aria-selected="'+(settingsTab==='position')+'" class="cx-board-tab'+(settingsTab==='position'?' is-active':'')+'" data-set-tab="position"><i>1</i><span>Position du commerce</span><em class="set-tab-dot '+(posOk?'is-ok':'is-todo')+'">'+(posOk?'Vérifiée ✓':'À vérifier')+'</em></button>'+
         '<button type="button" role="tab" aria-selected="'+(settingsTab==='info')+'" class="cx-board-tab'+(settingsTab==='info'?' is-active':'')+'" data-set-tab="info"><i>2</i><span>Informations du commerce</span></button>'+
+        '<button type="button" role="tab" aria-selected="'+(settingsTab==='privacy')+'" class="cx-board-tab'+(settingsTab==='privacy'?' is-active':'')+'" data-set-tab="privacy"><i>3</i><span>Confidentialité &amp; juridique</span></button>'+
       '</div>'+
       '<div data-set-pane="position"'+(settingsTab==='position'?'':' hidden')+'>'+positionPanel()+'</div>'+
       '<div data-set-pane="info"'+(settingsTab==='info'?'':' hidden')+'>'+
         '<section class="panel"><div class="panel-head"><div><h2>Informations du commerce</h2><p>Nom, coordonnées et ville affichés sur votre espace et vos supports.</p></div></div><form data-profile-form><div class="form-grid"><label class="lp-field"><span>Nom du commerce</span><input name="business_name" value="'+esc(state.profile.business_name||'')+'" required></label><label class="lp-field"><span>Téléphone</span><input name="phone" value="'+esc(state.profile.phone||'')+'"></label><label class="lp-field"><span>Ville</span><input name="city" value="'+esc(state.profile.city||'')+'"></label><label class="lp-field"><span>Code postal</span><input name="postal_code" value="'+esc(state.profile.postal_code||'')+'"></label></div><div class="form-actions"><button class="lp-primary" type="submit">Enregistrer</button></div><p class="lp-message" data-form-message></p></form>'+askStamupBox('settings_setup')+'</section>'+appInfoPanel()+
-      '</div>';
+      '</div>'+
+      '<div data-set-pane="privacy"'+(settingsTab==='privacy'?'':' hidden')+'>'+privacyLegalPanel()+'</div>';
     content.querySelectorAll('[data-set-tab]').forEach(function(tab){
       tab.onclick=function(){
         settingsTab=tab.dataset.setTab;
@@ -1251,7 +1276,7 @@
         content.querySelectorAll('[data-set-pane]').forEach(function(pane){pane.hidden=pane.dataset.setPane!==settingsTab});
       };
     });
-    bindPosition();bindAppInfo();bindAskStamup(content);
+    bindPosition();bindAppInfo();bindPrivacyLegal();bindAskStamup(content);
     content.querySelector('[data-profile-form]').onsubmit=async function(e){
       e.preventDefault();var f=e.currentTarget,d=new FormData(f),r=await db.from('butcher_profiles').update({business_name:d.get('business_name'),phone:d.get('phone')||null,city:d.get('city')||null,postal_code:d.get('postal_code')||null}).eq('id',state.session.user.id);
       var m=f.querySelector('[data-form-message]');m.textContent=r.error?'Erreur : '+r.error.message:'Informations enregistrées ✓';m.style.color=r.error?'':'#287c48';

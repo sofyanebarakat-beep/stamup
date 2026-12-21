@@ -126,6 +126,7 @@
     if (window.StamupAnimatedLogo && window.StamupAnimatedLogo.setLang) {
       window.StamupAnimatedLogo.setLang(curLang);
     }
+    syncLegalLinks(curLang);
   }
   document.querySelectorAll('[data-lang-btn]').forEach(function (b) {
     b.addEventListener('click', function () { applyLang(b.dataset.langBtn); });
@@ -144,6 +145,16 @@
   });
   if (location.hash === '#register') setTab('register');
   window.addEventListener('hashchange', function () { if (location.hash === '#register') setTab('register'); });
+
+  function syncLegalLinks(lang) {
+    var en = lang === 'en';
+    var privacy = document.querySelector('[data-legal-privacy]');
+    var terms = document.querySelector('[data-legal-terms]');
+    var deletion = document.querySelector('[data-legal-delete]');
+    if (privacy) { privacy.href = en ? 'https://stamup.app/en/privacy/' : 'https://stamup.app/confidentialite/'; privacy.textContent = en ? 'Privacy' : 'Confidentialité'; }
+    if (terms) { terms.href = en ? 'https://stamup.app/terms/' : 'https://stamup.app/conditions/'; terms.textContent = en ? 'Terms' : 'Conditions'; }
+    if (deletion) { deletion.href = 'https://stamup.app/delete-account/'; deletion.textContent = en ? 'Delete an account' : 'Supprimer un compte'; }
+  }
 
   // Searchable country flag & dial code picker + auto-detection
   var COUNTRIES = [

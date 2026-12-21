@@ -22,8 +22,8 @@ blog = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(blog)
 esc, HOME, ORG = blog.esc, blog.HOME, blog.ORG
 
-UPDATED = {"fr": "15 décembre 2026", "en": "15 December 2026"}
-UPDATED_ISO = "2026-12-15"
+UPDATED = {"fr": "21 décembre 2026", "en": "21 December 2026"}
+UPDATED_ISO = "2026-12-21"
 EMAIL = "contact@sbmarketing.fr"
 COMPANY = "SB MARKETING SOLUTIONS LTD"
 COMPANY_NO = "17600677"
@@ -99,6 +99,7 @@ PRIVACY = {
             ("application", "L’application Stamup pour les commerçants", """<p>L’application Android et iOS donne accès au même compte que le site et utilise les mêmes données. Elle peut aussi demander :</p>
 <ul><li><b>Les notifications</b> : si vous les acceptez, nous enregistrons l’identifiant technique de votre appareil et son système (Android ou iOS) pour vous prévenir d’une visite à valider ou d’une récompense débloquée ;</li><li><b>La position</b> : uniquement quand vous touchez le bouton prévu, pour trouver votre ville à l’inscription ou enregistrer l’emplacement de votre commerce. Cette position est conservée avec votre compte. L’application ne suit jamais votre position en arrière-plan.</li></ul>
 <p>Vous pouvez refuser ou retirer ces autorisations dans les réglages de votre téléphone : le reste de l’application continue de fonctionner. L’application ne contient aucune publicité. <b>Base légale :</b> consentement.</p>"""),
+            ("appareil", "Identifiants de l’appareil, caméra, QR code et NFC", """<p>Si vous activez les notifications, Stamup conserve le jeton technique fourni par le service de notification du téléphone et le type de système, uniquement pour acheminer les alertes du compte.</p><p>L’application commerçant ne demande pas l’accès à la caméra et ne lit pas de données NFC. Elle génère et affiche les QR codes du programme ; les clients les scannent avec leur propre téléphone. Le kit physique NFC ouvre un lien vers la carte et ne donne pas à Stamup accès au contenu du téléphone.</p><p>Stamup n’intègre pas de SDK publicitaire, de mesure d’audience ou de rapport de plantage. Les services techniques peuvent néanmoins traiter l’adresse IP, le type d’appareil et les informations nécessaires à la livraison et à la sécurité.</p>"""),
             ("google-business", "Commerçants : votre fiche Google", """<p>Cette partie concerne les commerçants qui utilisent le module Avis Google et choisissent de relier leur fiche d’établissement (Google Business Profile). La connexion est facultative et se fait sur la page de Google : nous ne voyons jamais votre mot de passe Google.</p>
 <p>Deux possibilités : vous reliez votre propre compte Google, ou vous nous confiez la gestion de votre fiche. Dans ce cas, vous ajoutez le compte Google de Stamup comme administrateur de la fiche, et notre équipe fait la connexion avec ce compte. Vous voyez alors uniquement votre établissement.</p>
 <h3>Données que nous recevons de Google</h3>
@@ -131,8 +132,9 @@ PRIVACY = {
             ("conservation", "Durée de conservation", """<ul><li>Compte commerçant : pendant la durée du compte, puis 5 ans (obligations légales et litiges) ;</li><li>Données d’une carte de fidélité : tant que la carte existe. Vous pouvez demander leur suppression à tout moment ;</li><li>Empreinte anti-abus : 48 heures maximum ;</li><li>Données de votre fiche Google : voir <a href="#google-business">votre fiche Google</a> ;</li><li>Échanges avec nous par e-mail : 3 ans après le dernier contact.</li></ul>"""),
             ("droits", "Vos droits", f"""<p>Conformément au RGPD, vous pouvez demander l’accès à vos données, leur rectification, leur effacement, leur portabilité, la limitation du traitement ou vous y opposer. Vous pouvez aussi retirer votre consentement à tout moment.</p>
 <p>Écrivez-nous à <a href="mailto:{EMAIL}">{EMAIL}</a> en précisant votre nom, l’adresse e-mail liée à votre compte ou à votre carte, le commerce concerné et votre demande. Nous répondons sous <b>30 jours</b>. Nous pouvons vous demander de justifier de votre identité. Les clients peuvent aussi s’adresser directement au commerce.</p>
-<p><b>Supprimer votre compte ou votre carte :</b> envoyez « Supprimer mes données » à la même adresse, depuis l’e-mail de votre compte ou de votre carte.</p>
+<p><b>Supprimer votre compte ou votre carte :</b> utilisez la page <a href="/delete-account/">Supprimer mon compte</a> ou envoyez « Supprimer mes données » à la même adresse, depuis l’e-mail de votre compte ou de votre carte. La suppression d’un compte personnel ne supprime pas automatiquement un espace commerce partagé ni les données nécessaires aux autres utilisateurs autorisés.</p>
 <p>Vous pouvez introduire une réclamation auprès de la <a href="https://www.cnil.fr" rel="noopener">CNIL</a> en France ou de l’<a href="https://ico.org.uk" rel="noopener">ICO</a> au Royaume-Uni.</p>"""),
+            ("securite", "Sécurité, enfants et mises à jour", """<p>Les échanges entre l’application, le site et Supabase utilisent HTTPS. L’authentification est gérée par Supabase et la session est conservée dans le stockage local de l’appareil. Aucun système n’étant infaillible, Stamup ne garantit pas une sécurité absolue.</p><p>Stamup Business est destiné aux professionnels et aux membres autorisés de leur équipe, pas aux enfants. Le service n’est pas conçu pour permettre à un enfant de créer un compte commerçant.</p><p>Cette politique peut être mise à jour lorsque le service ou les obligations applicables changent. La date affichée en haut indique la dernière révision ; les utilisateurs concernés seront informés par un moyen approprié en cas de changement important.</p>"""),
             ("contact", "Nous contacter", f"""<p>Pour toute question sur cette politique : <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
         ],
     },
@@ -151,6 +153,7 @@ PRIVACY = {
             ("app", "The Stamup app for merchants", """<p>The Android and iOS app opens the same account as the website and uses the same data. It can also ask for:</p>
 <ul><li><b>Notifications</b>: if you accept them, we store your device’s technical identifier and its system (Android or iOS) to tell you about a visit to approve or an unlocked reward;</li><li><b>Location</b>: only when you tap the button for it, to find your city at sign-up or to save where your business is. That position is kept with your account. The app never tracks your location in the background.</li></ul>
 <p>You can refuse or withdraw these permissions in your phone settings: the rest of the app keeps working. The app contains no advertising. <b>Legal basis:</b> consent.</p>"""),
+            ("device", "Device identifiers, camera, QR codes and NFC", """<p>If you enable notifications, Stamup stores the technical token supplied by the phone’s notification service and the operating-system type, only to deliver account alerts.</p><p>The merchant app does not request camera access and does not read NFC data. It generates and displays the programme’s QR codes; customers scan them with their own phone. The physical NFC kit opens a link to the card and does not give Stamup access to phone content.</p><p>Stamup does not integrate an advertising, audience analytics or crash-reporting SDK. Technical services may nevertheless process IP address, device type and information needed for delivery and security.</p>"""),
             ("google-business", "Merchants: your Google Business Profile", """<p>This part is for merchants who use the Google Reviews module and choose to connect their Google Business Profile. Connecting is optional and happens on Google’s page: we never see your Google password.</p>
 <p>There are two ways: you connect your own Google account, or you ask us to manage your profile. In that case you add Stamup’s Google account as a manager of the profile, and our team connects with that account. You then only see your own business.</p>
 <h3>Data we receive from Google</h3>
@@ -183,8 +186,9 @@ PRIVACY = {
             ("retention", "How long we keep data", """<ul><li>Merchant account: for the life of the account, then 5 years (legal obligations and disputes);</li><li>Loyalty card data: as long as the card exists. You can ask for deletion at any time;</li><li>Anti-abuse fingerprint: 48 hours at most;</li><li>Google Business Profile data: see <a href="#google-business">your Google Business Profile</a>;</li><li>Emails with us: 3 years after the last contact.</li></ul>"""),
             ("rights", "Your rights", f"""<p>Under the GDPR, you can ask to access, correct, delete or port your data, to restrict its processing or to object to it. You can also withdraw your consent at any time.</p>
 <p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a> with your name, the email address linked to your account or card, the business concerned and your request. We reply within <b>30 days</b>. We may ask you to prove your identity. Customers can also contact the business directly.</p>
-<p><b>Delete your account or card:</b> send “Delete my data” to the same address, from the email linked to your account or card.</p>
+<p><b>Delete your account or card:</b> use the <a href="/delete-account/">Delete my account</a> page or send “Delete my data” to the same address, from the email linked to your account or card. Deleting a personal account does not automatically delete a shared business workspace or data needed by its other authorised users.</p>
 <p>You can complain to the <a href="https://ico.org.uk" rel="noopener">ICO</a> in the United Kingdom or to the data protection authority of your country (in France, the <a href="https://www.cnil.fr" rel="noopener">CNIL</a>).</p>"""),
+            ("security", "Security, children and policy updates", """<p>Connections between the app, website and Supabase use HTTPS. Authentication is handled by Supabase and the session is retained in local storage on the device. No system is infallible, and Stamup does not guarantee absolute security.</p><p>Stamup Business is intended for professionals and authorised members of their teams, not children. The service is not designed to allow a child to create a merchant account.</p><p>This policy may be updated when the service or applicable requirements change. The date at the top shows the latest revision; affected users will be informed by an appropriate method if a change is material.</p>"""),
             ("contact", "Contact us", f"""<p>For any question about this policy: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>"""),
         ],
     },
@@ -264,6 +268,26 @@ def legal_page(lang, doc, kind, canonical_alias=False):
 '''
 
 
+def deletion_page():
+    """Public Google Play account-deletion request resource (FR + EN)."""
+    return f'''<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supprimer un compte Stamup | Delete a Stamup account</title>
+<meta name="description" content="Demander la suppression d’un compte Stamup Business et des données associées."><meta name="robots" content="index,follow">
+<link rel="canonical" href="{HOME}/delete-account/"><link rel="icon" type="image/png" href="/images/stamup-favicon.png">
+<link rel="stylesheet" href="/css/site-header.css?v=4"><link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4"><link rel="stylesheet" href="/css/stamup-blog.css?v={blog.CSS_VERSION}">
+</head><body class="sbb sbb-legal"><main class="sbb-main" id="main-content"><div class="sbb-wrap"><article>
+<header class="sbb-post-head"><h1>Supprimer un compte Stamup</h1><p class="sbb-dek">Demandez la suppression définitive de votre compte personnel et des données qui lui sont associées.</p><div class="sbb-meta"><span>Dernière mise à jour : <time datetime="{UPDATED_ISO}">{UPDATED['fr']}</time></span></div></header>
+<div class="sbb-layout"><div class="sbb-rich">
+<h2>Avant de demander la suppression</h2><p>Cette page concerne les comptes Stamup Business créés par les commerçants et leurs collaborateurs. La suppression met fin à votre accès et révoque vos sessions. Elle n’est pas une simple désactivation.</p>
+<p>Un compte personnel peut appartenir à un espace commerce partagé. La suppression de votre compte ne supprime pas automatiquement l’espace, les comptes des autres utilisateurs autorisés, ni les données clients dont le commerce reste responsable. La suppression de tout un espace commerce nécessite une vérification séparée de l’autorité du demandeur et une confirmation explicite.</p>
+<h2>Envoyer la demande</h2><ol><li>Écrivez depuis l’adresse e-mail de votre compte à <a href="mailto:{EMAIL}?subject=Suppression%20de%20mon%20compte%20Stamup">{EMAIL}</a> avec l’objet « Suppression de mon compte Stamup ».</li><li>Indiquez le nom du commerce et si vous demandez uniquement la suppression de votre compte personnel ou aussi celle de l’espace commerce.</li><li>Stamup vous enverra une étape de vérification à l’adresse du compte. Répondez avec une confirmation explicite après avoir lu les conséquences communiquées.</li></ol>
+<p><a class="sbb-btn sbb-btn--yellow" href="mailto:{EMAIL}?subject=Suppression%20de%20mon%20compte%20Stamup">Demander la suppression</a></p>
+<h2>Traitement de la demande</h2><p>Après vérification, Stamup supprimera le compte d’authentification et les données personnelles associées qui ne doivent pas être conservées, révoquera les sessions actives, supprimera les jetons de notification liés et traitera les connexions tierces applicables. Stamup confirmera la suppression ou expliquera le statut de la demande. Les données qui doivent être conservées pour une obligation légale ou un litige seront limitées à cette finalité ; les durées applicables sont décrites dans la <a href="/confidentialite/#conservation">politique de confidentialité</a>.</p>
+<hr><section lang="en"><h2>Delete a Stamup account</h2><p>This resource covers Stamup Business accounts created by merchants and authorised staff. Deletion ends access and revokes sessions; it is not temporary deactivation.</p><p>A personal account may belong to a shared business workspace. Deleting it does not automatically delete the workspace, other authorised users, or customer data for which the business remains responsible. Deleting a whole workspace requires separate authority checks and explicit confirmation.</p><h3>Submit your request</h3><ol><li>Email <a href="mailto:{EMAIL}?subject=Delete%20my%20Stamup%20account">{EMAIL}</a> from the address used by your account.</li><li>State the business name and whether the request concerns only your personal account or also the business workspace.</li><li>Complete the verification sent to the account email and explicitly confirm after reading the consequences.</li></ol><p>After verification, Stamup will delete the authentication account and associated personal data that need not be retained, revoke active sessions, remove linked notification tokens, handle applicable third-party connections, and confirm the result or request status. See the <a href="/en/privacy/#retention">privacy policy</a> for retention information.</p></section>
+</div></div></article></div></main>{footer('fr')}<script defer src="/js/site-header.js?v=9"></script></body></html>'''
+
+
 def not_found():
     return f'''<!doctype html>
 <html lang="fr">
@@ -321,6 +345,7 @@ def main():
         for kind, doc in (("notice", NOTICE[lang]), ("privacy", PRIVACY[lang])):
             blog.write(os.path.join(DOCS, URLS[lang][kind].strip("/"), "index.html"), legal_page(lang, doc, kind))
     blog.write(os.path.join(DOCS, "privacy-policy", "index.html"), legal_page("en", PRIVACY["en"], "privacy", canonical_alias=True))
+    blog.write(os.path.join(DOCS, "delete-account", "index.html"), deletion_page())
     blog.write(os.path.join(DOCS, "404.html"), not_found())
 
 

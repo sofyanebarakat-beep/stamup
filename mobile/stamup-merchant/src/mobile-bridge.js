@@ -153,10 +153,6 @@
   window.addEventListener('load', function () {
     hideSplash();
     setTimeout(checkOtaUpdate, 2500);
-    // Register native merchant push once signed in on the dashboard
-    if (location.pathname.indexOf('/loyalty/dashboard') === 0) {
-      setTimeout(registerPush, 1500);
-    }
   });
   if (Plugins.App) {
     Plugins.App.addListener('appStateChange', function (state) {
