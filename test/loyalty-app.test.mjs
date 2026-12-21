@@ -22,7 +22,7 @@ test('client dashboard covers the complete loyalty workflow', async () => {
 test('super admin is role protected and manages client access', async () => {
   const [js, adminHtml] = await Promise.all([file('loyalty/assets/admin.js'), file('loyalty/admin/index.html')]);
   assert.match(adminHtml, /data-route="email"/);
-  for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard', 'emailBroadcasts', 'send_custom_email', 'hi@stamup.app', 'contact@sbmarketing.fr', 'sofyanebarakat@gmail.com', 'stamup-logo-animated-dark.gif', 'stamup-butterfly-yellow.png']) assert.ok(js.includes(feature), feature);
+  for (const feature of ['is_platform_admin', 'create_client', 'send_access', 'open_dashboard', 'emailBroadcasts', 'send_custom_email', 'hi@stamup.app', 'contact@sbmarketing.fr', 'stamup-logo-animated-dark.gif', 'stamup-butterfly-yellow.png']) assert.ok(js.includes(feature), feature);
   for (const feature of ['data-lead-search', 'data-lead-filter', 'data-lead-remove', ".from('loyalty_access_leads').delete()", 'Toutes les demandes']) assert.ok(js.includes(feature), `lead organization missing: ${feature}`);
 });
 
@@ -724,7 +724,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=40/);
+  assert.match(adminHtml, /admin\.js\?v=41/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
@@ -736,7 +736,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=31/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
   assert.match(adminHtml, /workspace\.css\?v=39/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -872,7 +872,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/admin/index.html'),
   ]);
   assert.match(dashHtml, /client\.js\?v=105/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=31/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -889,8 +889,8 @@ test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start 
     file('loyalty/assets/workspace.css'),
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
-  assert.match(adminHtml, /admin-workspace\.js\?v=31/);
-  assert.match(adminHtml, /admin\.js\?v=40/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=32/);
+  assert.match(adminHtml, /admin\.js\?v=41/);
   assert.match(adminHtml, /workspace\.css\?v=39/);
   for (const token of ['marketingReplies', 'marketing_email_replies']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -932,4 +932,28 @@ test('Account deletion: inside the app, with the password and a confirmation, hi
   assert.match(client, /location\.replace\('\/loyalty\/'\)\},1800/, 'this exact address is adapted for the phone app');
   for (const text of ['Confidentialité &amp; juridique', 'Delete my account', 'immédiat']) assert.ok(page.includes(text), text);
   assert.ok(!/PASSWORD:|google-review@/i.test(guide), 'the reviewer login stays out of this public repository');
+});
+
+test('indexing: private pages carry noindex and are not blocked in robots.txt, legal pages have complete metadata', async () => {
+  const { readdir } = await import('node:fs/promises');
+  assert.doesNotMatch(await file('robots.txt'), /^Disallow: \S/m, 'a blocked page hides its noindex tag from Google');
+  for (const folder of ['loyalty', 'connexion', 'dashboard', 'admin', 'email-templates'])
+    for (const name of await readdir(new URL(`${folder}/`, root), { recursive: true }))
+      if (name.endsWith('.html')) assert.match(await file(`${folder}/${name}`), /<meta name="robots" content="[^"]*noindex/, `${folder}/${name}`);
+  const sitemap = await file('sitemap.xml');
+  assert.ok(sitemap.includes('<loc>https://stamup.app/delete-account/</loc>'));
+  for (const page of ['conditions', 'terms', 'confidentialite', 'en/privacy', 'mentions-legales', 'en/legal-notice', 'delete-account'])
+    for (const tag of ['og:title', 'og:url', 'twitter:card', 'application/ld+json']) assert.ok((await file(`${page}/index.html`)).includes(tag), `${page} ${tag}`);
+});
+
+test('no personal Gmail address in the public files', async () => {
+  for (const path of ['js/supabase-config.js', 'loyalty/assets/admin.js', 'loyalty/assets/admin-workspace.js', 'loyalty/assets/client.js', 'loyalty/assets/auth.js']) assert.doesNotMatch(await file(path), /@gmail\.com/i, path);
+});
+
+test('landing pages: sectors instead of brand logos, in the five languages', async () => {
+  for (const page of ['index.html', 'en/digital-loyalty-card/index.html', 'es/tarjeta-fidelizacion-digital/index.html', 'it/carta-fedelta-digitale/index.html', 'de/digitale-kundenkarte/index.html']) {
+    const html = await file(page), band = html.slice(html.indexOf('id="looping-logo"'), html.indexOf('logo-splide-blur right-side'));
+    assert.equal(band.match(/logo-showcase-text">[^<]+</g).length, 16, page); assert.equal(band.match(/aria-hidden="true"/g).length, 8, page);
+    assert.doesNotMatch(html, /business-logos|Intermarch|Monoprix|O'Tacos|Pitaya|Columbus|Walima/i, page);
+  }
 });

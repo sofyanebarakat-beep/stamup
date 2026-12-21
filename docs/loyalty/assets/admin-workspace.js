@@ -1897,7 +1897,7 @@ window.StamupAdminWorkspace = (function () {
       var ap = splitAdminPreview(r.admin_reply);
       var defCtaUrl = ap.ctaUrl || 'https://stamup.app/loyalty/dashboard/#credits';
       var defCtaLabel = ap.ctaLabel || 'Voir & confirmer';
-      var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+      var replyCc = ctx.replyCc || 'hi@stamup.app';
       detailHtml = '<article class="cr-msg-card" data-admin-req="' + e(r.id) + '" data-client-id="' + e(r.client_id) + '">' +
         '<div class="ws-task-top"><div><h3>' + e(r.title) + '</h3><small>' + e(shopName(r.client_id)) + ' · ' + e(CREDIT_CATS[r.category] || r.category) + (r.priority === 'urgent' ? ' · <b style="color:#b91c1c">Express</b>' : '') + ' · ' + fmtDate(r.created_at) + '</small></div>' +
         '<span class="badge ' + e(r.status) + '">' + e(labelOf(CREDIT_STATUSES, r.status)) + '</span></div>' +
@@ -2110,7 +2110,7 @@ window.StamupAdminWorkspace = (function () {
             var emailBody = 'Statut : ' + stLabel + '\n\n' +
               (replyText || 'Votre demande a été mise à jour par l’équipe Stamup.') +
               (prevUrl ? '\n\nAperçu : ' + prevUrl : '');
-            var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+            var replyCc = ctx.replyCc || 'hi@stamup.app';
             await ctx.invoke({
               action: 'send_custom_email',
               from: 'Stamup <contact@sbmarketing.fr>',
@@ -2575,7 +2575,7 @@ window.StamupAdminWorkspace = (function () {
   }
 
   async function mktSendMailItem(ctx, opts) {
-    var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+    var replyCc = ctx.replyCc || 'hi@stamup.app';
     var replyTarget = opts.replyTo || (mktState.useInboundReplyTo && mktState.inboundAddress) || replyCc;
     var cleanHtml = ctx.buildEmailHtml(opts.copy);
     var hasCustomEmail = !!opts.toEmail;
@@ -2632,7 +2632,7 @@ window.StamupAdminWorkspace = (function () {
 
   function renderMarketing(ctx) {
     var box = ctx.box, state = ctx.state;
-    var replyCc = ctx.replyCc || 'sofyanebarakat@gmail.com';
+    var replyCc = ctx.replyCc || 'hi@stamup.app';
     if (!mktState.initialized) {
       var firstCopy = mktTemplateCopy(ctx, mktState.tpl, mktState.clientName, '');
       mktState.subject = firstCopy.subject;

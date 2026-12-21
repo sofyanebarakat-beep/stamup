@@ -18,12 +18,9 @@ const file = (language, kind) => path.join(root, locales[language][kinds[kind]].
 
 // Text that stays the same in every language (brand names, numbers, symbols).
 const untranslated = new Set([
-  "XAR", "Pitaya", "Blog", "FAQ", "1", "10", "&", "↗", "→", "✓", "SB", "● ● ● ● ○", "0/5", "*",
+  "Blog", "FAQ", "1", "10", "&", "↗", "→", "✓", "SB", "● ● ● ● ○", "0/5", "*",
   "SB Marketing", "Sb Marketing", "SB MARKETING SOLUTIONS LTD", "Stamup", "2026 © Stamup", "contact@sbmarketing.fr", "2026 © SB Marketing", "Cookies",
   "Facebook", "Instagram", "Behance",
-  // Example business logos
-  "Boucherie de la Gare", "Boucherie Walima", "Intermarché", "Monoprix", "O'Tacos", "Ange", "Feuillette", "La Mie Câline", "BCHEF",
-  "Bagel Corner", "Waffle Factory", "Le Kiosque à Pizzas", "Beauty Success", "Citron Vert", "L'Onglerie", "Coiff&Co", "L'Atelier du Chocolat", "Columbus Café",
   ...languageOrder.map(code => locales[code].name)
 ]);
 

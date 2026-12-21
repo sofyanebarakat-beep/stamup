@@ -36,7 +36,8 @@ APP_NODE = {
 PAGES = ["/", "/tarifs/", "/inscription/", "/en/digital-loyalty-card/", "/en/digital-loyalty-card/pricing/",
          "/en/digital-loyalty-card/signup/", "/es/tarjeta-fidelizacion-digital/", "/es/tarjeta-fidelizacion-digital/registro/",
          "/it/carta-fedelta-digitale/", "/it/carta-fedelta-digitale/iscrizione/", "/de/digitale-kundenkarte/",
-         "/de/digitale-kundenkarte/anmeldung/", "/mentions-legales/", "/confidentialite/", "/en/legal-notice/", "/en/privacy/", "/terms/", "/conditions/"]
+         "/de/digitale-kundenkarte/anmeldung/", "/mentions-legales/", "/confidentialite/", "/en/legal-notice/", "/en/privacy/", "/terms/", "/conditions/",
+         "/delete-account/"]
 
 
 def public_pages():

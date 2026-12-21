@@ -11,6 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location("build_legal", os.path.join(ROOT, "scripts", "build-legal.py"))
 legal = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(legal)
+# The terms have their own date: change it only when their text changes.
+legal.UPDATED, legal.UPDATED_ISO = {"fr": "15 décembre 2026", "en": "15 December 2026"}, "2026-12-15"
 EMAIL, COMPANY, COMPANY_NO = legal.EMAIL, legal.COMPANY, legal.COMPANY_NO
 MAIL = f'<a href="mailto:{EMAIL}">{EMAIL}</a>'
 
