@@ -107,6 +107,10 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://stamup.app/conditions/"/>
   </url>
   <url>
+    <loc>https://stamup.app/delete-account/</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
     <loc>https://stamup.app/blog/</loc>
     <lastmod>2026-12-18</lastmod>
   </url>

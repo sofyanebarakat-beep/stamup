@@ -1,10 +1,7 @@
 # robots.txt — stamup.app
+# The private pages (/loyalty/, /connexion/, /dashboard/, /admin/, /email-templates/) all carry a noindex tag.
+# They must stay crawlable: Google cannot see the tag of a page that is blocked here.
 User-agent: *
 Allow: /
-Disallow: /loyalty/
-Disallow: /connexion/
-Disallow: /dashboard/
-Disallow: /admin/
-Disallow: /email-templates/
 
 Sitemap: https://stamup.app/sitemap.xml

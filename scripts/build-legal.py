@@ -202,6 +202,11 @@ UI = {"fr": {"home": "Accueil", "updated": "Dernière mise à jour :", "toc": "S
 
 # ---------------------------------------------------------------- pages
 
+def twitter(title, description):
+    return (f'<meta name="twitter:card" content="summary"><meta name="twitter:title" content="{esc(title)}">'
+            f'<meta name="twitter:description" content="{esc(description)}"><meta name="twitter:image" content="{HOME}/images/stamup-touch-icon.png">')
+
+
 def head(lang, doc, kind, canonical_alias=False):
     url = URLS[lang][kind]
     alternates = "" if canonical_alias else (
@@ -227,6 +232,7 @@ def head(lang, doc, kind, canonical_alias=False):
 <meta property="og:type" content="website"><meta property="og:site_name" content="Stamup"><meta property="og:locale" content="{UI[lang]["locale"]}">
 <meta property="og:title" content="{esc(doc["title"])}"><meta property="og:description" content="{esc(doc["description"])}"><meta property="og:url" content="{HOME}{url}">
 <meta property="og:image" content="{HOME}/images/stamup-touch-icon.png">
+{twitter(doc["title"], doc["description"])}
 <link rel="icon" type="image/png" href="/images/stamup-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
@@ -270,11 +276,20 @@ def legal_page(lang, doc, kind, canonical_alias=False):
 
 def deletion_page():
     """Public Google Play account-deletion request resource (FR + EN)."""
+    title, url = "Supprimer un compte Stamup | Delete a Stamup account", HOME + "/delete-account/"
+    description = "Comment supprimer un compte Stamup Business et ses données, dans l’application ou par e-mail. How to delete a Stamup account."
+    schema = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": "Supprimer un compte Stamup", "description": description,
+         "inLanguage": "fr", "dateModified": UPDATED_ISO, "isPartOf": {"@id": HOME + "/#website"}, "publisher": {"@id": ORG}}]}
     return f'''<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Supprimer un compte Stamup | Delete a Stamup account</title>
-<meta name="description" content="Supprimer un compte Stamup Business et des données associées."><meta name="robots" content="index,follow">
-<link rel="canonical" href="{HOME}/delete-account/"><link rel="icon" type="image/png" href="/images/stamup-favicon.png">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}"><meta name="robots" content="index,follow">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Stamup"><meta property="og:locale" content="fr_FR"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{HOME}/images/stamup-touch-icon.png">
+{twitter(title, description)}
+<script type="application/ld+json">{json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}</script>
+<link rel="icon" type="image/png" href="/images/stamup-favicon.png">
 <link rel="stylesheet" href="/css/site-header.css?v=4"><link rel="stylesheet" href="/carte-fidelite-digitale/css/loyalty-shell.css?v=4"><link rel="stylesheet" href="/css/stamup-blog.css?v={blog.CSS_VERSION}">
 </head><body class="sbb sbb-legal"><main class="sbb-main" id="main-content"><div class="sbb-wrap"><article>
 <header class="sbb-post-head"><h1>Supprimer un compte Stamup</h1><p class="sbb-dek">Supprimez définitivement votre compte et les données qui lui sont associées, dans l’application ou par e-mail.</p><div class="sbb-meta"><span>Dernière mise à jour : <time datetime="{UPDATED_ISO}">{UPDATED['fr']}</time></span></div></header>

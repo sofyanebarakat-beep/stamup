@@ -933,3 +933,15 @@ test('Account deletion: inside the app, with the password and a confirmation, hi
   for (const text of ['Confidentialité &amp; juridique', 'Delete my account', 'immédiat']) assert.ok(page.includes(text), text);
   assert.ok(!/PASSWORD:|google-review@/i.test(guide), 'the reviewer login stays out of this public repository');
 });
+
+test('indexing: private pages carry noindex and are not blocked in robots.txt, legal pages have complete metadata', async () => {
+  const { readdir } = await import('node:fs/promises');
+  assert.doesNotMatch(await file('robots.txt'), /^Disallow: \S/m, 'a blocked page hides its noindex tag from Google');
+  for (const folder of ['loyalty', 'connexion', 'dashboard', 'admin', 'email-templates'])
+    for (const name of await readdir(new URL(`${folder}/`, root), { recursive: true }))
+      if (name.endsWith('.html')) assert.match(await file(`${folder}/${name}`), /<meta name="robots" content="[^"]*noindex/, `${folder}/${name}`);
+  const sitemap = await file('sitemap.xml');
+  assert.ok(sitemap.includes('<loc>https://stamup.app/delete-account/</loc>'));
+  for (const page of ['conditions', 'terms', 'confidentialite', 'en/privacy', 'mentions-legales', 'en/legal-notice', 'delete-account'])
+    for (const tag of ['og:title', 'og:url', 'twitter:card', 'application/ld+json']) assert.ok((await file(`${page}/index.html`)).includes(tag), `${page} ${tag}`);
+});
