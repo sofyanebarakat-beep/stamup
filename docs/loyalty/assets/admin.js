@@ -4,6 +4,7 @@ async function load(quiet){quiet=quiet===true;var s=(await db.auth.getSession())
 // Optional tables must not block the whole Super Admin page.
 state.designsError=r[6].error?r[6].error.message:'';state.marketingEmailsError=r[21]&&r[21].error?r[21].error.message:'';state.seoTasksError=r[23]&&r[23].error?r[23].error.message:'';state.marketingRepliesError=r[25]&&r[25].error?r[25].error.message:'';for(var i=0;i<r.length;i++)if(r[i].error&&i!==6&&i<9)throw r[i].error;state.profiles=r[0].data||[];state.programs=r[1].data||[];state.members=r[2].data||[];state.visits=r[3].data||[];state.rewards=r[4].data||[];state.leads=r[5].data||[];state.designs=r[6].data||[];state.versions=r[7].data||[];state.repeats=r[8].data||[];state.devices=r[9]&&!r[9].error?r[9].data||[]:[];state.broadcasts=r[10]&&!r[10].error?r[10].data||[]:[];state.features=r[11]&&!r[11].error?r[11].data||[]:[];state.content=r[12]&&!r[12].error?r[12].data||[]:[];state.seo=r[13]&&!r[13].error?r[13].data||[]:[];state.social=r[14]&&!r[14].error?r[14].data||[]:[];state.analytics=r[15]&&!r[15].error?r[15].data||[]:[];state.creditBalances=r[16]&&!r[16].error?r[16].data||[]:[];state.creditRequests=r[17]&&!r[17].error?r[17].data||[]:[];state.googleReviews=r[18]&&!r[18].error?r[18].data||[]:[];state.ads=r[19]&&!r[19].error?r[19].data||[]:[];state.chatMessages=r[20]&&!r[20].error?r[20].data||[]:[];state.marketingEmails=r[21]&&!r[21].error?r[21].data||[]:[];state.seoPlans=r[22]&&!r[22].error?r[22].data||[]:[];state.seoTasks=r[23]&&!r[23].error?r[23].data||[]:[];state.seoTaskLogs=r[24]&&!r[24].error?r[24].data||[]:[];state.marketingReplies=r[25]&&!r[25].error?r[25].data||[]:[];
 if(!quiet&&state.profiles.length){var missingCr=state.profiles.filter(function(p){var row=state.features.find(function(f){return f.client_id===p.id});return !row||row.credits!==true});if(missingCr.length){var nowIso=new Date().toISOString();var syncRows=missingCr.map(function(p){var cur=state.features.find(function(f){return f.client_id===p.id})||{loyalty:true};return Object.assign({},cur,{client_id:p.id,credits:true,updated_by:s.user.id,updated_at:nowIso})});db.from('client_feature_access').upsert(syncRows,{onConflict:'client_id'}).then(function(sr){if(!sr.error){syncRows.forEach(function(row){var ix=state.features.findIndex(function(x){return x.client_id===row.client_id});if(ix>=0)state.features[ix]=row;else state.features.push(row)})}})}}
+await activateReadyCards();
 window.LoyaltyLive.announce(scans().map(function(x){return{id:x.id,text:fullName(x.member)+' · '+((shopOf(x.shop)||{}).business_name||'Commerce')+' : '+({approved:'visite comptée',pending:'visite à valider',repeat:'visite du jour déjà comptée',limit:'limite de scans du jour atteinte',far:'scan trop loin du commerce',cards:'trop de cartes avec le même téléphone'}[x.status]||'scan')}}));
 if(!watching){watching=true;window.LoyaltyLive.watch(db,function(){return load(true)})}
 // In the background, only the pages without a form are redrawn.
@@ -62,6 +63,14 @@ async function saveCard(id,status,mode){
   var r=await db.rpc('admin_update_loyalty_settings',{p_program_id:id,p_validation_mode:mode,p_geofence_radius:pr.geofence_radius,p_location_accuracy_threshold:pr.location_accuracy_threshold,p_status:status});
   if(r.error)throw r.error;
   pr.status=r.data.status;pr.validation_mode=r.data.validation_mode;
+}
+// A card with an offer goes online by itself. Suspended cards stay suspended.
+var autoActivationTried={};
+async function activateReadyCards(){
+  await Promise.all(state.programs.filter(function(pr){return(pr.status==='configuring'||pr.status==='not_activated')&&offerOf(pr)&&!autoActivationTried[pr.id]}).map(async function(pr){
+    autoActivationTried[pr.id]=true;
+    try{await saveCard(pr.id,'active','automatic')}catch(x){console.warn('Carte non activée',x)}
+  }));
 }
 function cardMessage(id,text,error){document.querySelectorAll('[data-card-message="'+id+'"]').forEach(function(m){m.textContent=text;m.style.color=error?'':'#287c48'})}
 function bindCards(scope,onChanged){
@@ -331,7 +340,7 @@ function editor(id){
     section('Bonus et nouvelles','Réglés par Stamup pour le commerce.')+
     field('Bonus de bienvenue','<select name="welcome_bonus">'+options([[0,'Aucun'],[1,'1 tampon offert (recommandé)'],[2,'2 tampons offerts'],[3,'3 tampons offerts']],pr.welcome_bonus_points==null?1:pr.welcome_bonus_points)+'</select>')+
     field('Nouvelles sur la carte <em data-news-count>'+(pr.news_message||'').length+' / 200</em>','<textarea name="news" rows="2" maxlength="200" placeholder="Ex. : Nouveau menu cette semaine ! (vide = rien d’affiché)">'+e(pr.news_message||'')+'</textarea>',true)+
-    '</div><div class="form-actions"><button class="small-btn" type="button" data-reset-design>Style par défaut</button>'+(live?'':'<button class="small-btn" type="submit" value="draft">Enregistrer le brouillon</button>')+'<button class="lp-primary green" type="submit" value="publish">'+(live?'Mettre à jour la carte':'Publier la carte')+'</button></div><p class="lp-message" role="status" data-message></p></form></section>'+
+    '</div><div class="form-actions"><button class="small-btn" type="button" data-reset-design>Style par défaut</button>'+(pr.status==='suspended'?'<button class="small-btn" type="submit" value="draft">Enregistrer sans réactiver</button>':'')+'<button class="lp-primary green" type="submit" value="publish">'+(live?'Mettre à jour la carte':pr.status==='suspended'?'Enregistrer et réactiver':'Publier la carte')+'</button></div><p class="lp-message" role="status" data-message></p></form></section>'+
     '<aside><div data-preview></div><div class="toolbar" style="margin-top:.8rem"><button class="small-btn" type="button" data-remove-logo>Retirer le logo</button></div>'+
     '<section class="panel admin-tpl"><h3>Modèles de carte</h3><p>Enregistrez ce style : le commerce (ou tous les commerces) le retrouve dans « Modèle » sur sa page Carte.</p><button class="small-btn" type="button" data-save-tpl>Enregistrer ce style comme modèle</button><div data-tpl-list></div></section>'+
     '<section class="panel admin-tpl"><h3>Affiches et stickers</h3><p>Créez des affiches sur mesure en PDF imprimeur (CMYK, fonds perdus, traits de coupe).</p>'+(pr.id?'<a class="lp-primary" style="text-decoration:none;display:inline-flex" href="#print/'+e(id)+'">Ouvrir le studio d’impression</a>':'<p><em>Disponible après le premier enregistrement de la carte.</em></p>')+'</section></aside></div>';
@@ -369,7 +378,7 @@ function editor(id){
       var r=await db.rpc('admin_save_loyalty_card',{p_establishment_id:id,p_name:o.name,p_points_required:Number(o.points_required),p_reward_type:o.reward_type,p_reward_value:Number(o.reward_value||0),p_reward_description:o.reward_description,p_terms:o.terms,p_primary_color:o.primary_color,p_logo_url:logo||null,p_validation_mode:o.validation_mode,p_publish:publish});
       if(r.error)throw r.error;
       var x=await db.rpc('admin_save_loyalty_card_extras',{p_establishment_id:id,p_design:design(o),p_welcome_bonus:Number(o.welcome_bonus),p_news:o.news||''});if(x.error)throw x.error;
-      await load();m=box.querySelector('[data-message]');if(m)say(publish?'Carte en ligne ✓ Le commerce peut utiliser son QR code.':'Brouillon enregistré ✓',true);
+      await load();m=box.querySelector('[data-message]');if(m)say(publish?'Carte en ligne ✓ Le commerce peut utiliser son QR code.':'Carte enregistrée, toujours suspendue ✓',true);
     }catch(x){say('Erreur : '+x.message);buttons.forEach(function(b){b.disabled=false})}
   };
 }

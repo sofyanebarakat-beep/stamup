@@ -16,7 +16,27 @@ test('loyalty application exposes login, client, admin and public card routes', 
 test('client dashboard covers the complete loyalty workflow', async () => {
   const js = await file('loyalty/assets/client.js');
   for (const feature of ['overview', 'card', 'customers', 'visits', 'rewards', 'qr', 'settings', 'merchant_save_loyalty_card', 'data-offer']) assert.ok(js.includes(feature), feature);
-  assert.match(js, /if\(!live\)programUpdate\.status='active'/, 'the activation click must put a new card online immediately');
+  assert.match(js, /if\(!live\)await activateCard\(\)/, 'the activation click must put a new card online immediately');
+  assert.doesNotMatch(js, /from\('loyalty_(programs|wallet_settings)'\)\.(update|upsert|insert)/, 'shops may not write to these tables: use the database functions');
+});
+
+test('a card with an offer goes online by itself, a suspended card does not', async () => {
+  const [client, admin] = await Promise.all([file('loyalty/assets/client.js'), file('loyalty/assets/admin.js')]);
+  const clientFn = client.match(/  var autoActivationTried=false;\n  async function activateReadyCard\(\)\{[\s\S]*?\n  \}/)[0];
+  const adminFn = admin.match(/var autoActivationTried=\{\};\nasync function activateReadyCards\(\)\{[\s\S]*?\n\}/)[0];
+  const runClient = async (status, version, owner = true) => {
+    const state = { program: { status }, version }; let calls = 0;
+    await new Function('state', 'ownsShop', 'activateCard', clientFn + ';return activateReadyCard()')(state, () => owner, async () => { calls++; return { status: 'active' }; });
+    return [state.program.status, calls];
+  };
+  assert.deepEqual(await runClient('configuring', {}), ['active', 1]);
+  assert.deepEqual(await runClient('suspended', {}), ['suspended', 0]);
+  assert.deepEqual(await runClient('active', {}), ['active', 0]);
+  assert.deepEqual(await runClient('configuring', null), ['configuring', 0]);
+  assert.deepEqual(await runClient('configuring', {}, false), ['configuring', 0]);
+  const saved = [], programs = [['a', 'configuring', 1], ['b', 'suspended', 1], ['c', 'active', 1], ['d', 'configuring', 0]].map(([id, status, offer]) => ({ id, status, offer }));
+  await new Function('state', 'offerOf', 'saveCard', adminFn + ';return activateReadyCards()')({ programs }, (p) => p.offer, async (...a) => { saved.push(a); });
+  assert.deepEqual(saved, [['a', 'active', 'automatic']]);
 });
 
 test('super admin is role protected and manages client access', async () => {
@@ -724,7 +744,7 @@ test('Super Admin exposes App + Phone Access email action on businesses, simple 
   for (const token of ['data-send-app', 'data-modal-email-app', 'data-email-tpl="app_access"', 'appAccessEmailCopy', 'sendAppAccessEmailToShop', 'Google Play · Bientôt', 'App Store · Bientôt']) {
     assert.ok(admin.includes(token), token);
   }
-  assert.match(adminHtml, /admin\.js\?v=41/);
+  assert.match(adminHtml, /admin\.js\?v=42/);
 });
 
 test('Super Admin exposes Marketing Commerce section with custom client/email composer, live preview, and open/click Tracking tab', async () => {
@@ -763,7 +783,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=12/);
-  assert.match(dashHtml, /client\.js\?v=105/);
+  assert.match(dashHtml, /client\.js\?v=106/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=39/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
@@ -871,7 +891,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/dashboard/index.html'),
     file('loyalty/admin/index.html'),
   ]);
-  assert.match(dashHtml, /client\.js\?v=105/);
+  assert.match(dashHtml, /client\.js\?v=106/);
   assert.match(adminHtml, /admin-workspace\.js\?v=32/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
@@ -890,7 +910,7 @@ test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start 
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /admin-workspace\.js\?v=32/);
-  assert.match(adminHtml, /admin\.js\?v=41/);
+  assert.match(adminHtml, /admin\.js\?v=42/);
   assert.match(adminHtml, /workspace\.css\?v=39/);
   for (const token of ['marketingReplies', 'marketing_email_replies']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);

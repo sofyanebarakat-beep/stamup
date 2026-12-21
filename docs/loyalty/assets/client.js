@@ -52,7 +52,7 @@
     var anyFeature=false;
     syncNavVisibility();
     syncAlerts();syncCreditsBadge();var unreadChat=state.chatMessages.filter(function(x){return x.sender_role==='admin'&&!x.read_by_client}).length;document.querySelectorAll('[data-chat-count]').forEach(function(x){x.textContent=unreadChat;x.hidden=!unreadChat});checkFirstLoginPassword();
-    if(state.program){var v=await db.from('loyalty_program_versions').select('*').eq('program_id',state.program.id).order('version_number',{ascending:false}).limit(1).maybeSingle();state.version=v.data||null}var design=await db.from('loyalty_card_design_requests').select('*').eq('establishment_id',id).maybeSingle();state.designRequest=design.error?null:design.data;
+    if(state.program){var v=await db.from('loyalty_program_versions').select('*').eq('program_id',state.program.id).order('version_number',{ascending:false}).limit(1).maybeSingle();state.version=v.data||null;await activateReadyCard();var ws=await db.from('loyalty_wallet_settings').select('enabled,notify_points,notify_rewards').eq('establishment_id',id).maybeSingle();state.walletSettings=(!ws.error&&ws.data)||null;if(state.walletSettings)state.program.wallet_enabled=state.walletSettings.enabled}var design=await db.from('loyalty_card_design_requests').select('*').eq('establishment_id',id).maybeSingle();state.designRequest=design.error?null:design.data;
     if(state.members.length){var ids=state.members.map(function(x){return x.id});var rw=await db.from('loyalty_rewards').select('*').in('membership_id',ids).eq('is_test',false).order('unlocked_at',{ascending:false}).limit(500);state.rewards=rw.data||[]}
     document.querySelectorAll('[data-business]').forEach(function(e){e.textContent=state.profile.business_name});var email=session.user.email||'';document.querySelectorAll('[data-user-email]').forEach(function(e){e.textContent=email||'—'});document.querySelectorAll('[data-user-initials]').forEach(function(e){e.textContent=initials(email.split('@')[0].replace(/[._-]+/g,' '))});document.querySelectorAll('[data-initials]').forEach(function(e){e.textContent=initials(state.profile.business_name)});var locationLabel=document.querySelector('[data-location]'),statusLabel=document.querySelector('[data-program-status]');if(locationLabel)locationLabel.textContent=[state.profile.city,state.profile.postal_code].filter(Boolean).join(' · ')||'Fidélité digitale';if(statusLabel)statusLabel.textContent=state.program?({active:'Programme actif',configuring:'Configuration en cours',suspended:'Programme suspendu'}[state.program.status]||'À configurer'):'À configurer';
     window.LoyaltyLive.announce(scans());
@@ -539,13 +539,9 @@
     try{
       var r=await db.rpc('merchant_save_loyalty_card',{p_name:o.program_name,p_points_required:Number(o.points_required),p_reward_type:o.reward_type,p_reward_value:valued?Number(o.reward_value||0):0,p_reward_description:o.reward_description,p_terms:o.terms,p_primary_color:'#F1CA4B',p_logo_url:f.dataset.logo||null,p_design:{template:'stamup'},p_extra_rewards:tiersOf(f),p_referral_enabled:!!f.elements.referral_enabled.checked});if(r.error)throw r.error;
       var walletOn=!f.elements.wallet_enabled||f.elements.wallet_enabled.checked;
-      var programUpdate={wallet_enabled:walletOn};
-      // The merchant's explicit activation click puts a new or suspended card online immediately.
-      if(!live)programUpdate.status='active';
-      var updated=await db.from('loyalty_programs').update(programUpdate).eq('establishment_id',state.session.user.id).select('id,status').maybeSingle();
-      if(updated.error)throw updated.error;
-      if(!updated.data)throw new Error('Programme de fidélité introuvable après l’enregistrement.');
-      await db.from('loyalty_wallet_settings').upsert({establishment_id:state.session.user.id,enabled:walletOn},{onConflict:'establishment_id'}).then(null,function(){});
+      // Shops cannot write to loyalty_programs directly: the database functions activate the card and save the Wallet choice.
+      if(!live)await activateCard();
+      var ws=state.walletSettings||{},wallet=await db.rpc('save_my_wallet_settings',{p_enabled:walletOn,p_notify_points:ws.notify_points!==false,p_notify_rewards:ws.notify_rewards!==false});if(wallet.error)throw wallet.error;
       dirty=false;await load();toast(live?'Carte mise à jour : vos clients voient déjà les changements':'Carte activée : elle est maintenant accessible à vos clients');window.scrollTo({top:0,behavior:'smooth'});
     }catch(x){msg.textContent='Votre carte n’a pas pu être enregistrée. Réessayez. ('+x.message+')';buttonBusy(b,false,action)}
   }
@@ -3079,8 +3075,18 @@
         p_referral_enabled:false
       });
       if(r.error)throw r.error;
-      return true;
     }catch(x){console.warn('Carte non créée',x);return false}
+    // The card exists: if this fails, the next load activates it.
+    try{await activateCard()}catch(x){console.warn('Carte non activée',x)}
+    return true;
+  }
+  async function activateCard(){var r=await db.rpc('activate_my_loyalty_program');if(r.error)throw r.error;return r.data}
+  // A card with an offer goes online by itself. A suspended card stays suspended.
+  var autoActivationTried=false;
+  async function activateReadyCard(){
+    if(autoActivationTried||!ownsShop()||!state.version||['configuring','not_activated'].indexOf(state.program.status)<0)return;
+    autoActivationTried=true;
+    try{state.program.status=(await activateCard()).status}catch(x){console.warn('Carte non activée',x)}
   }
   function ownsShop(){return!state.staffMembership&&state.features.loyalty!==false}
   // Shops that chose their activity while the welcome window was broken have no card: create it once.
