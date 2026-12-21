@@ -18,6 +18,7 @@ const file = (language, kind) => path.join(root, locales[language][kinds[kind]].
 
 // Text that stays the same in every language (brand names, numbers, symbols).
 const untranslated = new Set([
+  "Stamp. Bloom. Grow.", // the slogan
   "Blog", "FAQ", "1", "10", "&", "↗", "→", "✓", "SB", "● ● ● ● ○", "0/5", "*",
   "SB Marketing", "Sb Marketing", "SB MARKETING SOLUTIONS LTD", "Stamup", "2026 © Stamup", "contact@sbmarketing.fr", "2026 © SB Marketing", "Cookies",
   "Facebook", "Instagram", "Behance",

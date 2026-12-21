@@ -954,6 +954,7 @@ test('landing pages: sectors instead of brand logos, in the five languages', asy
   for (const page of ['index.html', 'en/digital-loyalty-card/index.html', 'es/tarjeta-fidelizacion-digital/index.html', 'it/carta-fedelta-digitale/index.html', 'de/digitale-kundenkarte/index.html']) {
     const html = await file(page), band = html.slice(html.indexOf('id="looping-logo"'), html.indexOf('logo-splide-blur right-side'));
     assert.equal(band.match(/logo-showcase-text">[^<]+</g).length, 16, page); assert.equal(band.match(/aria-hidden="true"/g).length, 8, page);
+    assert.match(html, /lc-footer__lead"><strong lang="en"[^>]*>Stamp\. Bloom\. Grow\.<\/strong>/, page);
     assert.doesNotMatch(html, /business-logos|Intermarch|Monoprix|O'Tacos|Pitaya|Columbus|Walima/i, page);
   }
 });
