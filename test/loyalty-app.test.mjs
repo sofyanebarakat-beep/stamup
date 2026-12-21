@@ -763,7 +763,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
   assert.match(dashHtml, /packs\.js\?v=12/);
-  assert.match(dashHtml, /client\.js\?v=104/);
+  assert.match(dashHtml, /client\.js\?v=105/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=39/);
   for (const token of ['extractSeoPillars', 'Advanced SEO', 'GEO', 'AEO', 'Local SEO', 'Suivi des tâches', 'seo_client_published_tasks', 'data-seo-tab', 'data-seo-month', 'seoHistoryChart', 'panel ov-chart-panel', 'seo-task-row', 'statsOnly:true', 'data-local-google-connect', 'data-seo-credit-ask', 'openCreditConfirmModal', "Votre plan d'action pour ce mois est en cours de préparation par notre équipe Stamup."]) {
@@ -871,7 +871,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/dashboard/index.html'),
     file('loyalty/admin/index.html'),
   ]);
-  assert.match(dashHtml, /client\.js\?v=104/);
+  assert.match(dashHtml, /client\.js\?v=105/);
   assert.match(adminHtml, /admin-workspace\.js\?v=31/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
@@ -923,4 +923,13 @@ test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start 
   }
   assert.match(css, /\.mkt-seq-stack[\s\S]*\.mkt-seq-step\.is-skipped[\s\S]*\.mkt-seq-step\.is-recommended[\s\S]*\.mkt-reply-card/);
   assert.match(arch, /create table if not exists public\.marketing_email_replies/);
+});
+
+test('Account deletion: inside the app, with the password and a confirmation, hidden from staff and from admins', async () => {
+  const [client, page, guide] = await Promise.all([file('loyalty/assets/client.js'), file('delete-account/index.html'), readFile(new URL('../mobile/stamup-merchant/PLAY_STORE_GUIDE.md', import.meta.url), 'utf8')]);
+  assert.match(client, /adminView\|\|state\.staffMembership\?''[^\n]*data-delete-account/);
+  assert.match(client, /invoke\('delete-account',\{body:\{confirm:'SUPPRIMER',password:/);
+  assert.match(client, /location\.replace\('\/loyalty\/'\)\},1800/, 'this exact address is adapted for the phone app');
+  for (const text of ['Confidentialité &amp; juridique', 'Delete my account', 'immédiat']) assert.ok(page.includes(text), text);
+  assert.ok(!/PASSWORD:|google-review@/i.test(guide), 'the reviewer login stays out of this public repository');
 });

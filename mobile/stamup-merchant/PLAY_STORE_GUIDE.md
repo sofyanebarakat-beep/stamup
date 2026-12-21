@@ -96,16 +96,16 @@ Add these **4 GitHub Repository Secrets** in `stamup` (github.com/sofyanebarakat
 - **Privacy Policy URL:**
   `https://stamup.app/privacy-policy/`
 - **Account deletion URL:**
-  `https://stamup.app/privacy-policy/#rights`
+  `https://stamup.app/delete-account/` (in the app: Paramètres → Confidentialité & juridique → Supprimer mon compte)
 - **Ads:** No, my app does not contain ads.
 - **App Access (IMPORTANT — Required because the app requires login):**
-  Select **"All or some functionality is restricted"** → Add instructions with a demo merchant email & password so Google's reviewer can sign in and test `/dashboard/`.
+  Select **"All or some functionality is restricted"** → Add instructions with a demo merchant email & password so Google's reviewer can sign in and test `/dashboard/`. Use the "Demo Cafe" review account (never write its password in this public repo). Never delete it or change its password, because Google can check again at every update. Its delete button answers without deleting anything.
 - **Target Audience:** 18 and over (Business merchants).
 - **Content Rating (IARC):** Complete the short questionnaire (No violence, no user-generated public chat, no gambling → rated **PEGI 3 / Everyone**).
 - **Data Safety:**
   - Collects data? **Yes**
   - Encrypted in transit? **Yes** (HTTPS / TLS)
-  - Users can request data deletion? **Yes** (`https://stamup.app/privacy-policy/#rights`)
+  - Users can request data deletion? **Yes** (`https://stamup.app/delete-account/`)
   - Data types collected:
     - **Personal info → Email address** (App functionality, Account management — required for merchant login)
     - **Location → Precise location** (Optional — only when merchant taps "Enregistrer la position" in Settings to enable on-site anti-fraud verification)

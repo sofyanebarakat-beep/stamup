@@ -1242,12 +1242,41 @@
       (native?'<button class="lp-secondary" type="button" data-manage-permissions>Gérer les autorisations</button>':'<p>Les autorisations se gèrent dans les réglages de votre navigateur.</p>')+
       (native?'<button class="lp-secondary" type="button" data-enable-notifications>Préférences de notifications</button>':'')+
       '<a class="lp-secondary" href="mailto:contact@sbmarketing.fr?subject=Demande%20d%27acc%C3%A8s%20%C3%A0%20mes%20donn%C3%A9es">Demander mes données personnelles</a>'+
-      '<a class="lp-secondary" href="https://stamup.app/delete-account/" target="_blank" rel="noopener">Supprimer mon compte</a>'+
       '<a class="lp-secondary" href="mailto:contact@sbmarketing.fr?subject=Confidentialit%C3%A9%20Stamup">Contacter le support confidentialité</a>'+
-      '</div><p class="lp-message" data-privacy-message role="status"></p></section>';
+      '</div><p class="lp-message" data-privacy-message role="status"></p></section>'+
+      (adminView||state.staffMembership?'':'<section class="panel"><div class="panel-head"><div><h2>Supprimer mon compte</h2><p>Supprime définitivement votre compte, votre carte de fidélité et les données de vos clients.</p></div></div><div class="form-actions" style="margin-top:0"><button class="small-btn danger" type="button" data-delete-account>Supprimer mon compte</button></div></section>');
+  }
+  // Google Play requires a way to delete the account inside the app. The function checks the password and deletes everything.
+  var DELETE_ERRORS={wrong_password:'Mot de passe incorrect. Vous l’avez oublié ? Déconnectez-vous, puis touchez « Mot de passe oublié ».',too_many_attempts:'Trop d’essais. Patientez quelques minutes, puis recommencez.',admin_account:'Un compte administrateur ne peut pas être supprimé ici.',shared_account:'Ce compte ouvre aussi un autre service SB Marketing. Écrivez à contact@sbmarketing.fr pour le supprimer.',unauthorized:'Votre session a expiré. Reconnectez-vous, puis recommencez.'};
+  function openDeleteAccount(){
+    if(document.getElementById('delete-account-modal'))return;
+    var wrap=document.createElement('div');wrap.id='delete-account-modal';
+    wrap.innerHTML='<div class="ws-modal-backdrop" data-close></div><article class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title"><h2 id="delete-account-title">Supprimer votre compte ?</h2><p>Seront supprimés <strong>tout de suite et définitivement</strong> :</p><ul style="margin:0 0 14px;padding-left:20px;line-height:1.6"><li>votre compte et votre commerce « '+esc(state.profile.business_name)+' »</li><li>votre carte de fidélité : le QR code affiché en boutique ne marchera plus</li><li>vos clients ('+state.members.length+'), leurs tampons et leurs récompenses</li><li>vos images, demandes, statistiques et la liaison avec Google</li></ul><p>Personne ne pourra les récupérer, même Stamup.</p>'+
+      '<form><label class="lp-field"><span>Votre mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label><label class="lp-field"><span>Écrivez SUPPRIMER pour confirmer</span><input name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="lp-message" role="alert"></p><div class="form-actions"><button class="lp-secondary" type="button" data-close>Annuler</button><button class="small-btn danger" type="submit" disabled>Supprimer définitivement</button></div></form></article>';
+    document.body.appendChild(wrap);
+    var f=wrap.querySelector('form'),msg=f.querySelector('.lp-message'),go=f.querySelector('[type=submit]'),busy=false,back=document.activeElement;
+    function word(){return f.elements.confirm.value.trim().toUpperCase()==='SUPPRIMER'}
+    function close(){if(busy)return;document.removeEventListener('keydown',key);wrap.remove();if(back&&back.focus)back.focus()}
+    function key(ev){if(ev.key==='Escape')close()}
+    document.addEventListener('keydown',key);wrap.querySelectorAll('[data-close]').forEach(function(b){b.onclick=close});
+    f.oninput=function(){go.disabled=busy||!word()||!f.elements.password.value};f.elements.password.focus();
+    f.onsubmit=async function(ev){
+      ev.preventDefault();if(busy||!word())return;
+      busy=true;msg.textContent='';buttonBusy(go,true,'Suppression…');
+      var r,d={};
+      try{r=await db.functions.invoke('delete-account',{body:{confirm:'SUPPRIMER',password:f.elements.password.value}});d=r.data||{};if(r.error)d=await r.error.context.json()}catch(x){}
+      if(d.result==='deleted'){
+        msg.style.color='#287c48';msg.textContent='Votre compte est supprimé. À bientôt !';
+        try{await db.auth.signOut({scope:'local'})}catch(x){}
+        setTimeout(function(){location.replace('/loyalty/')},1800);return;
+      }
+      busy=false;buttonBusy(go,false,'Supprimer définitivement');
+      msg.textContent=d.result==='demo_protected'?'Compte de démonstration : rien n’a été supprimé, pour que ce compte reste disponible. Un compte normal est supprimé immédiatement. / Demo account: nothing was deleted, so that this login stays available. A normal account is deleted immediately.':DELETE_ERRORS[d.error]||'La suppression n’a pas abouti. Réessayez, ou écrivez à contact@sbmarketing.fr.';
+    };
   }
   function bindPrivacyLegal(){
-    var manage=content.querySelector('[data-manage-permissions]'),enable=content.querySelector('[data-enable-notifications]'),msg=content.querySelector('[data-privacy-message]');
+    var manage=content.querySelector('[data-manage-permissions]'),enable=content.querySelector('[data-enable-notifications]'),msg=content.querySelector('[data-privacy-message]'),del=content.querySelector('[data-delete-account]');
+    if(del)del.onclick=openDeleteAccount;
     if(manage)manage.onclick=function(){msg.textContent='Ouvrez Réglages Android → Applications → Stamup → Autorisations pour modifier la position et les notifications.'};
     if(enable)enable.onclick=async function(){
       if(!window.confirm('Stamup souhaite vous envoyer des alertes liées à votre compte (visites à valider et récompenses). Si vous acceptez, un identifiant technique de notification sera enregistré avec votre compte et transmis au service de notification de votre téléphone. Vous pouvez retirer cette autorisation dans les réglages Android. Continuer ?'))return;
