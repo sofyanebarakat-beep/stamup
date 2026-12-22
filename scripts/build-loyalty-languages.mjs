@@ -124,7 +124,7 @@ function syncLanguageLinks(html, language, kind) {
     .replace(/\/js\/language-auto\.js(?:\?v=\d+)?/g, "/js/language-auto.js?v=3")
     .replace(/\/js\/site-header\.js(?:\?v=\d+)?/g, "/js/site-header.js?v=9")
     .replace(/\/js\/loyalty-video\.js(?:\?v=\d+)?/g, "/js/loyalty-video.js?v=2")
-    .replace(/\/js\/loyalty-analytics\.js(?:\?v=\d+)?/g, "/js/loyalty-analytics.js?v=3")
+    .replace(/\/js\/loyalty-analytics\.js(?:\?v=\d+)?/g, "/js/loyalty-analytics.js?v=4")
     .replace(/\/css\/site-header\.css(?:\?v=\d+)?/g, "/css/site-header.css?v=4")
     .replace(/\/carte-fidelite-digitale\/css\/loyalty-shell\.css(?:\?v=\d+)?/g, "/carte-fidelite-digitale/css/loyalty-shell.css?v=4");
 }

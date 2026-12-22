@@ -96,7 +96,7 @@ def head(title, description, url, image, kind, schema):
 
 def tail(extra_script=""):
     return f'''{footer()}
-{extra_script}<script defer src="/js/loyalty-analytics.js?v=3"></script>
+{extra_script}<script defer src="/js/loyalty-analytics.js?v=4"></script>
 <script defer src="/js/site-header.js?v=9"></script>
 </body>
 </html>
