@@ -3,6 +3,10 @@
 // background and remembered). Printed QR codes, installed home-screen cards and old e-mails keep working.
 // A customer's card is saved in this site's storage: its member code goes along (&m=) so the card opens signed in.
 // On stamup.app itself it does nothing.
+// Version 2: new shops register on app.stamup.app. Sign-in, dashboard and cards of version 1 stay here.
+if (location.hostname === "stamup.app" && location.pathname === "/loyalty/" && location.hash === "#register") {
+  location.replace("https://app.stamup.app/loyalty/" + location.search + "#register");
+}
 (function () {
   "use strict";
   var HOME = "https://stamup.app", KEY = "stamup-app-live", DAY = 864e5;
