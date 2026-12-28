@@ -299,14 +299,14 @@ test('Magic Avis: review page on the card, e-mail only with an unticked optional
   assert.match(stop, /method:'POST'/); assert.match(fr, /une seule demande d’avis Google/); assert.match(en, /single request for a Google review/);
 });
 
-test('packs: same three packs and prices in the dashboard and on every public page, no price in the mobile app', async () => {
+test('packs: same three selectable packs and prices in the dashboard and on every public page, no price in the mobile app', async () => {
   const load = async (native) => {
     const window = native ? { Capacitor: { isNativePlatform: () => true } } : {};
     new Function('window', 'document', await file('loyalty/assets/packs.js'))(window, {});
     return window.StamupPacks;
   };
   const packs = await load(false);
-  assert.deepEqual(packs.LIST.map((p) => [p.id, p.price]), [['stamp', 0], ['bloom', 29.99], ['grow', 149.99]]);
+  assert.deepEqual(packs.LIST.map((p) => [p.id, p.price]), [['stamp', 0], ['bloom', 29.99], ['grow', 59.99]]);
   assert.equal(packs.get('stamp').maxCustomers, 100);
   assert.equal(packs.get('stamp').maxWalletCampaigns, 2);
   assert.equal(packs.get('stamp').maxEmailsPerMonth, 100);
@@ -335,7 +335,7 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     'es/tarjeta-fidelizacion-digital/index.html', 'it/carta-fedelta-digitale/index.html', 'de/digitale-kundenkarte/index.html']) {
     const html = await file(path);
     for (const name of ['Stamp', 'Bloom', 'Grow']) assert.ok(html.includes(name), `${path}: ${name}`);
-    assert.match(html, /\b149[.,]99/, path);
+    assert.match(html, /\b59[.,]99/, path);
     assert.match(html, /\b29[.,]99/, path);
     assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
   }
@@ -353,7 +353,7 @@ test('packs: same three packs and prices in the dashboard and on every public pa
     api.render({ box, state, esc: String, head: () => '', icon: () => '' });
     return box.innerHTML;
   };
-  assert.match(render(packs), /149,99/);
+  assert.match(render(packs), /59,99/);
   const customPack = render(packs, { features: { pack: 'grow' }, profile: { business_name: 'Boucherie de la Gare' }, creditRequests: [] });
   assert.match(customPack, /250,00 €/);
   assert.doesNotMatch(customPack, /\b(?:HT|TTC)\b/);
@@ -593,12 +593,25 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
     assert.match(html, /loyalty-pricing\.js/);
     assert.doesNotMatch(html, /id="compare"/);
   }
+  for (const [page, title, monthly, yearly, total] of [
+    [fr, 'Sur mesure', '59,99 €', '47,99 €', '575,88 €'],
+    [en, 'Custom', '€59.99', '€47.99', '€575.88'],
+  ]) {
+    const cards = [...page.matchAll(/<article class="lp-pack(?: [^"]*)?">([\s\S]*?)<\/article>/g)];
+    assert.equal(cards.length, 4);
+    assert.ok(cards[2][1].includes('data-price-monthly="' + monthly + '" data-price-yearly="' + yearly + '"'));
+    assert.ok(cards[2][1].includes(total));
+    assert.ok(cards[3][1].includes('<h2>' + title + '</h2>'));
+    assert.match(cards[3][1], /tableau de bord|dashboard/);
+    assert.doesNotMatch(cards[3][1], /€|data-price-|data-note-|<a |<button|<ul/);
+    assert.doesNotMatch(page, /\b(?:149|119)[.,]99/);
+  }
   assert.match(fr, /Paiement mensuel[\s\S]*Paiement annuel[\s\S]*Économisez jusqu’à 20 %/);
   assert.match(fr, /23,99 €/);
-  assert.match(fr, /119,99 €/);
+  assert.match(fr, /47,99 €/);
   assert.match(en, /Pay monthly[\s\S]*Pay yearly[\s\S]*Save up to 20% with yearly/);
   assert.match(en, /€23\.99/);
-  assert.match(en, /€119\.99/);
+  assert.match(en, /€47\.99/);
   assert.match(fr, /Comprend 1 établissement et 1 carte de fidélité[\s\S]*17 €\/mois/);
   assert.match(en, /Includes 1 location and 1 loyalty card[\s\S]*€17\/month\./);
   assert.match(css, /\.lp-table--notion thead th\{position:sticky;top:var\(--lp-sticky-top/);
@@ -756,7 +769,7 @@ test('Super Admin exposes Marketing Commerce section with custom client/email co
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
   assert.match(adminHtml, /href="#marketing" data-route="marketing"[\s\S]*Marketing Commerce/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=34/);
   assert.match(adminHtml, /workspace\.css\?v=40/);
   for (const token of ["marketing:'Marketing Commerce'", 'marketing_email_tracking', 'appAccessEmailCopy:appAccessEmailCopy', 'StamupAdminWorkspace.marketing(wsCtx())']) {
     assert.ok(admin.includes(token), `admin.js missing ${token}`);
@@ -782,7 +795,7 @@ test('Visibilité & SEO keeps one generic label while detailing Advanced SEO, GE
     readFile(new URL('../architecture/visibility-tasks-management.md', import.meta.url), 'utf8'),
   ]);
   assert.match(dashHtml, /data-feature="seo_geo"[^>]*>[\s\S]*<span>Visibilité &amp; SEO<\/span>/);
-  assert.match(dashHtml, /packs\.js\?v=12/);
+  assert.match(dashHtml, /packs\.js\?v=13/);
   assert.match(dashHtml, /client\.js\?v=107/);
   assert.match(dashHtml, /google\.js\?v=15/);
   assert.match(dashHtml, /workspace\.css\?v=40/);
@@ -892,7 +905,7 @@ test('Social Media Analytics per-platform tabs and Content Calendar batch client
     file('loyalty/admin/index.html'),
   ]);
   assert.match(dashHtml, /client\.js\?v=107/);
-  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=34/);
   for (const token of ['data-sm-tab="analytics"', 'data-sm-platform', 'buildMonthlyChartPanel', 'SM_PLATFORMS', 'cal-review-banner', 'data-cal-filter-ready', '[CAL_NOTIFY]']) {
     assert.ok(client.includes(token), `client.js missing ${token}`);
   }
@@ -909,7 +922,7 @@ test('Marketing Commerce exposes Follow e-mail Marketing tab with Welcome start 
     file('loyalty/assets/workspace.css'),
     readFile(new URL('../architecture/marketing-commerce-tracking.md', import.meta.url), 'utf8'),
   ]);
-  assert.match(adminHtml, /admin-workspace\.js\?v=33/);
+  assert.match(adminHtml, /admin-workspace\.js\?v=34/);
   assert.match(adminHtml, /admin\.js\?v=43/);
   assert.match(adminHtml, /workspace\.css\?v=40/);
   for (const token of ['marketingReplies', 'marketing_email_replies']) {

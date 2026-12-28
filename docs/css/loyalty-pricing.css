@@ -75,7 +75,7 @@ html{font-size:calc(.8126951092611863rem + .20811654526534862vw)}
   .lp-table thead th{padding:.75rem .4rem;font-size:.9rem}
 }
 
-/* Packs Stamp, Bloom, Grow */
+/* Packs Stamp, Bloom, Grow and the custom dashboard */
 .lp-packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;align-items:stretch}
 .lp-pack{position:relative;display:flex;flex-direction:column;padding:2rem;border:1px solid #dcdfdc;border-radius:1.5rem;background:#fff}
 .lp-pack--main{border:2px solid #07110d;box-shadow:0 1.5rem 4rem rgba(7,17,13,.08)}
@@ -89,6 +89,14 @@ html{font-size:calc(.8126951092611863rem + .20811654526534862vw)}
 .lp-pack-extra strong{display:block;font-size:.9rem;font-weight:700;line-height:1.35;color:#0d1b17}
 .lp-pack-extra p{margin:.2rem 0 0;font-size:.84rem;line-height:1.45;color:#4a5550}
 .lp-pack-extra em{font-style:normal;font-weight:700;color:#8a6200}
+.lp-pack--custom{grid-column:1/-1;flex-direction:row;align-items:center;gap:1.5rem;padding:1.75rem 2rem;background:#07110d;border-color:#07110d;color:#fff}
+.lp-pack--custom svg{flex:none;color:#f9bc33}
+.lp-pack--custom h2{flex:none;margin:0;color:inherit}
+.lp-pack--custom p{margin:0;padding-left:1.5rem;border-left:1px solid #536059;color:#fff;font-size:1.1rem;line-height:1.5;text-wrap:pretty}
+@media (max-width:699px){
+  .lp-pack--custom{flex-direction:column;align-items:flex-start;gap:.85rem}
+  .lp-pack--custom p{padding:0;border:0}
+}
 .lp-packs__client{margin:1.75rem 0 0;color:#4a5550;text-align:center}.lp-packs__client a{color:inherit;text-decoration:underline}
 .lp-compare--packs{padding-top:0}
 .lp-billing{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-bottom:2rem}

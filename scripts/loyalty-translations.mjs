@@ -307,7 +307,7 @@ const rows = [
   ["/ month", "/ mes", "/ mese", "/ Monat"],
   ["Compare the packs", "Comparar los packs (en inglés)", "Confronta i pacchetti (in inglese)", "Pakete vergleichen (auf Englisch)"],
   ["€29.99 / month, excl. tax", "29,99 € / mes, sin IVA", "29,99 € / mese, IVA esclusa", "29,99 € / Monat, zzgl. MwSt."],
-  ["€149.99 / month, excl. tax", "149,99 € / mes, sin IVA", "149,99 € / mese, IVA esclusa", "149,99 € / Monat, zzgl. MwSt."],
+  ["€59.99 / month, excl. tax", "59,99 € / mes, sin IVA", "59,99 € / mese, IVA esclusa", "59,99 € / Monat, zzgl. MwSt."],
   ["Unlimited customers, Google reviews, Magic Avis, Analytics, team and messaging", "Clientes ilimitados, reseñas de Google, Magic Avis, Analytics, equipo y mensajería", "Clienti illimitati, recensioni Google, Magic Avis, Analytics, team e messaggistica", "Unbegrenzte Kunden, Google-Bewertungen, Magic Avis, Analytics, Team und Nachrichten"],
   ["Unlimited customers, Visibility & SEO (Advanced SEO, GEO, AEO, Local SEO), social media, content calendar and ads", "Clientes ilimitados, Visibilidad y SEO (Advanced SEO, GEO, AEO, Local SEO), redes sociales, calendario de contenidos y publicidad", "Clienti illimitati, Visibilità & SEO (Advanced SEO, GEO, AEO, Local SEO), social media, calendario dei contenuti e pubblicità", "Unbegrenzte Kunden, Sichtbarkeit & SEO (Advanced SEO, GEO, AEO, Local SEO), Social Media, Redaktionsplan und Werbung"],
   ["Bloom", "Bloom", "Bloom", "Bloom"],
