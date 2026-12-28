@@ -603,7 +603,8 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
     assert.ok(cards[2][1].includes(total));
     assert.ok(cards[3][1].includes('<h2>' + title + '</h2>'));
     assert.match(cards[3][1], /tableau de bord|dashboard/);
-    assert.doesNotMatch(cards[3][1], /€|data-price-|data-note-|<a |<button|<ul/);
+    assert.doesNotMatch(cards[3][1], /€|data-price-|data-note-|<button|<ul/);
+    assert.match(cards[3][1], /href="mailto:contact@sbmarketing\.fr\?subject=/);
     assert.doesNotMatch(page, /\b(?:149|119)[.,]99/);
   }
   assert.match(fr, /Paiement mensuel[\s\S]*Paiement annuel[\s\S]*Économisez jusqu’à 20 %/);
