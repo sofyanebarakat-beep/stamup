@@ -80,7 +80,7 @@
     }).join("");
   }
   // On the sign-up page the CTA scrolls to the form: reloading would clear what the visitor typed.
-  function ctaHref(source) { return onSignup ? "#signup-form" : loyalty ? "/loyalty/?lang=" + (lang === "fr" ? "fr" : "en") + "&source=" + source + "#register" : prefix + "/contact/"; }
+  function ctaHref(source) { return onSignup ? "#signup-form" : loyalty ? "https://app.stamup.app/loyalty/?lang=" + (lang === "fr" ? "fr" : "en") + "&source=" + source + "#register" : prefix + "/contact/"; }
   var services = english ? [
     ["Lead generation", "/en/outreach/", "target", "growth"],
     ["Meta & Google Ads", "/en/blog/quest-ce-que-la-publicite-meta/", "chart", "growth"],
@@ -156,7 +156,7 @@
     '<nav class="sb-site-header__nav" id="sb-site-navigation" aria-label="' + ui.navigation + '">' +
       (loyalty ? loyaltyLinks.map(function (link) {
         return '<a class="sb-site-header__link" data-section-link data-header-track="section:' + (link[1].split("#")[1] || link[0].toLowerCase()) + '" href="' + link[1] + '"' + (link[1] === currentPath ? ' aria-current="page"' : '') + '>' + link[0] + '</a>';
-      }).join("") + '<a class="sb-site-header__link sb-site-header__login" data-header-track="login" href="/loyalty/">' + (copy.login || "Log in") + '</a>' :
+      }).join("") + '<a class="sb-site-header__link sb-site-header__login" data-header-track="login" href="https://app.stamup.app/loyalty/?lang=' + (lang === "fr" ? "fr" : "en") + '">' + (copy.login || "Log in") + '</a>' :
       '<a class="sb-site-header__link" data-header-track="home" href="' + (english ? "/en/" : "/") + '"' + (isActive(english ? "/en/" : "/") ? ' aria-current="page"' : '') + '>' + labels.home + '</a>' +
       '<a class="sb-site-header__link" data-header-track="work" href="' + prefix + '/projets/"' + (isActive(prefix + "/projets/") ? ' aria-current="page"' : '') + '>' + labels.work + '</a>' +
       '<a class="sb-site-header__link" data-header-track="blog" href="' + prefix + '/blog/"' + (isActive(prefix + "/blog/") ? ' aria-current="page"' : '') + '>' + labels.blog + '</a>' +

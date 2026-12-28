@@ -102,7 +102,7 @@
     var link = event.target.closest && event.target.closest("a[href]");
     if (!link) return;
     var url = new URL(link.href, window.location.href);
-    if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+    if ((url.origin !== window.location.origin && url.origin !== "https://app.stamup.app") || url.pathname === window.location.pathname) return;
     // Sign-up happens in the app: /loyalty/…#register (older pages still link to the redirect pages).
     var signup = url.pathname === "/loyalty/" ? url.hash === "#register" : /\/(inscription|signup|registro|iscrizione|anmeldung)\/$/.test(url.pathname);
     if (!signup) return;

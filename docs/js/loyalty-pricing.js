@@ -50,7 +50,7 @@
         '<div class="lp-modal-pack"><small>Bloom</small><strong data-m-bloom></strong></div>' +
         '<div class="lp-modal-pack"><small>Grow</small><strong data-m-grow></strong></div>' +
       '</div>' +
-      '<div class="lp-modal-foot"><a class="lp-btn" href="' + (isEn ? '/loyalty/?lang=en&source=pricing-modal#register' : '/loyalty/?lang=fr&source=pricing-modal#register') + '">' + (isEn ? 'Get started free' : 'Créer ma carte gratuite') + '</a></div>' +
+      '<div class="lp-modal-foot"><a class="lp-btn" href="' + (isEn ? 'https://app.stamup.app/loyalty/?lang=en&source=pricing-modal#register' : 'https://app.stamup.app/loyalty/?lang=fr&source=pricing-modal#register') + '">' + (isEn ? 'Get started free' : 'Créer ma carte gratuite') + '</a></div>' +
     '</div>';
   document.body.appendChild(dialog);
   dialog.querySelector('[data-m-close]').onclick = function () { dialog.close(); };
