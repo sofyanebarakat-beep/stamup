@@ -337,15 +337,19 @@ test('packs: same three selectable packs and prices in the dashboard and on ever
     for (const name of ['Stamp', 'Bloom', 'Grow']) assert.ok(html.includes(name), `${path}: ${name}`);
     assert.match(html, /\b59[.,]99/, path);
     assert.match(html, /\b29[.,]99/, path);
-    assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
+    assert.match(html, /(?<!\d)50(?:<\/b>)? (?:clients inscrits|registered customers|clientes registrados|clienti registrati|registrierte Kunden)/, `${path}: 50 registered customers cap on Stamp`);
+    assert.doesNotMatch(html, /\b100(?: |&nbsp;)(?:<b>)?(?:clients|registered|customers|clientes|clienti|registrierte|e-mails?|free|correos|kostenlose)/, `${path}: old Stamp limit`);
   }
   const [frPricing, enPricing] = await Promise.all([file('tarifs/index.html'), file('en/digital-loyalty-card/pricing/index.html')]);
-  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
+  for (const token of ['mobile wallets', '2 campagnes Wallet', '50 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(frPricing.includes(token), `tarifs/index.html missing: ${token}`);
   }
-  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
+  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '50 free emails per month', 'Welcome emails', 'Automatic welcome emails, with your Google review link (coming soon)', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
+  // A full Stamp shop writes to us: packs cannot be bought online yet.
+  assert.equal(frPricing.split('contactez-nous pour changer de pack').length, 3);
+  assert.equal(enPricing.split('contact us to upgrade').length, 3);
   assert.ok(!enPricing.includes('</tr></tr>'), 'pricing/index.html should not contain duplicate </tr>');
 
   const render = (api, state = { features: { pack: 'bloom' }, creditRequests: [] }) => {
@@ -615,6 +619,13 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
   assert.match(en, /€47\.99/);
   assert.match(fr, /Comprend 1 établissement et 1 carte de fidélité[\s\S]*17 €\/mois/);
   assert.match(en, /Includes 1 location and 1 loyalty card[\s\S]*€17\/month\./);
+  // The free pack does not offer extra shops or cards: the box is only on Bloom and Grow.
+  for (const html of [fr, en]) {
+    const free = html.slice(html.indexOf('lp-pack--main'), html.indexOf('</article>', html.indexOf('lp-pack--main')));
+    assert.doesNotMatch(free, /lp-pack-extra|17/);
+    assert.equal(html.split('class="lp-pack-extra"').length - 1, 2);
+  }
+  assert.match(fr, /E-mails de bienvenue automatiques, avec votre lien d’avis Google \(bientôt disponible\)/);
   assert.match(css, /\.lp-table--notion thead th\{position:sticky;top:var\(--lp-sticky-top/);
   assert.match(css, /dialog\.lp-modal/);
   assert.match(js, /setBilling[\s\S]*syncStickyTop[\s\S]*data-feat-desc/);
