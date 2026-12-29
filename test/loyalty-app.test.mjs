@@ -337,13 +337,14 @@ test('packs: same three selectable packs and prices in the dashboard and on ever
     for (const name of ['Stamp', 'Bloom', 'Grow']) assert.ok(html.includes(name), `${path}: ${name}`);
     assert.match(html, /\b59[.,]99/, path);
     assert.match(html, /\b29[.,]99/, path);
-    assert.match(html, /\b100\b/, `${path}: 100 registered customers cap on Stamp`);
+    assert.match(html, /(?<!\d)50(?:<\/b>)? (?:clients inscrits|registered customers|clientes registrados|clienti registrati|registrierte Kunden)/, `${path}: 50 registered customers cap on Stamp`);
+    assert.doesNotMatch(html, /\b100(?: |&nbsp;)(?:<b>)?(?:clients|registered|customers|clientes|clienti|registrierte|e-mails?|free|correos|kostenlose)/, `${path}: old Stamp limit`);
   }
   const [frPricing, enPricing] = await Promise.all([file('tarifs/index.html'), file('en/digital-loyalty-card/pricing/index.html')]);
-  for (const token of ['mobile wallets', '2 campagnes Wallet', '100 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
+  for (const token of ['mobile wallets', '2 campagnes Wallet', '50 e-mails gratuits', 'E-mails de bienvenue', 'Kit Marketing', 'Kit à imprimer gratuit', 'Kit physique', 'Magic Avis', 'iOS &amp; Android', 'e-mail et téléphone', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(frPricing.includes(token), `tarifs/index.html missing: ${token}`);
   }
-  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '100 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
+  for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '50 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
   assert.ok(!enPricing.includes('</tr></tr>'), 'pricing/index.html should not contain duplicate </tr>');
