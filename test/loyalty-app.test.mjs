@@ -347,6 +347,9 @@ test('packs: same three selectable packs and prices in the dashboard and on ever
   for (const token of ['Add loyalty cards to mobile wallets', 'Automatic points and stamp updates', 'Card-related notifications', '2 Wallet campaigns per month', '50 free emails per month', 'Welcome emails', 'Marketing Kit', 'Printable Kit', 'Physical Kit', 'Magic Avis', 'iOS &amp; Android application (coming soon)', 'Email and phone support', '10 credits every month', 'Google review prompts', 'id="p-tarif"', 'id="p-loyalty"', 'id="p-kit"', 'id="p-comms"', 'id="p-reviews"', 'id="p-analytics"', 'id="p-growth"', 'id="p-support"']) {
     assert.ok(enPricing.includes(token), `pricing/index.html missing: ${token}`);
   }
+  // A full Stamp shop writes to us: packs cannot be bought online yet.
+  assert.equal(frPricing.split('contactez-nous pour changer de pack').length, 3);
+  assert.equal(enPricing.split('contact us to upgrade').length, 3);
   assert.ok(!enPricing.includes('</tr></tr>'), 'pricing/index.html should not contain duplicate </tr>');
 
   const render = (api, state = { features: { pack: 'bloom' }, creditRequests: [] }) => {
