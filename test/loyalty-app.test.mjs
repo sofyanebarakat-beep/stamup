@@ -619,6 +619,11 @@ test('pricing pages use Notion-style sticky comparison layout and Monthly/Yearly
   assert.match(en, /€47\.99/);
   assert.match(fr, /Comprend 1 établissement et 1 carte de fidélité[\s\S]*17 €\/mois/);
   assert.match(en, /Includes 1 location and 1 loyalty card[\s\S]*€17\/month\./);
+  // The physical kit: 40 € and delivery with Stamp, one free kit with Bloom and Grow.
+  assert.match(fr, /Option Kit physique à 40 € \+ frais de livraison/);
+  assert.match(en, /Optional Physical Kit for €40 \+ delivery/);
+  assert.equal(fr.split('<b>Kit physique offert</b>').length - 1, 2);
+  assert.equal(en.split('<b>Free Physical Kit</b>').length - 1, 2);
   // The free pack does not offer extra shops or cards: the box is only on Bloom and Grow.
   for (const html of [fr, en]) {
     const free = html.slice(html.indexOf('lp-pack--main'), html.indexOf('</article>', html.indexOf('lp-pack--main')));
