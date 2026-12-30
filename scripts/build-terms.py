@@ -12,7 +12,7 @@ _spec = importlib.util.spec_from_file_location("build_legal", os.path.join(ROOT,
 legal = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(legal)
 # The terms have their own date: change it only when their text changes.
-legal.UPDATED, legal.UPDATED_ISO = {"fr": "29 décembre 2026", "en": "29 December 2026"}, "2026-12-29"
+legal.UPDATED, legal.UPDATED_ISO = {"fr": "30 décembre 2026", "en": "30 December 2026"}, "2026-12-30"
 EMAIL, COMPANY, COMPANY_NO = legal.EMAIL, legal.COMPANY, legal.COMPANY_NO
 MAIL = f'<a href="mailto:{EMAIL}">{EMAIL}</a>'
 
